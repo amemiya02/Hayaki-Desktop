@@ -7,6 +7,7 @@ mod lifecycle;
 mod location;
 mod media;
 mod navigation;
+mod net_guard;
 mod plugins;
 mod updater;
 mod profiles;
@@ -118,11 +119,11 @@ pub fn run() {
         })
         .register_asynchronous_uri_scheme_protocol("media", |ctx, request, responder| {
             let folder = ctx.app_handle().state::<Session>().media_folder();
-            std::thread::spawn(move || responder.respond(media::serve(folder, &request)));
+            tauri::async_runtime::spawn_blocking(move || responder.respond(media::serve(folder, &request)));
         })
         .register_asynchronous_uri_scheme_protocol("plugin", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
-            std::thread::spawn(move || {
+            tauri::async_runtime::spawn_blocking(move || {
                 // The session exists from setup on, before any plugin page is asked for.
                 let Some(session) = app.try_state::<plugins::PluginSession>() else {
                     return responder.respond(plugins::scheme::unavailable());

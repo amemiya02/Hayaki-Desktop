@@ -50,11 +50,7 @@ pub fn allowed(url: &Url, dev_url: Option<&Url>, plugins_active: bool) -> bool {
 /// A page on the web, not one of the app's own origins or this computer.
 fn is_web(url: &Url) -> bool {
     let host = url.host_str().unwrap_or_default();
-    matches!(url.scheme(), "http" | "https")
-        && host != "localhost"
-        && !host.ends_with(".localhost")
-        && !host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
-        && host != "[::1]"
+    matches!(url.scheme(), "http" | "https") && !host.is_empty() && !crate::net_guard::is_local_or_private_host(host)
 }
 
 pub fn guard<R: Runtime>() -> TauriPlugin<R> {

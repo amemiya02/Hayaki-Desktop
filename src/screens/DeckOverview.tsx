@@ -7,8 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { LifecycleBar } from "@/components/LifecycleBar";
-import { Button, Kbd, onAccentKbd, Spinner } from "@/components/ui";
+import { Button, Kbd, onAccentKbd, Skeleton, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
+import { deckSearch, errorMessage, isTyping } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { findDeck, useDeckTree } from "@/lib/queries";
@@ -16,10 +17,6 @@ import { DeckDescription } from "@/screens/decks/DeckDescription";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
 import { emptyFilteredDeck, openCustomStudy, openFilteredDeck, rebuildFilteredDeck } from "@/screens/filtered";
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /** One Deck before studying it: what is due, its description, and where to go next (Anki's overview). */
 export function DeckOverview({ deckId }: { deckId: bigint }) {
@@ -56,7 +53,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
     try {
       await rebuildFilteredDeck(deckId);
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     } finally {
       setBusy(null);
     }
@@ -67,7 +64,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
     try {
       await emptyFilteredDeck(deckId);
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     } finally {
       setBusy(null);
     }
@@ -81,8 +78,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
   // Anki's overview keys: S study, O options, C custom study, R rebuild, E empty, B browse.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (isTyping(e.target, e)) return;
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog], [role=menu]")) return;
       let handled = true;
       switch (e.key) {
@@ -90,7 +86,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
           if (due > 0) go({ name: "study", deckId });
           break;
         case "b":
-          go({ name: "browse", search: `deck:"${node?.name ?? ""}"` });
+          if (node) go({ name: "browse", search: deckSearch(node.name) });
           break;
         case "o":
           options();
@@ -116,7 +112,23 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
     return () => window.removeEventListener("keydown", listener);
   }, [due, deckId, go, node?.name, filtered, options, rebuild, empty, buried, unbury]);
 
-  if (!node) return null;
+  if (!node) {
+    return (
+      <div className="h-full overflow-y-auto">
+        <div className="mx-auto max-w-[760px] px-8 pb-12 pt-10 space-y-5">
+          <Skeleton className="h-9 w-56" />
+          <div className="rounded-[14px] border border-line bg-surface p-5 shadow-card space-y-4">
+            <Skeleton className="h-6 w-44" />
+            <Skeleton className="h-2 w-full max-w-[520px] rounded-full" />
+            <div className="flex gap-2 pt-2">
+              <Skeleton className="h-10 w-36" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const parts = node.name.split("::");
   const normal = deck?.kind.case === "normal" ? deck.kind.value : undefined;
 
@@ -137,7 +149,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
           normal && <DeckDescription className="mt-3" text={normal.description} markdown={normal.markdownDescription} />
         )}
 
-        <div className="mt-8 rounded-[12px] border border-line bg-surface p-5">
+        <div className="mt-8 rounded-[14px] border border-line bg-surface p-6 shadow-card">
           {due > 0 ? (
             <>
               <h2 className="text-title font-semibold text-ink">{t("decks.dueToday", { count: due })}</h2>
@@ -186,7 +198,7 @@ export function DeckOverview({ deckId }: { deckId: bigint }) {
             </Button>
           </div>
           <div className="mt-4 flex flex-wrap gap-1 border-t border-line-soft pt-3">
-            <Button variant="ghost" size="sm" onClick={() => go({ name: "browse", search: `deck:"${node.name}"` })} title={`${t("nav.browse")} (B)`}>
+            <Button variant="ghost" size="sm" onClick={() => go({ name: "browse", search: deckSearch(node.name) })} title={`${t("nav.browse")} (B)`}>
               <Search />
               {t("nav.browse")}
             </Button>

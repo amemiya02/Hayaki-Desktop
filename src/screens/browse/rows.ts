@@ -21,16 +21,37 @@ class Skipped extends Error {}
 function next() {
   while (running < CONCURRENCY && waiting.length > 0) {
     // Newest first: the rows the user is looking at now.
+    // Increment running BEFORE resuming the waiter so concurrent mounts never bypass CONCURRENCY.
+    running++;
     waiting.pop()!();
   }
 }
 
 async function fetchRow(id: bigint, signal: AbortSignal): Promise<BrowserRow> {
-  await new Promise<void>((resolve) => {
-    waiting.push(resolve);
+  if (signal.aborted) throw new Skipped();
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      const idx = waiting.indexOf(start);
+      if (idx >= 0) waiting.splice(idx, 1);
+      reject(new Skipped());
+    };
+    const start = () => {
+      if (settled) {
+        running--;
+        next();
+        return;
+      }
+      settled = true;
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    waiting.push(start);
     next();
   });
-  running++;
   try {
     if (signal.aborted) throw new Skipped();
     return await core.browserRowForId({ val: id });

@@ -69,7 +69,12 @@ fn route(path: &str) -> Option<Target> {
 }
 
 fn is_html(path: &str) -> bool {
-    path.ends_with(".html") || path.ends_with(".htm")
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".html")
+        || lower.ends_with(".htm")
+        || lower.ends_with(".xhtml")
+        || lower.ends_with(".svg")
+        || lower.ends_with(".xml")
 }
 
 /// Whether a request path is a plugin page: a document a frame may show.

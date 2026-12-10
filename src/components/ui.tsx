@@ -4,12 +4,14 @@
 /** Hayaki's base controls, built on Radix primitives with the app's tokens. */
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, X } from "lucide-react";
+import { motion } from "motion/react";
 import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
-import { Toaster } from "sonner";
+import { forwardRef, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
 import { displayChord } from "@/lib/chord";
+import { errorMessage } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
@@ -19,7 +21,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ["micro", "caption", "control", "body", "title", "heading", "headline", "display"],
-      shadow: ["pop", "thumb", "knob", "ring", "ring-danger", "ring-inset"],
+      shadow: ["card", "primary", "pop", "thumb", "knob", "ring", "ring-danger", "ring-inset"],
       animate: ["fade-in", "pop-in", "dialog-in", "rise-in", "rise-quick"],
     },
   },
@@ -77,10 +79,10 @@ const buttonBase =
   "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
+  primary: "bg-accent text-on-accent shadow-primary hover:bg-accent-hover",
   secondary: "bg-surface text-ink border border-line hover:bg-surface-2 hover:border-line-strong",
   ghost: "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
-  danger: "bg-danger text-on-danger hover:opacity-90",
+  danger: "bg-danger text-on-danger shadow-primary hover:opacity-90",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -321,12 +323,13 @@ export function Switch({
         checked ? "bg-accent" : "bg-line-strong",
       )}
     >
-      <span
+      <motion.span
         aria-hidden
+        layout
+        transition={{ type: "spring", stiffness: 650, damping: 36, mass: 0.65 }}
         className={cn(
-          "absolute left-[3px] top-[3px] size-4 rounded-full bg-knob shadow-knob",
-          "transition-transform duration-[var(--dur)] ease-out",
-          checked && "translate-x-4 rtl:-translate-x-4",
+          "absolute top-[3px] size-4 rounded-full bg-knob shadow-knob",
+          checked ? "end-[3px]" : "start-[3px]",
         )}
       />
     </button>
@@ -472,7 +475,7 @@ function focusFirstControl(event: Event): void {
   (pick ?? content).focus();
 }
 
-export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in";
+export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] backdrop-blur-[2px] data-[state=open]:animate-fade-in";
 
 export function Dialog({
   open,
@@ -570,6 +573,89 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
+/** Calm shimmer placeholder block respecting theme surface tokens and reduced motion. */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cn("hayaki-shimmer rounded-[8px] bg-surface-2", className)} />;
+}
+
+/** Shared single-field text prompt dialog (create/rename deck, profile, notetype). */
+export function PromptDialog({
+  open,
+  title,
+  initial,
+  confirm,
+  label,
+  hint,
+  placeholder,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  title: string;
+  initial: string;
+  confirm: string;
+  label: string;
+  hint?: ReactNode;
+  placeholder?: string;
+  onClose: () => void;
+  onSubmit: (value: string) => Promise<void> | void;
+}) {
+  const [value, setValue] = useState(initial);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setValue(initial);
+      setBusy(false);
+    }
+  }, [open, initial]);
+
+  const submit = async () => {
+    const trimmed = value.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    try {
+      await onSubmit(trimmed);
+      onClose();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && !busy && onClose()}
+      title={title}
+      footer={
+        <>
+          <Button disabled={busy} onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="primary" disabled={!value.trim() || busy} onClick={() => void submit()}>
+            {confirm}
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        autoFocus
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) void submit();
+        }}
+        onFocus={(e) => e.target.select()}
+        aria-label={label}
+      />
+      {hint && <p className="mt-2 text-caption text-ink-3">{hint}</p>}
+    </Dialog>
+  );
+}
+
 export function Segmented<T extends string>({
   value,
   options,
@@ -588,30 +674,59 @@ export function Segmented<T extends string>({
   stretch?: boolean;
   className?: string;
 }) {
+  const indicatorId = useId();
+  const activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+    let next = -1;
+    if (e.key === "ArrowRight") next = (idx + (rtl ? -1 : 1) + options.length) % options.length;
+    else if (e.key === "ArrowLeft") next = (idx + (rtl ? 1 : -1) + options.length) % options.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = options.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    onChange(options[next].value);
+    const parent = e.currentTarget.parentElement;
+    parent?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  };
+
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className={cn("shrink-0 rounded-[9px] bg-surface-3 p-[3px]", stretch ? "flex w-full" : "inline-flex", className)}
     >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          title={option.title}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "shrink-0 whitespace-nowrap rounded-[7px] font-medium text-ink-2 transition-[background-color,color,box-shadow] duration-[var(--dur-fast)]",
-            size === "sm" ? "h-6 px-2.5 text-caption" : "h-7 px-3 text-control",
-            stretch && "min-w-0 flex-1 truncate",
-            value === option.value ? "bg-raised text-ink shadow-thumb" : "hover:text-ink",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+      {options.map((option, idx) => {
+        const selected = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={idx === activeIndex ? 0 : -1}
+            title={option.title}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(e) => onKeyDown(e, idx)}
+            className={cn(
+              "relative shrink-0 whitespace-nowrap rounded-[7px] font-medium transition-colors duration-[var(--dur-fast)]",
+              size === "sm" ? "h-6 px-2.5 text-caption" : "h-7 px-3 text-control",
+              stretch && "min-w-0 flex-1 truncate",
+              selected ? "text-ink" : "text-ink-2 hover:text-ink",
+            )}
+          >
+            {selected && (
+              <motion.span
+                layoutId={indicatorId}
+                transition={{ type: "spring", stiffness: 580, damping: 42, mass: 0.7 }}
+                className="pointer-events-none absolute inset-0 rounded-[7px] bg-raised shadow-thumb"
+              />
+            )}
+            <span className="relative z-10">{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

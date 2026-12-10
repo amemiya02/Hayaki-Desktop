@@ -79,36 +79,7 @@ pub fn encode_base64(bytes: &[u8]) -> String {
 /// Whether a web page may reach `ip` through the server: not loopback,
 /// private, link-local, unique-local, shared, multicast or unspecified.
 pub fn is_public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => {
-            let [a, b, ..] = v4.octets();
-            !(v4.is_loopback()
-                || v4.is_private()
-                || v4.is_link_local()
-                || v4.is_unspecified()
-                || v4.is_broadcast()
-                || v4.is_multicast()
-                || v4.is_documentation()
-                || a == 0
-                || (a == 100 && b & 0xc0 == 64))
-        }
-        IpAddr::V6(v6) => {
-            let segments = v6.segments();
-            if let Some(v4) = v6.to_ipv4_mapped() {
-                return is_public(v4.into());
-            }
-            // A NAT64 address stands for the IPv4 address in its last 32 bits.
-            if segments[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
-                let [.., a, b, c, d] = v6.octets();
-                return is_public(Ipv4Addr::new(a, b, c, d).into());
-            }
-            !(v6.is_loopback()
-                || v6.is_unspecified()
-                || v6.is_multicast()
-                || segments[0] & 0xfe00 == 0xfc00
-                || segments[0] & 0xffc0 == 0xfe80)
-        }
-    }
+    crate::net_guard::is_public_ip(ip)
 }
 
 /// Fetches an http or https URL with the HTTP client the core already uses.
@@ -268,43 +239,111 @@ pub fn fnmatch(name: &str, pattern: &str) -> bool {
         }
         None
     }
-    fn go(name: &[char], pattern: &[char]) -> bool {
-        match pattern.first() {
-            None => name.is_empty(),
-            Some('*') => (0..=name.len()).any(|skip| go(&name[skip..], &pattern[1..])),
-            Some('?') => !name.is_empty() && go(&name[1..], &pattern[1..]),
-            Some('[') => match class(pattern, name.first().copied().unwrap_or('\0')) {
-                Some((matched, len)) => !name.is_empty() && matched && go(&name[1..], &pattern[len..]),
-                None => name.first() == Some(&'[') && go(&name[1..], &pattern[1..]),
-            },
-            Some(&p) => name.first() == Some(&p) && go(&name[1..], &pattern[1..]),
-        }
+    // Linear O(|name| * |pattern|) DP matcher (prevents exponential backtracking ReDoS on `*a*a*...*b`).
+    enum Token<'a> {
+        Star,
+        Any,
+        Char(char),
+        Class(&'a [char]),
     }
     let name: Vec<char> = name.chars().collect();
-    let mut pattern: Vec<char> = pattern.chars().collect();
-    // Repeated stars match the same as one and would only slow the search.
-    pattern.dedup_by(|a, b| *a == '*' && *b == '*');
-    go(&name, &pattern)
+    let pat_chars: Vec<char> = pattern.chars().collect();
+    let mut tokens: Vec<Token<'_>> = Vec::with_capacity(pat_chars.len());
+    let mut i = 0;
+    while i < pat_chars.len() {
+        match pat_chars[i] {
+            '*' => {
+                if !matches!(tokens.last(), Some(Token::Star)) {
+                    tokens.push(Token::Star);
+                }
+                i += 1;
+            }
+            '?' => {
+                tokens.push(Token::Any);
+                i += 1;
+            }
+            '[' => match class(&pat_chars[i..], '\0') {
+                Some((_, len)) => {
+                    tokens.push(Token::Class(&pat_chars[i..i + len]));
+                    i += len;
+                }
+                None => {
+                    tokens.push(Token::Char('['));
+                    i += 1;
+                }
+            },
+            c => {
+                tokens.push(Token::Char(c));
+                i += 1;
+            }
+        }
+    }
+    let m = name.len();
+    let mut dp = vec![false; m + 1];
+    let mut next = vec![false; m + 1];
+    dp[0] = true;
+    for tok in &tokens {
+        next.fill(false);
+        match tok {
+            Token::Star => {
+                let mut seen = false;
+                for j in 0..=m {
+                    seen |= dp[j];
+                    next[j] = seen;
+                }
+            }
+            Token::Any => {
+                for j in 0..m {
+                    if dp[j] {
+                        next[j + 1] = true;
+                    }
+                }
+            }
+            Token::Char(c) => {
+                for j in 0..m {
+                    if dp[j] && name[j] == *c {
+                        next[j + 1] = true;
+                    }
+                }
+            }
+            Token::Class(spec) => {
+                for j in 0..m {
+                    if dp[j] && class(spec, name[j]).is_some_and(|(matched, _)| matched) {
+                        next[j + 1] = true;
+                    }
+                }
+            }
+        }
+        std::mem::swap(&mut dp, &mut next);
+    }
+    dp[m]
 }
 
-/// MD5, for AnkiConnect's `skipHash` (written out because nothing in the
-/// dependency tree provides it).
+/// MD5, for AnkiConnect's `skipHash` (zero heap allocations in the block loop).
 pub fn md5_hex(data: &[u8]) -> String {
     const S: [u32; 64] = [
-        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16,
-        23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
     ];
-    let k: Vec<u32> = (0..64).map(|i| ((i as f64 + 1.0).sin().abs() * 4294967296.0) as u32).collect();
+    const K: [u32; 64] = [
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
     let mut state: [u32; 4] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
-    let mut message = data.to_vec();
-    message.push(0x80);
-    while message.len() % 64 != 56 {
-        message.push(0);
-    }
-    message.extend_from_slice(&((data.len() as u64).wrapping_mul(8)).to_le_bytes());
-    for block in message.chunks(64) {
-        let m: Vec<u32> = block.chunks(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])).collect();
-        let [mut a, mut b, mut c, mut d] = state;
+    let process_block = |state: &mut [u32; 4], block: &[u8]| {
+        let mut m = [0u32; 16];
+        for (i, w) in block.chunks_exact(4).enumerate() {
+            m[i] = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+        }
+        let [mut a, mut b, mut c, mut d] = *state;
         for i in 0..64 {
             let (f, g) = match i / 16 {
                 0 => ((b & c) | (!b & d), i),
@@ -312,17 +351,39 @@ pub fn md5_hex(data: &[u8]) -> String {
                 2 => (b ^ c ^ d, (3 * i + 5) % 16),
                 _ => (c ^ (b | !d), (7 * i) % 16),
             };
-            let rotated = a.wrapping_add(f).wrapping_add(k[i]).wrapping_add(m[g]).rotate_left(S[i]);
+            let rotated = a.wrapping_add(f).wrapping_add(K[i]).wrapping_add(m[g]).rotate_left(S[i]);
             a = d;
             d = c;
             c = b;
             b = b.wrapping_add(rotated);
         }
-        for (slot, value) in state.iter_mut().zip([a, b, c, d]) {
-            *slot = slot.wrapping_add(value);
+        state[0] = state[0].wrapping_add(a);
+        state[1] = state[1].wrapping_add(b);
+        state[2] = state[2].wrapping_add(c);
+        state[3] = state[3].wrapping_add(d);
+    };
+    let chunks = data.chunks_exact(64);
+    let rem = chunks.remainder();
+    for block in chunks {
+        process_block(&mut state, block);
+    }
+    let mut tail = [0u8; 128];
+    tail[..rem.len()].copy_from_slice(rem);
+    tail[rem.len()] = 0x80;
+    let tail_blocks = if rem.len() < 56 { 64 } else { 128 };
+    let bit_len = (data.len() as u64).wrapping_mul(8).to_le_bytes();
+    tail[tail_blocks - 8..tail_blocks].copy_from_slice(&bit_len);
+    for block in tail[..tail_blocks].chunks_exact(64) {
+        process_block(&mut state, block);
+    }
+    let mut out = String::with_capacity(32);
+    for word in state {
+        for byte in word.to_le_bytes() {
+            use std::fmt::Write;
+            let _ = write!(&mut out, "{byte:02x}");
         }
     }
-    state.iter().flat_map(|word| word.to_le_bytes()).map(|byte| format!("{byte:02x}")).collect()
+    out
 }
 
 #[cfg(test)]

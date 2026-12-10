@@ -7,13 +7,14 @@
  * these open are shown once, by `DeckDialogsHost`.
  */
 import { FileText, FolderInput, Pencil, Play, Settings2, Trash2, Upload } from "lucide-react";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { type ComponentType, type ReactNode } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 
-import { Button, Dialog, TextField } from "@/components/ui";
+import { PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
+import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { useDeckTree } from "@/lib/queries";
@@ -48,7 +49,7 @@ export async function removeDeck(node: DeckTreeNode, origin: string): Promise<vo
       action: { label: tr("undo-undo"), onClick: () => void core.undo() },
     });
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : String(error));
+    toast.error(errorMessage(error));
   }
 }
 
@@ -117,62 +118,6 @@ export function DeckMenuItems({
   );
 }
 
-export function NameDialog({
-  open,
-  title,
-  initial,
-  confirm,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  title: string;
-  initial: string;
-  confirm: string;
-  onClose: () => void;
-  onSubmit: (name: string) => Promise<void>;
-}) {
-  const [value, setValue] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const submit = async () => {
-    if (!value.trim()) return;
-    setBusy(true);
-    try {
-      await onSubmit(value.trim());
-      onClose();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => !o && onClose()}
-      title={title}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button variant="primary" disabled={!value.trim() || busy} onClick={submit}>
-            {confirm}
-          </Button>
-        </>
-      }
-    >
-      <TextField
-        autoFocus
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && submit()}
-        onFocus={(e) => e.target.select()}
-        aria-label={tr("decks-new-deck-name")}
-      />
-      <p className="mt-2 text-caption text-ink-3">{t("decks.nameHint")}</p>
-    </Dialog>
-  );
-}
-
 /** The rename, move and description dialogs the Deck menus open. Mounted once. */
 export function DeckDialogsHost() {
   const { renaming, moving, describing, rename, move, describe } = useDeckDialogs();
@@ -181,12 +126,13 @@ export function DeckDialogsHost() {
     <>
       <MoveDeckDialog key={moving ? String(moving.deckId) : "none"} deck={moving} root={tree} onClose={() => move(null)} />
       <DeckDescriptionDialog deckId={describing} onClose={() => describe(null)} />
-      <NameDialog
-        key={renaming ? String(renaming.deckId) : "none"}
+      <PromptDialog
         open={!!renaming}
         title={tr("actions-rename-deck")}
         initial={renaming?.name ?? ""}
         confirm={tr("actions-rename")}
+        label={tr("decks-new-deck-name")}
+        hint={t("decks.nameHint")}
         onClose={() => rename(null)}
         onSubmit={(name) => core.renameDeck({ deckId: renaming!.deckId, newName: name }, { origin: "decks" }).then(() => undefined)}
       />

@@ -33,13 +33,35 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
 }
 
 /// Maps a request path to a file in the media folder, refusing anything that
-/// could leave it.
+/// could leave it (including symlinks pointing outside the media folder and
+/// Windows reserved device names).
 fn resolve(media_folder: &PathBuf, path: &str) -> Option<PathBuf> {
     let decoded = percent_decode_str(path.trim_start_matches('/'))
         .decode_utf8()
         .ok()?
         .into_owned();
-    plain_name(&decoded).then(|| media_folder.join(decoded))
+    if !plain_name(&decoded) || is_windows_device_name(&decoded) {
+        return None;
+    }
+    let joined = media_folder.join(decoded);
+    // If both the folder and target exist on disk, verify symlinks cannot escape media_folder.
+    if let (Ok(canon_dir), Ok(canon_file)) = (std::fs::canonicalize(media_folder), std::fs::canonicalize(&joined)) {
+        if !canon_file.starts_with(&canon_dir) {
+            return None;
+        }
+        return Some(canon_file);
+    }
+    Some(joined)
+}
+
+fn is_windows_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_uppercase();
+    matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL"
+            | "COM1" | "COM2" | "COM3" | "COM4" | "COM5" | "COM6" | "COM7" | "COM8" | "COM9"
+            | "LPT1" | "LPT2" | "LPT3" | "LPT4" | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9"
+    )
 }
 
 /// A single file name that cannot leave the folder it is joined to: no
@@ -102,15 +124,35 @@ pub fn serve(media_folder: Option<PathBuf>, request: &Request<Vec<u8>>) -> Respo
     let Ok(mut file) = File::open(&path) else {
         return status(StatusCode::NOT_FOUND);
     };
-    let len = file.metadata().map(|m| m.len()).unwrap_or_default();
+    let meta = file.metadata().ok();
+    let len = meta.as_ref().map(|m| m.len()).unwrap_or_default();
+    let etag = meta
+        .as_ref()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| format!("\"{len}-{}\"", d.as_nanos()));
+    if let (Some(tag), Some(inm)) = (&etag, request.headers().get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok())) {
+        if inm.trim() == tag.as_str() {
+            return Response::builder()
+                .status(StatusCode::NOT_MODIFIED)
+                .header(header::ETAG, tag.as_str())
+                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                .header(header::CACHE_CONTROL, "no-cache")
+                .body(Vec::new())
+                .unwrap();
+        }
+    }
     let mime = mime_guess::from_path(&path).first_or_octet_stream();
-    let builder = Response::builder()
+    let mut builder = Response::builder()
         .header(header::CONTENT_TYPE, mime.essence_str())
         .header(header::ACCEPT_RANGES, "bytes")
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .header(header::CACHE_CONTROL, "no-cache")
         .header(header::CONTENT_SECURITY_POLICY, MEDIA_FILE_CSP)
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    if let Some(tag) = &etag {
+        builder = builder.header(header::ETAG, tag.as_str());
+    }
 
     let range = request
         .headers()
@@ -144,14 +186,25 @@ pub fn serve(media_folder: Option<PathBuf>, request: &Request<Vec<u8>>) -> Respo
     }
 }
 
+const MAX_CHOSEN_FILE_BYTES: u64 = 256 * 1024 * 1024;
+
 /// Reads a file the person chose (through the open dialog or a drop), so the
 /// interface can add it to the media folder with the core's AddMediaFile.
 #[tauri::command]
 pub async fn read_chosen_file(path: String) -> Result<tauri::ipc::Response, String> {
-    tauri::async_runtime::spawn_blocking(move || std::fs::read(path).map_err(|err| err.to_string()))
-        .await
-        .map_err(|err| err.to_string())?
-        .map(tauri::ipc::Response::new)
+    tauri::async_runtime::spawn_blocking(move || {
+        let meta = std::fs::metadata(&path).map_err(|err| err.to_string())?;
+        if !meta.is_file() {
+            return Err("selected path is not a regular file".into());
+        }
+        if meta.len() > MAX_CHOSEN_FILE_BYTES {
+            return Err("selected file exceeds 256 MiB limit".into());
+        }
+        std::fs::read(&path).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map(tauri::ipc::Response::new)
 }
 
 #[cfg(test)]

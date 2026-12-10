@@ -48,19 +48,19 @@
   --tint-row: 13%;
   --tint-halo: 18%;
 
-  /* Light appearance */
+  /* Light appearance: subtle gallery ground so white cards lift cleanly */
   --accent: var(--accent-light);
   --on-accent: #ffffff;
-  --bg: #ffffff;
+  --bg: #f6f7f9;
   --canvas: var(--canvas-light);
-  --sidebar: color-mix(in oklab, var(--accent) 7%, #f2f4f5);
+  --sidebar: color-mix(in oklab, var(--accent) 7%, #edf0f3);
   --sidebar-hover: color-mix(in oklab, var(--ink) 6%, transparent);
   --surface: #ffffff;
-  --surface-2: #f6f7f8;
-  --surface-3: #eef0f2;
+  --surface-2: #f0f2f5;
+  --surface-3: #e7eaee;
   --raised: #ffffff;
-  --line: #e4e7ea;
-  --line-strong: #d3d8dc;
+  --line: #e2e6eb;
+  --line-strong: #cdd3da;
   --ink: #1b1e20;
   --ink-2: #555c62;
   --ink-3: #6f777d;
@@ -70,10 +70,12 @@
   --accent-ink: color-mix(in oklab, var(--accent) 88%, black);
   --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--ink));
   --selection: color-mix(in oklab, var(--accent) 22%, transparent);
-  --scrim: rgb(0 0 0 / 0.28);
-  --shadow-pop: 0 8px 28px rgb(16 24 32 / 0.14), 0 1px 3px rgb(16 24 32 / 0.08);
+  --scrim: rgb(12 16 20 / 0.30);
+  --shadow-card: 0 1px 2px rgb(16 24 32 / 0.04), 0 4px 12px rgb(16 24 32 / 0.025);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(16 24 32 / 0.14);
+  --shadow-pop: 0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08);
   --shadow-thumb: 0 1px 2px rgb(16 24 32 / 0.12);
-  --shadow-knob: 0 1px 2px rgb(16 24 32 / 0.25);
+  --shadow-knob: 0 1px 3px rgb(16 24 32 / 0.25);
 
   --count-new: #1f5bc4;
   --count-learn: #b3261e;
@@ -124,29 +126,31 @@
 :root.dark {
   --accent: var(--accent-dark);
   --on-accent: #0f1414;
-  --bg: #141516;
+  --bg: #111315;
   --canvas: var(--canvas-dark);
-  --sidebar: color-mix(in oklab, var(--accent) 6%, #1c1e20);
-  --sidebar-hover: color-mix(in oklab, white 5%, transparent);
-  --surface: #17191a;
-  --surface-2: #1e2022;
-  --surface-3: #26292b;
-  --raised: #222527;
-  --line: #2a2d30;
-  --line-strong: #383c40;
-  --ink: #e8eaeb;
+  --sidebar: color-mix(in oklab, var(--accent) 6%, #181a1d);
+  --sidebar-hover: color-mix(in oklab, white 5.5%, transparent);
+  --surface: #171a1d;
+  --surface-2: #1e2125;
+  --surface-3: #262a2f;
+  --raised: #212529;
+  --line: #282c31;
+  --line-strong: #373c42;
+  --ink: #ebedef;
   --ink-2: #b2b8bc;
-  --ink-3: #959ca1;
+  --ink-3: #92999f;
   --knob: #f4f5f6;
   --accent-soft: color-mix(in oklab, var(--accent) 24%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-ink: var(--accent);
   --accent-hover: color-mix(in oklab, var(--accent) 88%, white);
   --selection: color-mix(in oklab, var(--accent) 32%, transparent);
-  --scrim: rgb(0 0 0 / 0.5);
-  --shadow-pop: 0 10px 32px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-knob: 0 1px 2px rgb(0 0 0 / 0.45);
+  --scrim: rgb(0 0 0 / 0.54);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 3px rgb(0 0 0 / 0.28);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 3px rgb(0 0 0 / 0.34);
+  --shadow-pop: 0 12px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.42);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.48);
 
   --count-new: #a8c7fa;
   --count-learn: #f2b8b5;
@@ -185,12 +189,13 @@
   --bg: #000000;
   --canvas: #000000;
   --sidebar: color-mix(in oklab, var(--accent) 5%, #0b0c0d);
-  --surface: #000000;
-  --surface-2: #0f1011;
-  --surface-3: #18191b;
-  --raised: #141516;
+  --surface: #0a0b0c;
+  --surface-2: #121315;
+  --surface-3: #1a1c1e;
+  --raised: #141517;
   --line: #222426;
   --line-strong: #2e3134;
+  --shadow-card: none;
   /* 6.7:1 and 5.4:1 on black. */
   --stat-relearn: #cf7a74;
   --stat-filtered: #7d8285;
@@ -300,6 +305,8 @@
   --color-flag-7: var(--flag-7);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
+  --shadow-card: var(--shadow-card);
+  --shadow-primary: var(--shadow-primary);
   --shadow-pop: var(--shadow-pop);
   --shadow-thumb: var(--shadow-thumb);
   --shadow-knob: var(--shadow-knob);
@@ -346,6 +353,10 @@
   }
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(6px); }
+  }
+  @keyframes hayaki-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
   }
 }
 
@@ -470,11 +481,26 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .hayaki-shimmer {
+    background-image: linear-gradient(
+      110deg,
+      var(--surface-2) 30%,
+      color-mix(in oklab, var(--ink) 5%, var(--surface-2)) 50%,
+      var(--surface-2) 70%
+    );
+    background-size: 200% 100%;
+    animation: hayaki-shimmer 1.6s linear infinite;
+  }
+
   /* Optical sizes ride on the scale; `:where` keeps any font-* class in charge. */
   :where(.text-micro, .text-caption) {
     font-family: var(--font-ui-small);
   }
   :where(.text-headline, .text-display) {
     font-family: var(--font-ui-display);
+    letter-spacing: -0.015em;
+  }
+  :where(:lang(zh), :lang(ja), :lang(ko)) :where(.text-headline, .text-display) {
+    letter-spacing: 0;
   }
 }

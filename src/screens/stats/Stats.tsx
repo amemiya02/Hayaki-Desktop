@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Chooser } from "@/components/editor/Chooser";
 import { Button, Segmented, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
+import { deckSearch } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
@@ -41,11 +42,6 @@ import {
 } from "./sections";
 
 type Scope = "deck" | "collection" | "custom";
-
-/** A Deck search that matches the name literally. */
-function deckSearch(name: string): string {
-  return `deck:"${name.replace(/[\\"*_]/g, (c) => `\\${c}`)}"`;
-}
 
 const PREFS_KEY = ["stats", "prefs"] as const;
 
@@ -95,7 +91,11 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
   }, []);
 
   const browse = useCallback(
-    (query: string) => go({ name: "browse", search: `${search ?? ""} ${query}`.trim() }),
+    (query: string) => {
+      const base = (search ?? "").trim();
+      const combined = base ? `(${base}) ${query}` : query;
+      go({ name: "browse", search: combined.trim() });
+    },
     [go, search],
   );
 

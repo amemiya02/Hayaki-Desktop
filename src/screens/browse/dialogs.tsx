@@ -15,9 +15,9 @@ import { tb } from "@/lib/strings/browse";
 
 import { plainLabel } from "./search";
 
-export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+import { errorMessage } from "@/lib/dom";
+
+export const errorText = errorMessage;
 
 /** Runs a dialog's submit, closing on success and reporting failures. */
 function useSubmit(onClose: () => void) {
@@ -199,15 +199,27 @@ export function TagsDialog({ remove, onClose, onSubmit }: { remove: boolean; onC
 
 /* ------------------------------ Set Due Date ------------------------------ */
 
-export function SetDueDialog({ count, onClose, onSubmit }: { count: number; onClose: () => void; onSubmit: (days: string) => Promise<void> }) {
+export function SetDueDialog({
+  count,
+  context = "browser",
+  onClose,
+  onSubmit,
+}: {
+  count: number;
+  context?: "browser" | "reviewer";
+  onClose: () => void;
+  onSubmit: (days: string) => Promise<void>;
+}) {
   const [days, setDays] = useState<string | null>(null);
   const { busy, run } = useSubmit(onClose);
   useEffect(() => {
     void core
-      .getConfigString({ key: ConfigKey_String.SET_DUE_BROWSER })
+      .getConfigString({
+        key: context === "reviewer" ? ConfigKey_String.SET_DUE_REVIEWER : ConfigKey_String.SET_DUE_BROWSER,
+      })
       .then((v) => setDays((d) => d ?? v.val))
       .catch(() => setDays((d) => d ?? ""));
-  }, []);
+  }, [context]);
   const value = days ?? "";
   const submit = () => value.trim() && run(() => onSubmit(value.trim()));
   return (
@@ -217,14 +229,15 @@ export function SetDueDialog({ count, onClose, onSubmit }: { count: number; onCl
       title={tr("actions-set-due-date")}
       footer={<Footer busy={busy} label={tr("actions-set-due-date")} disabled={!value.trim()} onCancel={onClose} onConfirm={submit} />}
     >
-      <FieldLabel htmlFor="browse-due">{tr("scheduling-set-due-date-prompt", { cards: count })}</FieldLabel>
+      <FieldLabel htmlFor="set-due-days">{tr("scheduling-set-due-date-prompt", { cards: count })}</FieldLabel>
       <TextField
-        id="browse-due"
+        id="set-due-days"
         autoFocus
         value={value}
+        disabled={days === null}
         onChange={(e) => setDays(e.target.value)}
         onFocus={(e) => e.target.select()}
-        onKeyDown={(e) => e.key === "Enter" && void submit()}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void submit()}
         className="tabular"
         spellCheck={false}
       />
@@ -235,19 +248,29 @@ export function SetDueDialog({ count, onClose, onSubmit }: { count: number; onCl
 
 /* ------------------------------ Reset (Forget) ------------------------------ */
 
-export function ForgetDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (restorePosition: boolean, resetCounts: boolean) => Promise<void> }) {
+export function ForgetDialog({
+  context = "browser",
+  onClose,
+  onSubmit,
+}: {
+  context?: "browser" | "reviewer";
+  onClose: () => void;
+  onSubmit: (restorePosition: boolean, resetCounts: boolean) => Promise<void>;
+}) {
   const [restore, setRestore] = useState(true);
   const [reset, setReset] = useState(false);
   const { busy, run } = useSubmit(onClose);
   useEffect(() => {
     void core
-      .scheduleCardsAsNewDefaults({ context: ScheduleCardsAsNewRequest_Context.BROWSER })
+      .scheduleCardsAsNewDefaults({
+        context: context === "reviewer" ? ScheduleCardsAsNewRequest_Context.REVIEWER : ScheduleCardsAsNewRequest_Context.BROWSER,
+      })
       .then((d) => {
         setRestore(d.restorePosition);
         setReset(d.resetCounts);
       })
       .catch(() => undefined);
-  }, []);
+  }, [context]);
   return (
     <Dialog
       open

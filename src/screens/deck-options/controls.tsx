@@ -6,7 +6,7 @@ import { AlertTriangle, Check, ChevronDown, Globe, Info, RotateCcw } from "lucid
 import { Popover, Select } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
-import { cn, IconButton, TextField, Tooltip } from "@/components/ui";
+import { cn, IconButton, Segmented, TextField, Tooltip } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
@@ -137,32 +137,8 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
 
 /* ------------------------------ Controls ------------------------------ */
 
-export function Switch({ checked, onChange, label, id }: { checked: boolean; onChange: (v: boolean) => void; label: string; id?: string }) {
-  return (
-    <button
-      id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-[var(--dur)]",
-        checked ? "bg-accent" : "bg-line-strong",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-[3px] size-4 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-[left] duration-[var(--dur)] ease-[var(--ease-out)]",
-          checked ? "left-[19px]" : "left-[3px]",
-        )}
-      />
-    </button>
-  );
-}
-
-// The spin box is shared by every screen; Deck options keeps exporting it.
-export { NumberField, type NumberFieldProps } from "@/components/ui";
+// Shared controls from ui.tsx; Deck options re-exports them to keep imports stable.
+export { NumberField, Switch, type NumberFieldProps } from "@/components/ui";
 
 /** Learning steps typed as "1m 10m 1d"; parsed on blur exactly as Anki does. */
 export function StepsField({ value, onChange, label, id }: { value: number[]; onChange: (v: number[]) => void; label: string; id?: string }) {
@@ -263,32 +239,12 @@ export function MiniSegmented({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-[8px] bg-surface-3 p-[2px]">
-      {options.map((option, index) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === index}
-          tabIndex={value === index ? 0 : -1}
-          onClick={() => onChange(index)}
-          onKeyDown={(e) => {
-            const delta = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-            if (!delta) return;
-            e.preventDefault();
-            const next = (index + delta + options.length) % options.length;
-            onChange(next);
-            const buttons = e.currentTarget.parentElement?.querySelectorAll("button");
-            buttons?.[next]?.focus();
-          }}
-          className={cn(
-            "h-6 whitespace-nowrap rounded-[6px] px-2.5 text-[12px] font-medium text-ink-2 transition-colors duration-[var(--dur-fast)]",
-            value === index ? "bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "hover:text-ink",
-          )}
-        >
-          {option}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      size="sm"
+      label={label}
+      value={String(value)}
+      onChange={(v) => onChange(Number(v))}
+      options={options.map((opt, index) => ({ value: String(index), label: opt }))}
+    />
   );
 }

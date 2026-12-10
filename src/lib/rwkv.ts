@@ -66,6 +66,24 @@ export async function setRwkvModel(model: RwkvModel): Promise<void> {
   if (status.enabled) await prepareRwkv();
 }
 
+function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+const MAX_PREPARE_ATTEMPTS = 3;
+const MAX_POLL_ITERATIONS = 2400; // ~10 minutes at 250ms cap
+
 /** The first counted tree can trigger another replay after a sync. */
 export async function readDueDeckTree(signal: AbortSignal) {
   let status = await getRwkvStatus();
@@ -74,17 +92,22 @@ export async function readDueDeckTree(signal: AbortSignal) {
     status = await prepareRwkv();
   }
   let pollDelayMs = 16;
-  for (;;) {
+  let prepareAttempts = 0;
+  for (let iter = 0; iter < MAX_POLL_ITERATIONS; iter++) {
     signal.throwIfAborted();
     if (!status.enabled || status.state === RwkvStatusResponse_State.READY) {
       const tree = await core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
       if (!status.enabled) return tree;
       status = await getRwkvStatus();
-      if (status.enabled && status.state === RwkvStatusResponse_State.READY) return tree;
+      if (!status.enabled || status.state === RwkvStatusResponse_State.READY) return tree;
     } else if (status.state === RwkvStatusResponse_State.NOT_PREPARED) {
+      prepareAttempts++;
+      if (prepareAttempts > MAX_PREPARE_ATTEMPTS) {
+        return core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
+      }
       status = await prepareRwkv();
     } else if (status.state === RwkvStatusResponse_State.PREPARING) {
-      await new Promise<void>((resolve) => setTimeout(resolve, pollDelayMs));
+      await abortableDelay(pollDelayMs, signal);
       pollDelayMs = Math.min(pollDelayMs * 2, 250);
       signal.throwIfAborted();
       status = await getRwkvStatus();
@@ -92,4 +115,5 @@ export async function readDueDeckTree(signal: AbortSignal) {
       throw new Error(status.error);
     }
   }
+  return core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
 }

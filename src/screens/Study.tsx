@@ -33,10 +33,10 @@ import { answerCard, replayAudio, useStudyCommands, type StudyDialog } from "./s
 import { RecordVoiceDialog } from "./study/VoiceRecorder";
 
 const answers = [
-  { rating: Rating.AGAIN, key: "1", label: () => tr("studying-again"), color: "text-again" },
-  { rating: Rating.HARD, key: "2", label: () => tr("studying-hard"), color: "text-hard" },
-  { rating: Rating.GOOD, key: "3", label: () => tr("studying-good"), color: "text-good" },
-  { rating: Rating.EASY, key: "4", label: () => tr("studying-easy"), color: "text-easy" },
+  { rating: Rating.AGAIN, key: "1", label: () => tr("studying-again"), color: "text-again", tint: "var(--again)", anchor: false },
+  { rating: Rating.HARD, key: "2", label: () => tr("studying-hard"), color: "text-hard", tint: "var(--hard)", anchor: false },
+  { rating: Rating.GOOD, key: "3", label: () => tr("studying-good"), color: "text-good", tint: "var(--good)", anchor: true },
+  { rating: Rating.EASY, key: "4", label: () => tr("studying-easy"), color: "text-easy", tint: "var(--easy)", anchor: false },
 ];
 
 function StudyCounts() {
@@ -47,19 +47,25 @@ function StudyCounts() {
     { value: counts.learningCount, color: "text-learn", tint: "var(--count-learn)", active: queue === QueuedCards_Queue.LEARNING },
     { value: counts.reviewCount, color: "text-due", tint: "var(--count-due)", active: queue === QueuedCards_Queue.REVIEW },
   ];
-  // Counts change in place, without motion: a number that moves on every answer pulls the eye from the Card.
   return (
     <div className="flex items-center gap-1" aria-label={t("study.remaining", { count: counts.newCount + counts.learningCount + counts.reviewCount })}>
       {items.map((item, i) => (
         <span
           key={i}
           className={cn(
-            "tabular rounded-full px-2 py-0.5 text-control font-semibold transition-[background-color] duration-[var(--dur)]",
+            "relative tabular rounded-full px-2.5 py-0.5 text-control font-semibold transition-colors duration-[var(--dur-fast)]",
             item.value ? item.color : "font-normal text-ink-3",
           )}
-          style={item.active ? { background: `color-mix(in oklab, ${item.tint} var(--tint-pill), transparent)` } : undefined}
         >
-          {item.value}
+          {item.active && (
+            <motion.span
+              layoutId="study-active-queue"
+              transition={{ type: "spring", stiffness: 560, damping: 40, mass: 0.7 }}
+              className="pointer-events-none absolute inset-0 rounded-full"
+              style={{ background: `color-mix(in oklab, ${item.tint} var(--tint-pill), transparent)` }}
+            />
+          )}
+          <span className="relative z-10">{item.value}</span>
         </span>
       ))}
     </div>
@@ -94,6 +100,8 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   const frameRef = useRef<CardFrameHandle>(null);
   const [dialog, setDialog] = useState<StudyDialog | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
+  const pressTimer = useRef<number | null>(null);
 
   const s = useSession();
 
@@ -109,7 +117,7 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   }, [night]);
 
   const injections = useInjections((st) => st.byPlugin);
-  const content = useMemo<CardFrameContent | null>(() => {
+  const baseContent = useMemo<CardFrameContent | null>(() => {
     const r = s.rendered;
     if (!r) return null;
     // The answer stays up while the next Card loads and behind the timebox notice.
@@ -120,10 +128,12 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       bodyClass: night ? r.bodyClass.includes("nightMode") ? r.bodyClass : `${r.bodyClass} nightMode night_mode` : r.bodyClass.replace(/\s*nightMode night_mode/, ""),
       side: answerSide ? "answer" : "question",
       frame: { dark: night, vars: cardFrameVars(theme, resolved), dir: direction(), lang: firstLanguage() },
-      flag: s.flag,
-      marked: s.marked,
     }, injections);
-  }, [s.rendered, s.phase, s.answerHtml, night, theme, resolved, s.flag, s.marked, injections]);
+  }, [s.rendered, s.phase, s.answerHtml, night, theme, resolved, injections]);
+  const content = useMemo<CardFrameContent | null>(
+    () => (baseContent ? { ...baseContent, flag: s.flag, marked: s.marked } : null),
+    [baseContent, s.flag, s.marked],
+  );
 
   // Each side's sounds play as it appears when the preset allows; otherwise the
   // side still clears what was playing, as Anki's player does.
@@ -166,6 +176,7 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
 
   const handleKey = useCallback(
     (e: ForwardedKey | KeyboardEvent): boolean => {
+      if ("repeat" in e && e.repeat) return false;
       // Full screen, zoom and redo, which keys from the Card page would otherwise never reach.
       if (handleWindowChord(e, "target" in e ? e.target : null)) return true;
       const phase = useSession.getState().phase;
@@ -173,6 +184,12 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       if (!command) return false;
       // The finished screen keeps only leaving and undo.
       if (phase === "finished" && command.id !== "leave" && command.id !== "undo") return false;
+      if (command.id === "answer") {
+        const key = String(command.ease);
+        setPressedKey(key);
+        if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+        pressTimer.current = window.setTimeout(() => setPressedKey(null), 90);
+      }
       run(command);
       return true;
     },
@@ -237,10 +254,10 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
           </IconButton>
           <StudyMenu open={menuOpen} onOpenChange={setMenuOpen} run={run} />
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[color-mix(in_oklab,var(--accent)_22%,transparent)]" aria-hidden="true">
+        <div className="absolute inset-x-0 bottom-0 h-[2.5px] overflow-hidden bg-[color-mix(in_oklab,var(--accent)_14%,transparent)]" aria-hidden="true">
           <div
-            className="h-full bg-accent transition-[width] duration-[var(--dur)] ease-out"
-            style={{ width: `${progress * 100}%` }}
+            className="h-full w-full origin-left rtl:origin-right rounded-e-full bg-accent transition-transform duration-[var(--dur)] ease-out will-change-transform"
+            style={{ transform: `scaleX(${progress})` }}
           />
         </div>
       </header>
@@ -261,27 +278,33 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       </main>
 
       <footer className="shrink-0 px-6 pb-5 pt-3">
-        <div className="mx-auto flex h-[60px] max-w-[640px] items-stretch justify-center gap-2">
+        <div className="mx-auto flex h-[62px] max-w-[660px] items-stretch justify-center gap-2.5">
           {s.phase === "answer" ? (
             answers.map((a, i) => (
               <motion.button
                 key={a.key}
                 type="button"
                 onClick={() => void answerCard(a.rating)}
-                // Press sinks to 0.96 and settles back on a short spring; the answer itself is sent on click, never delayed.
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 700, damping: 30, mass: 0.6 }}
+                // Press sinks to 0.965 and settles back on a short spring; the answer itself is sent on click, never delayed.
+                whileTap={{ scale: 0.965 }}
+                animate={pressedKey === a.key ? { scale: 0.965 } : { scale: 1 }}
+                transition={{ type: "spring", stiffness: 700, damping: 32, mass: 0.55 }}
                 className={cn(
-                  "group flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[12px] border border-line bg-surface",
+                  "group relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[12px] border shadow-card",
                   "transition-[background-color,border-color] duration-[var(--dur-fast)] ease-standard",
-                  "hover:border-line-strong hover:bg-surface-2",
+                  "hover:bg-[color-mix(in_oklab,var(--btn-tint)_12%,var(--surface))] hover:border-[color-mix(in_oklab,var(--btn-tint)_45%,var(--line))]",
+                  a.anchor
+                    ? "border-[color-mix(in_oklab,var(--good)_40%,var(--line))] bg-[color-mix(in_oklab,var(--good)_7%,var(--surface))]"
+                    : "border-line bg-[color-mix(in_oklab,var(--btn-tint)_4%,var(--surface))]",
                   "animate-rise-quick",
                 )}
-                style={{ animationDelay: `${i * 18}ms` }}
+                style={{ animationDelay: `${i * 15}ms`, ["--btn-tint" as string]: a.tint }}
               >
+                <Kbd className="pointer-events-none absolute end-2 top-2 h-4 min-w-4 border-transparent bg-[color-mix(in_oklab,var(--ink)_6%,transparent)] px-1 text-[10px] text-ink-3 opacity-75 transition-opacity duration-[var(--dur-fast)] group-hover:opacity-100">
+                  {a.key}
+                </Kbd>
                 {s.prefs.showIntervals && <span className="tabular text-caption font-medium text-ink-3">{s.intervals[i] ?? ""}</span>}
                 <span className={cn("text-body font-semibold", a.color)}>{a.label()}</span>
-                <Kbd className="sr-only">{a.key}</Kbd>
               </motion.button>
             ))
           ) : (
@@ -298,17 +321,6 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
               </Kbd>
             </Button>
           )}
-        </div>
-        {/* Always laid out, so the Card never moves when the answer appears. */}
-        <div
-          className={cn("mx-auto mt-2 flex max-w-[640px] justify-around text-micro text-ink-3", s.phase !== "answer" && "invisible")}
-          aria-hidden="true"
-        >
-          {answers.map((a) => (
-            <span key={a.key} className="flex-1 text-center">
-              {a.key}
-            </span>
-          ))}
         </div>
       </footer>
 

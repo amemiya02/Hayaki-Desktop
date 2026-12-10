@@ -52,9 +52,11 @@ export function languages(): string[] {
   return langs;
 }
 
+const RTL_SUBTAGS = new Set(["ar", "dv", "fa", "he", "iw", "ps", "sd", "ug", "ur", "yi"]);
+
 export function direction(): "ltr" | "rtl" {
-  const first = firstLanguage();
-  return ["he", "ar", "fa", "ug", "yi"].some((l) => first.startsWith(l)) ? "rtl" : "ltr";
+  const primary = firstLanguage().split(/[-_]/)[0]?.toLowerCase() ?? "";
+  return RTL_SUBTAGS.has(primary) ? "rtl" : "ltr";
 }
 
 /** Translates one of Anki's strings, such as `tr("decks-study")`. */
@@ -121,12 +123,38 @@ export function makeStrings<E extends Record<string, string>>(tables: {
   };
 }
 
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const collators = new Map<string, Intl.Collator>();
+
+function getNumberFormat(maximumFractionDigits?: number): Intl.NumberFormat {
+  const key = `${langs.join(",")}:${maximumFractionDigits ?? "d"}`;
+  let fmt = numberFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(
+      langs,
+      maximumFractionDigits === undefined ? undefined : { maximumFractionDigits },
+    );
+    numberFormatters.set(key, fmt);
+  }
+  return fmt;
+}
+
+function getCollator(): Intl.Collator {
+  const key = langs.join(",");
+  let col = collators.get(key);
+  if (!col) {
+    col = new Intl.Collator(langs);
+    collators.set(key, col);
+  }
+  return col;
+}
+
 function formatNumber(value: string | number): string {
-  return typeof value === "number" ? value.toLocaleString(langs) : value;
+  return typeof value === "number" ? getNumberFormat().format(value) : value;
 }
 
 export function localizedNumber(n: number, maximumFractionDigits = 0): string {
-  return n.toLocaleString(langs, { maximumFractionDigits });
+  return getNumberFormat(maximumFractionDigits).format(n);
 }
 
 export function localizedDate(date: Date, options?: Intl.DateTimeFormatOptions): string {
@@ -134,7 +162,7 @@ export function localizedDate(date: Date, options?: Intl.DateTimeFormatOptions):
 }
 
 export function localeCompare(a: string, b: string): number {
-  return a.localeCompare(b, langs);
+  return getCollator().compare(a, b);
 }
 
 // This module holds app-wide state that boot fills once; an in-place hot update

@@ -380,14 +380,23 @@ pub async fn profile_delete(app: AppHandle, id: String) -> Result<ProfilesState,
 }
 
 fn delete_profile(app: &AppHandle, id: &str) -> Result<(), String> {
+    if !crate::media::plain_name(id) {
+        return Err("invalid-profile-id".into());
+    }
     let root = data_root(app)?;
+    let mut existed = false;
     update_file(&root, |file| {
+        let before = file.profiles.len();
         file.profiles.retain(|p| p.id != id);
+        existed = file.profiles.len() < before;
         if file.last_opened.as_deref() == Some(id) {
             file.last_opened = None;
         }
         Ok(())
     })?;
+    if !existed {
+        return Err("not-found".into());
+    }
     let folder = root.join("profiles").join(id);
     if folder.exists() {
         fs::remove_dir_all(folder).map_err(|err| err.to_string())?;
@@ -486,16 +495,27 @@ async fn blocking<T: Send + 'static>(
 
 #[tauri::command]
 pub async fn profile_open(app: AppHandle, id: String) -> Result<OpenProfile, String> {
-    let root = data_root(&app)?;
-    let meta = read_file(&root)
-        .profiles
-        .into_iter()
-        .find(|p| p.id == id)
-        .ok_or("not-found")?;
-    let profile = profile_paths(&root, &meta);
-    let open = blocking(app, move |core, session| open_profile(core, session, profile)).await?;
-    set_last_opened(&root, &meta.id)?;
-    Ok(open)
+    let handle = app.clone();
+    blocking(handle, move |core, session| {
+        let held = session.hold();
+        let root = data_root(&app)?;
+        let meta = read_file(&root)
+            .profiles
+            .into_iter()
+            .find(|p| p.id == id)
+            .ok_or("not-found")?;
+        let profile = profile_paths(&root, &meta);
+        let open = if let Some(current) = held.current().filter(|current| current.id == profile.id) {
+            current
+        } else {
+            held.close(core, OnClose::Unload);
+            held.end_restore();
+            held.open(core, profile)?
+        };
+        set_last_opened(&root, &meta.id)?;
+        Ok(open)
+    })
+    .await
 }
 
 fn set_last_opened(root: &Path, id: &str) -> Result<(), String> {

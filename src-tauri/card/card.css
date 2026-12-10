@@ -43,7 +43,14 @@ html.hayaki-canvas body.card {
 }
 
 #qa {
-  transition: opacity 60ms linear;
+  transition: opacity 85ms cubic-bezier(0.16, 1, 0.3, 1), transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+#qa.hayaki-entering {
+  opacity: 0 !important;
+  transform: translateY(3px);
+  transition: none;
 }
 
 hr {
@@ -66,33 +73,10 @@ pre {
   text-align: left;
 }
 
-#_flag {
-  position: fixed;
-  right: 10px;
-  top: 0;
-  font-size: 30px;
-  -webkit-text-stroke-width: 1px;
-  -webkit-text-stroke-color: black;
-}
-
-[dir="rtl"] #_flag {
-  right: auto;
-  left: 10px;
-}
-
+/* Hayaki renders theme-native flag and mark indicators in the Study header. */
+#_flag,
 #_mark {
-  position: fixed;
-  left: 10px;
-  top: 0;
-  font-size: 30px;
-  color: yellow;
-  -webkit-text-stroke-width: 1px;
-  -webkit-text-stroke-color: black;
-}
-
-[dir="rtl"] #_mark {
-  left: auto;
-  right: 10px;
+  display: none !important;
 }
 
 #typeans {
@@ -118,18 +102,39 @@ code#typeans {
 }
 
 .typeGood {
-  background: #afa;
-  color: black;
+  background: #c8f2ce;
+  color: #123318;
+  border-radius: 3px;
+  padding: 0 2px;
 }
 
 .typeBad {
-  color: black;
-  background: #faa;
+  background: #fad1d1;
+  color: #4a1212;
+  border-radius: 3px;
+  padding: 0 2px;
 }
 
 .typeMissed {
-  color: black;
-  background: #ccc;
+  background: #dedee3;
+  color: #2b2b30;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.nightMode .typeGood {
+  background: #1d4628;
+  color: #a9e6b8;
+}
+
+.nightMode .typeBad {
+  background: #522024;
+  color: #f4a9ae;
+}
+
+.nightMode .typeMissed {
+  background: #38383f;
+  color: #d0d0d8;
 }
 
 button {
@@ -142,6 +147,15 @@ button {
   vertical-align: middle;
   margin: 3px;
   border-radius: 999px;
+  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.replay-button:hover {
+  transform: scale(1.06);
+}
+
+.replay-button:active {
+  transform: scale(0.94);
 }
 
 .replay-button svg {
@@ -214,8 +228,12 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #qa {
+  #qa,
+  #qa.hayaki-entering,
+  .replay-button {
     transition: none;
+    animation: none;
+    transform: none;
   }
 }
 

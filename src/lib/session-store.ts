@@ -109,6 +109,7 @@ export const useApp = create<AppState>((set, get) => {
 
     async switchProfile() {
       await beforeProfileClose();
+      useSync.getState().unload();
       try {
         await closeProfile();
       } catch {

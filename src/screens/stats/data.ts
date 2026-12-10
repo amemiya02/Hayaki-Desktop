@@ -189,6 +189,116 @@ export interface IntervalResult {
   median: number;
 }
 
+/** O(distinct buckets) quantile & histogram matching `buildIntervals(gatherIntervals(...))` bit-for-bit. */
+export function buildIntervalsFromMap(
+  intervals: { [key: number]: number } | undefined,
+  range: IntervalRange,
+  fsrs: boolean,
+): IntervalResult | null {
+  if (!intervals) return null;
+  const entries: [number, number][] = [];
+  for (const [k, v] of Object.entries(intervals)) {
+    if (v > 0) entries.push([Number(k), v]);
+  }
+  if (!entries.length) return null;
+  entries.sort((a, b) => a[0] - b[0]);
+
+  const n = entries.length;
+  const cum = new Float64Array(n);
+  let totalCards = 0;
+  for (let i = 0; i < n; i++) {
+    totalCards += entries[i][1];
+    cum[i] = totalCards;
+  }
+
+  const valueAt = (idx: number): number => {
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (cum[mid] > idx) hi = mid;
+      else lo = mid + 1;
+    }
+    return entries[lo][0];
+  };
+
+  const quantile = (p: number): number => {
+    if (p <= 0 || totalCards < 2) return entries[0][0];
+    if (p >= 1) return entries[n - 1][0];
+    const i = (totalCards - 1) * p;
+    const i0 = Math.floor(i);
+    const v0 = valueAt(i0);
+    const v1 = valueAt(i0 + 1);
+    return v0 + (v1 - v0) * (i - i0);
+  };
+
+  const xMin = 0;
+  let xMax = entries[n - 1][0];
+  let niceNecessary = false;
+  switch (range) {
+    case "month":
+      xMax = Math.min(xMax, 30);
+      break;
+    case "p50":
+      xMax = quantile(0.5);
+      niceNecessary = true;
+      break;
+    case "p95":
+      xMax = quantile(0.95);
+      niceNecessary = true;
+      break;
+    case "all":
+      niceNecessary = true;
+      break;
+  }
+  xMax = xMax + 1;
+  const increment = fsrs ? (x: number) => x : (x: number) => x + 1;
+  const desiredBars = Math.min(70, xMax - xMin);
+  const pre: [number, number] = niceNecessary ? nice([xMin, xMax]) : [xMin, xMax];
+  const domain: [number, number] = [increment(pre[0]), increment(pre[1])];
+  const base = ticks(domain[0], domain[1], desiredBars);
+  const thresholds = base.flatMap((x, idx) =>
+    idx === base.length - 1 ? [x - (base[0] - 1), x + 1] : [x - (base[0] - 1)],
+  );
+
+  // Match d3 bin() threshold filtering & bisectRight exactly without expanding cards.
+  const [d0, d1] = domain;
+  let tz = thresholds.slice();
+  let m = tz.length;
+  let a = 0;
+  let b = m;
+  while (a < m && tz[a] <= d0) ++a;
+  while (b > 0 && tz[b - 1] > d1) --b;
+  if (a || b < m) {
+    tz = tz.slice(a, b);
+    m = b - a;
+  }
+  const bins: HBin[] = new Array(Math.max(0, m) + 1);
+  for (let i = 0; i <= m; ++i) {
+    bins[i] = { x0: i > 0 ? tz[i - 1] : d0, x1: i < m ? tz[i] : d1, value: 0, entries: 0 };
+  }
+  let total = 0;
+  for (const [days, count] of entries) {
+    if (d0 <= days && days <= d1) {
+      let lo = 0;
+      let hi = m;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (tz[mid] > days) hi = mid;
+        else lo = mid + 1;
+      }
+      bins[lo].value += count;
+      bins[lo].entries += count;
+      total += count;
+    }
+  }
+  if (!total) return null;
+  return {
+    histogram: { domain, bins, total, showArea: true },
+    median: Math.round(quantile(0.5)),
+  };
+}
+
 export function buildIntervals(all: number[], range: IntervalRange, fsrs: boolean): IntervalResult | null {
   if (!all.length) return null;
   const xMin = 0;
@@ -493,7 +603,7 @@ export interface CardCount {
 
 export function buildCardCounts(data: GraphsResponse, separateInactive: boolean): { counts: CardCount[]; total: number; xMax: number } {
   const c = separateInactive ? data.cardCounts?.excludingInactive : data.cardCounts?.includingInactive;
-  const extra = separateInactive ? 'AND -("is:buried" OR "is:suspended")' : "";
+  const extra = separateInactive ? ' AND -("is:buried" OR "is:suspended")' : "";
   const counts: CardCount[] = [
     { state: "new", count: c?.newCards ?? 0, show: true, query: `"is:new"${extra}` },
     { state: "learn", count: c?.learn ?? 0, show: true, query: `(-"is:review" AND "is:learn")${extra}` },

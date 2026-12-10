@@ -104,6 +104,11 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
   const template = gridTemplate(columns, widths);
 
   const list = ids ?? [];
+  const idIndex = useMemo(() => {
+    const map = new Map<bigint, number>();
+    for (let i = 0; i < list.length; i++) map.set(list[i], i);
+    return map;
+  }, [list]);
   const virtualizer = useVirtualizer({
     count: list.length,
     getScrollElement: () => scroller.current,
@@ -125,11 +130,11 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     () => ({
       focus: () => scroller.current?.focus(),
       scrollToId: (id) => {
-        const index = list.indexOf(id);
+        const index = idIndex.get(id) ?? -1;
         if (index >= 0) scrollToIndex(index);
       },
     }),
-    [list, scrollToIndex],
+    [idIndex, scrollToIndex],
   );
 
   const selectionRef = useRef(selection);
@@ -140,9 +145,9 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       if (e.button !== 0) return;
       e.preventDefault();
       scroller.current?.focus({ preventScroll: true });
-      onSelection(clickRow(selectionRef.current, list, index, { shift: e.shiftKey, toggle: e.ctrlKey || e.metaKey }));
+      onSelection(clickRow(selectionRef.current, list, index, { shift: e.shiftKey, toggle: e.ctrlKey || e.metaKey }, idIndex));
     },
-    [list, onSelection],
+    [list, idIndex, onSelection],
   );
 
   const onRowContext = useCallback(
@@ -194,9 +199,12 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     }
     if (mod) return;
     e.preventDefault();
-    const next = moveCursor(selection, list, delta, e.shiftKey);
+    const next = moveCursor(selection, list, delta, e.shiftKey, idIndex);
     onSelection(next);
-    if (next.current !== null) scrollToIndex(list.indexOf(next.current));
+    if (next.current !== null) {
+      const idx = idIndex.get(next.current);
+      if (idx !== undefined) scrollToIndex(idx);
+    }
   };
 
   // Keep the current row visible when the list changes under it (a new sort).

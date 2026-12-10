@@ -95,6 +95,8 @@ export const CardFrame = forwardRef<CardFrameHandle, Props>(function CardFrame(
     return () => window.removeEventListener("message", listener);
   }, []);
 
+  // Render only when actual card HTML/CSS/appearance changes (not when flag/marked toggles).
+  const frameKey = content ? JSON.stringify(content.frame) : "";
   useEffect(() => {
     if (!ready || !content) return;
     post({
@@ -104,16 +106,18 @@ export const CardFrame = forwardRef<CardFrameHandle, Props>(function CardFrame(
       bodyClass: content.bodyClass,
       side: content.side,
       frame: content.frame,
+      preloadMath: true,
     });
-  }, [ready, content, post]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, content?.html, content?.css, content?.bodyClass, content?.side, frameKey, post]);
 
   useEffect(() => {
     if (ready && content) post({ type: "flag", flag: content.flag ?? 0 });
-  }, [ready, content, content?.flag, post]);
+  }, [ready, content?.flag, post]);
 
   useEffect(() => {
     if (ready && content) post({ type: "mark", marked: !!content.marked });
-  }, [ready, content, content?.marked, post]);
+  }, [ready, content?.marked, post]);
 
   useImperativeHandle(
     ref,

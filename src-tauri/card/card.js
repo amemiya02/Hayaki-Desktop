@@ -136,6 +136,7 @@
         console.error(error);
       }
     }
+    qa.classList.add("hayaki-entering");
     qa.style.opacity = "0";
     window.onUpdateHook = [];
     window.onShownHook = [];
@@ -158,6 +159,7 @@
       }
     }
     qa.style.opacity = "1";
+    requestAnimationFrame(() => qa.classList.remove("hayaki-entering"));
 
     typeans = document.getElementById("typeans");
     if (typeans && message.side === "question" && message.focus !== false) typeans.focus();

@@ -158,10 +158,14 @@ export interface SavedChange {
 
 /** Renames a saved search; the entry under the new name is replaced. */
 export function renameSaved(saved: Record<string, string>, from: string, to: string): SavedChange {
+  if (!Object.hasOwn(saved, from) || from === to || to === "__proto__") {
+    return { saved, overwrites: null };
+  }
   const text = saved[from];
-  if (text === undefined || from === to) return { saved, overwrites: null };
-  const next = { ...saved };
-  delete next[from];
-  next[to] = text;
-  return { saved: next, overwrites: saved[to] !== undefined ? to : null };
+  const entries = Object.entries(saved).filter(([k]) => k !== from && k !== to);
+  entries.push([to, text]);
+  return {
+    saved: Object.fromEntries(entries),
+    overwrites: Object.hasOwn(saved, to) ? to : null,
+  };
 }

@@ -1,28 +1,77 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { ChevronRight, Download, Filter, FolderPlus, MoreHorizontal, Play } from "lucide-react";
+import { Check, ChevronRight, Download, Filter, FolderPlus, MoreHorizontal, Play } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Count } from "@/components/Count";
 import { LifecycleBar } from "@/components/LifecycleBar";
-import { Button, cn, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui";
+import { Button, cn, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, PromptDialog, Skeleton } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { SetDeckCollapsedRequest_Scope } from "@/lib/anki/proto/anki/decks_pb";
+import { isTyping, parseLeadingInteger } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
 import { findDeck, getDeckTree, leafName, totals, useCurrentDeck, useDeckTree, useStudiedToday } from "@/lib/queries";
 import { td } from "@/lib/strings/decks";
 import { CtxContent, CtxItem, CtxRoot, CtxSeparator, CtxTrigger } from "@/screens/browse/menus";
-import { DeckMenuItems, NameDialog, removeDeck, useDeckDialogs } from "@/screens/decks/actions";
+import { DeckMenuItems, removeDeck, useDeckDialogs } from "@/screens/decks/actions";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
 import { TOP_LEVEL } from "@/screens/decks/model";
 import { openFilteredDeck } from "@/screens/filtered";
 import { Expand } from "@/shell/Sidebar";
 
 const COLS = "grid grid-cols-[minmax(0,1fr)_72px_72px_72px_76px] items-center";
+
+/** Circular daily progress ring showing share of today's workload completed. */
+function DailyProgressRing({ studied, remaining }: { studied: number; remaining: number }) {
+  const total = studied + remaining;
+  const done = remaining === 0;
+  const fraction = done ? 1 : total > 0 ? Math.min(1, Math.max(0, studied / total)) : 0;
+  const pct = Math.round(fraction * 100);
+  const r = 23;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <div
+      className="relative grid size-14 shrink-0 place-items-center"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 56 56" className="size-14 -rotate-90">
+        <circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          stroke="var(--surface-3)"
+          strokeWidth="5"
+        />
+        <motion.circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          stroke={done ? "var(--count-due)" : "var(--accent)"}
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          initial={false}
+          animate={{ strokeDashoffset: circumference * (1 - fraction) }}
+          transition={{ type: "spring", stiffness: 260, damping: 28 }}
+        />
+      </svg>
+      {done ? (
+        <Check className="absolute size-5 text-due" strokeWidth={2.5} />
+      ) : (
+        <span className="tabular absolute text-caption font-semibold text-ink">
+          {pct}%
+        </span>
+      )}
+    </div>
+  );
+}
 
 function DeckRow({ node, depth, currentId }: { node: DeckTreeNode; depth: number; currentId: bigint | undefined }) {
   const drop = useDropTarget(node.deckId);
@@ -67,7 +116,13 @@ function DeckRow({ node, depth, currentId }: { node: DeckTreeNode; depth: number
               drop.over && !drop.valid && "cursor-not-allowed",
             )}
           >
-            <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: depth * 22 }}>
+            <div className="flex min-w-0 items-center gap-1" style={{ paddingInlineStart: depth * 22 }}>
+              {isCurrent && (
+                <span
+                  aria-label="Current Deck"
+                  className="absolute inset-y-2 start-0 w-[3px] rounded-e-full bg-accent"
+                />
+              )}
               {hasChildren ? (
                 <button
                   data-no-drag
@@ -77,7 +132,7 @@ function DeckRow({ node, depth, currentId }: { node: DeckTreeNode; depth: number
                   className="grid size-6 shrink-0 place-items-center rounded-[6px] text-ink-3 hover:bg-surface-3 hover:text-ink"
                 >
                   <ChevronRight
-                    className={cn("size-4 transition-transform duration-[var(--dur)] ease-out", !node.collapsed && "rotate-90")}
+                    className={cn("size-4 transition-transform duration-[var(--dur)] ease-out rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")}
                   />
                 </button>
               ) : (
@@ -86,19 +141,27 @@ function DeckRow({ node, depth, currentId }: { node: DeckTreeNode; depth: number
               <button
                 onClick={() => go({ name: "deck", deckId: node.deckId })}
                 className={cn(
-                  "min-w-0 truncate rounded-[5px] px-1 text-left text-body hover:underline hover:underline-offset-4 hover:decoration-line-strong",
+                  "min-w-0 truncate rounded-[5px] px-1 text-start text-body hover:underline hover:underline-offset-4 hover:decoration-line-strong",
                   depth === 0 ? "font-medium text-ink" : "text-ink",
-                  node.filtered && "text-accent-ink",
+                  (node.filtered || isCurrent) && "text-accent-ink",
                 )}
                 title={node.name}
               >
                 {leafName(node.name)}
               </button>
-              {isCurrent && <span aria-label="Current Deck" className="ml-1.5 size-1.5 shrink-0 rounded-full bg-accent" />}
             </div>
-            <Count value={node.newCount} kind="new" />
-            <Count value={node.learnCount} kind="learn" />
-            <Count value={node.reviewCount} kind="due" />
+            {due === 0 && node.totalIncludingChildren > 0 ? (
+              <span className="col-span-3 flex items-center justify-center gap-1.5 text-caption font-medium text-due">
+                <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+                <span className="sr-only">0</span>
+              </span>
+            ) : (
+              <>
+                <Count value={node.newCount} kind="new" />
+                <Count value={node.learnCount} kind="learn" />
+                <Count value={node.reviewCount} kind="due" />
+              </>
+            )}
             <div data-no-drag className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-[var(--dur-fast)] group-hover:opacity-100 group-focus-within:opacity-100">
               <IconButton label={tr("decks-study")} size="sm" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
                 <Play />
@@ -174,8 +237,7 @@ export function DecksScreen() {
   // F creates a filtered Deck, as in Anki's main window.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (isTyping(e.target, e)) return;
       if (e.key !== "f" || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
       e.preventDefault();
       openFilteredDeck();
@@ -200,13 +262,44 @@ export function DecksScreen() {
 
   if (error) {
     return (
-      <div role="alert" className="flex items-center gap-3 p-8">
-        {error.message}
-        <Button onClick={() => void refetch()}>{t("common.retry")}</Button>
+      <div className="mx-auto max-w-[640px] px-8 py-12">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-[12px] border border-line bg-surface p-6">
+          <p className="text-body font-medium text-ink">{error.message}</p>
+          <Button size="sm" onClick={() => void refetch()}>
+            {t("common.retry")}
+          </Button>
+        </div>
       </div>
     );
   }
-  if (isPending) return <p role="status" className="p-8">{t("common.loading")}</p>;
+  if (isPending) {
+    return (
+      <div role="status" aria-label={t("common.loading")} className="mx-auto flex max-w-[1080px] flex-col gap-6 px-8 pb-12 pt-7">
+        <div className="flex items-end justify-between gap-8">
+          <div className="flex-1 space-y-2.5">
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="mt-4 h-2 w-full max-w-[520px] rounded-full" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-8 w-36" />
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
+          <div className="h-9 border-b border-line bg-surface-2" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex h-11 items-center gap-4 border-b border-line-soft px-4 last:border-b-0">
+              <Skeleton className="h-4 w-44" />
+              <Skeleton className="ms-auto h-4 w-10" />
+              <Skeleton className="h-4 w-10" />
+              <Skeleton className="h-4 w-10" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (isEmpty) {
     return (
@@ -226,11 +319,13 @@ export function DecksScreen() {
             </Button>
           </div>
         </div>
-        <NameDialog
+        <PromptDialog
           open={creating}
           title={t("decks.create")}
           initial=""
           confirm={t("decks.create")}
+          label={tr("decks-new-deck-name")}
+          hint={t("decks.nameHint")}
           onClose={() => setCreating(false)}
           onSubmit={createDeck}
         />
@@ -241,17 +336,23 @@ export function DecksScreen() {
   return (
     <div data-drag-scroll className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[1080px] flex-col gap-6 px-8 pb-12 pt-7">
-        <section aria-labelledby="today" className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="min-w-[280px] flex-1">
-            <h2 id="today" className="text-headline font-semibold text-ink">
-              {sum.total > 0 ? t("decks.dueToday", { count: sum.total }) : t("decks.nothingDue")}
-            </h2>
-            <p className="mt-1 text-control text-ink-2">{studied}</p>
-            {sum.total > 0 && (
-              <LifecycleBar className="mt-4 max-w-[520px]" newCount={sum.newCount} learnCount={sum.learnCount} reviewCount={sum.reviewCount} />
-            )}
+        <section
+          aria-labelledby="today"
+          className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-[14px] border border-line bg-surface p-5 shadow-card"
+        >
+          <div className="flex min-w-[280px] flex-1 items-center gap-5">
+            <DailyProgressRing studied={parseLeadingInteger(studied) ?? 0} remaining={sum.total} />
+            <div className="min-w-0 flex-1">
+              <h2 id="today" className="text-headline font-semibold text-ink">
+                {sum.total > 0 ? t("decks.dueToday", { count: sum.total }) : t("decks.nothingDue")}
+              </h2>
+              <p className="mt-0.5 text-control text-ink-2">{studied}</p>
+              {sum.total > 0 && (
+                <LifecycleBar className="mt-3.5 max-w-[520px]" newCount={sum.newCount} learnCount={sum.learnCount} reviewCount={sum.reviewCount} />
+              )}
+            </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <IconButton label={`${trLabel("qt-misc-create-filtered-deck")} (F)`} variant="secondary" onClick={() => openFilteredDeck()}>
               <Filter />
             </IconButton>
@@ -266,15 +367,16 @@ export function DecksScreen() {
                 title={`${t("decks.study", { deck: studyTarget.name })} (S)`}
               >
                 <Play />
-                <span className="max-w-[240px] truncate">{t("decks.study", { deck: leafName(studyTarget.name) })}</span>
+                <span className="max-w-[220px] truncate">{t("decks.study", { deck: leafName(studyTarget.name) })}</span>
+                <Kbd className={onAccentKbd}>S</Kbd>
               </Button>
             )}
           </div>
         </section>
 
-        <section role="table" aria-label={t("nav.decks")} className="overflow-hidden rounded-[12px] border border-line bg-surface">
+        <section role="table" aria-label={t("nav.decks")} className="overflow-hidden rounded-[14px] border border-line bg-surface shadow-card">
           <TopLevelRow className={cn(COLS, "h-9 border-b border-line bg-surface-2 px-3 text-caption font-medium text-ink-3")}>
-            <span className="pl-7">{tr("decks-deck")}</span>
+            <span className="ps-7">{tr("decks-deck")}</span>
             <span className="text-center">{tr("actions-new")}</span>
             <span className="text-center">{tr("scheduling-learning")}</span>
             <span className="text-center">{tr("statistics-due-count")}</span>
@@ -294,11 +396,13 @@ export function DecksScreen() {
         </section>
       </div>
 
-      <NameDialog
+      <PromptDialog
         open={creating}
         title={t("decks.create")}
         initial=""
         confirm={t("decks.create")}
+        label={tr("decks-new-deck-name")}
+        hint={t("decks.nameHint")}
         onClose={() => setCreating(false)}
         onSubmit={createDeck}
       />

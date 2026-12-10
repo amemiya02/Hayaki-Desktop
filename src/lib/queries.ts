@@ -6,6 +6,7 @@ import { QueryClient, useQuery } from "@tanstack/react-query";
 
 import * as core from "./anki/generated/core";
 import type { DeckTreeNode } from "./anki/proto/anki/decks_pb";
+import { useNav } from "./nav";
 import { readDueDeckTree } from "./rwkv";
 import { onCollectionChange } from "./anki/transport";
 
@@ -19,10 +20,23 @@ export const queryClient = new QueryClient({
   },
 });
 
-// Any change to the collection makes the cached reads stale. Reads are cheap
-// next to a round trip to the user, so everything refreshes on the next look.
-onCollectionChange(() => {
+// While Study is active, the Sidebar is hidden; refreshing `deckTree` on every
+// card answer triggers an unnecessary RWKV `deck_tree` lock/scan mid-study.
+// Defer non-study query invalidations until leaving the study screen.
+let deferredWhileStudying = false;
+onCollectionChange(({ origin }) => {
+  if (origin === "study" && useNav.getState().route.name === "study") {
+    deferredWhileStudying = true;
+    return;
+  }
+  deferredWhileStudying = false;
   void queryClient.invalidateQueries();
+});
+useNav.subscribe((state, prev) => {
+  if (deferredWhileStudying && prev.route.name === "study" && state.route.name !== "study") {
+    deferredWhileStudying = false;
+    void queryClient.invalidateQueries();
+  }
 });
 
 export const keys = {

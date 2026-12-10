@@ -42,22 +42,33 @@ export function Finished({ onBack, error }: { onBack: () => void; error: string 
     if (hasBuried(info)) lines.push(tr("scheduling-buried-cards-found", { unburyThem: tr("scheduling-unbury-them") }));
   }
 
+  const answered = useSession((s) => s.answered);
+
   return (
     <div className="grid h-full place-items-center bg-canvas px-8">
-      <div className="flex w-full max-w-[460px] flex-col items-center text-center animate-rise-in">
-        <span className="mb-5 grid size-14 place-items-center rounded-full bg-accent-soft text-accent-ink">
-          <Check className="size-7" strokeWidth={2.25} />
+      <div className="flex w-full max-w-[480px] flex-col items-center rounded-[16px] border border-line bg-surface px-8 py-9 text-center shadow-card animate-rise-in">
+        <span className="mb-5 grid size-16 place-items-center rounded-full bg-accent-soft text-accent-ink ring-8 ring-accent-softer">
+          <Check className="size-8" strokeWidth={2.25} />
         </span>
         <h1 className="text-headline font-semibold text-ink text-balance">
           {error ? t("error.title") : tr("scheduling-congratulations-finished")}
         </h1>
         {error && <p className="selectable mt-3 text-control text-danger">{error}</p>}
         {lines.map((line) => (
-          <p key={line} className="mt-3 text-body leading-relaxed text-ink-2 text-pretty">
+          <p key={line} className="mt-2.5 text-body leading-relaxed text-ink-2 text-pretty">
             {line}
           </p>
         ))}
-        {studied && <p className="mt-4 text-caption text-ink-3">{studied}</p>}
+        {(answered > 0 || studied) && (
+          <div className="mt-5 flex w-full flex-col items-center gap-1 rounded-[10px] bg-surface-2 px-4 py-3">
+            {answered > 0 && (
+              <p className="tabular text-title font-semibold text-ink">
+                {answered.toLocaleString()}
+              </p>
+            )}
+            {studied && <p className="text-caption text-ink-2">{studied}</p>}
+          </div>
+        )}
         <div className="mt-7 flex flex-wrap justify-center gap-2">
           {hasBuried(info) && (
             <Button size="lg" onClick={unbury.request}>

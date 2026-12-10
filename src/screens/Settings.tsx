@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { Avatar, chooseAvatar } from "@/components/Avatar";
 import { confirm } from "@/components/confirm";
 import { SettingsRow, SettingsSection } from "@/components/settings";
-import { Button, cn, Dialog, Segmented, Spinner, Switch, TextField } from "@/components/ui";
+import { Button, cn, PromptDialog, Segmented, Spinner, Switch } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { firstLanguage, t, tr } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 import { beforeProfileClose } from "@/lib/lifecycle";
@@ -44,8 +45,8 @@ function ThemePreview({ id, selected, resolved, onSelect }: { id: ThemeId; selec
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className="group flex flex-col gap-2 text-start outline-none">
       <span
         className={cn(
-          "relative flex aspect-[8/5] w-full overflow-hidden rounded-[10px] border transition-[transform,box-shadow] duration-[var(--dur-fast)]",
-          "group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_18px_-10px_rgb(0_0_0/0.45)]",
+          "relative flex aspect-[8/5] w-full overflow-hidden rounded-[10px] border transition-[transform,border-color,box-shadow] duration-[var(--dur-fast)]",
+          "group-hover:-translate-y-0.5 group-hover:border-line-strong",
           "group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent",
           selected ? "border-transparent" : "border-line",
         )}
@@ -76,10 +77,6 @@ function ThemePreview({ id, selected, resolved, onSelect }: { id: ThemeId; selec
       </span>
     </button>
   );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function UpdateRows() {
@@ -261,20 +258,28 @@ function DataFolderRow() {
 }
 
 export function SettingsScreen() {
-  const prefs = usePrefs();
+  const appearance = usePrefs((s) => s.appearance);
+  const theme = usePrefs((s) => s.theme);
+  const setAppearance = usePrefs((s) => s.setAppearance);
+  const setTheme = usePrefs((s) => s.setTheme);
   const resolved = useResolvedAppearance();
-  const { info, profiles, profile, open, refreshProfiles, setAvatar } = useApp();
+  const info = useApp((s) => s.info);
+  const profiles = useApp((s) => s.profiles);
+  const profile = useApp((s) => s.profile);
+  const open = useApp((s) => s.open);
+  const refreshProfiles = useApp((s) => s.refreshProfiles);
+  const setAvatar = useApp((s) => s.setAvatar);
 
   const changeAvatar = async (id: string) => {
     try {
       const avatar = await chooseAvatar();
       if (avatar) await setAvatar(id, avatar);
     } catch (error) {
-      toast.error(t("profile.avatarFailed"), { description: error instanceof Error ? error.message : String(error) });
+      toast.error(t("profile.avatarFailed"), { description: errorMessage(error) });
     }
   };
   const go = useNav((s) => s.go);
-  const [newProfile, setNewProfile] = useState<string | null>(null);
+  const [creatingProfile, setCreatingProfile] = useState(false);
 
   const appearanceOptions: { value: Appearance; label: string }[] = [
     { value: "system", label: t("settings.system") },
@@ -283,31 +288,29 @@ export function SettingsScreen() {
     { value: "black", label: t("settings.black") },
   ];
 
-  const addProfile = async () => {
-    if (!newProfile?.trim()) return;
+  const addProfile = async (name: string) => {
     try {
-      const meta = await createProfile(newProfile.trim());
-      setNewProfile(null);
+      const meta = await createProfile(name);
       await refreshProfiles();
       await open(meta.id);
     } catch (error) {
-      toast.error(String(error) === "name-exists" ? t("settings.profileExists") : String(error));
+      throw new Error(String(error) === "name-exists" ? t("settings.profileExists") : errorMessage(error));
     }
   };
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="@container h-full overflow-y-auto">
       <div className="mx-auto max-w-[720px] px-8 pb-16 pt-8">
         <SettingsSection title={t("settings.appearance")}>
           <SettingsRow label={t("settings.mode")} hint={t("settings.appearanceHint")}>
-            <Segmented label={t("settings.appearance")} value={prefs.appearance} options={appearanceOptions} onChange={prefs.setAppearance} />
+            <Segmented label={t("settings.appearance")} value={appearance} options={appearanceOptions} onChange={setAppearance} />
           </SettingsRow>
           <div className="px-4 py-4">
             <div className="mb-3 text-body text-ink">{t("settings.theme")}</div>
-            <div role="radiogroup" aria-label={t("settings.theme")} className="grid grid-cols-5 gap-x-3 gap-y-4">
+            <div role="radiogroup" aria-label={t("settings.theme")} className="grid grid-cols-2 gap-x-3 gap-y-4 @min-[380px]:grid-cols-3 @min-[540px]:grid-cols-5">
               {/* Each preview shows another Theme, so it reads that Theme's literal colours. */}
               {themeOrder.map((id) => (
-                <ThemePreview key={id} id={id} resolved={resolved} selected={prefs.theme === id} onSelect={() => prefs.setTheme(id)} />
+                <ThemePreview key={id} id={id} resolved={resolved} selected={theme === id} onSelect={() => setTheme(id)} />
               ))}
             </div>
           </div>
@@ -384,7 +387,7 @@ export function SettingsScreen() {
             </SettingsRow>
           ))}
           <div className="px-4 py-2.5">
-            <Button variant="ghost" size="sm" onClick={() => setNewProfile("")}>
+            <Button variant="ghost" size="sm" onClick={() => setCreatingProfile(true)}>
               <Plus />
               {t("profile.new")}
             </Button>
@@ -408,22 +411,16 @@ export function SettingsScreen() {
         </SettingsSection>
       </div>
 
-      <Dialog
-        open={newProfile !== null}
-        onOpenChange={(o) => !o && setNewProfile(null)}
+      <PromptDialog
+        open={creatingProfile}
         title={t("profile.new")}
-        description={t("settings.profileHint")}
-        footer={
-          <>
-            <Button onClick={() => setNewProfile(null)}>{t("common.cancel")}</Button>
-            <Button variant="primary" disabled={!newProfile?.trim()} onClick={() => void addProfile()}>
-              {t("profile.new")}
-            </Button>
-          </>
-        }
-      >
-        <TextField autoFocus value={newProfile ?? ""} onChange={(e) => setNewProfile(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addProfile()} />
-      </Dialog>
+        initial=""
+        confirm={t("profile.new")}
+        label={t("profile.new")}
+        hint={t("settings.profileHint")}
+        onClose={() => setCreatingProfile(false)}
+        onSubmit={addProfile}
+      />
     </div>
   );
 }

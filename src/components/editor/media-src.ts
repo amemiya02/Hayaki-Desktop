@@ -8,7 +8,7 @@
  * collection with a media URL in it.
  */
 
-const MEDIA_TAG = /<(img|audio|video|source)\b[^>]*>/gi;
+const MEDIA_TAG = /<(img|audio|video|source)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 const SRC_ATTR = /(\ssrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 

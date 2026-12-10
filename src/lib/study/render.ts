@@ -81,7 +81,7 @@ function escapeAttr(text: string): string {
 }
 
 function escapeCss(text: string): string {
-  return text.replace(/['\\]/g, "");
+  return text.replace(/['"\\;{}<>]/g, "");
 }
 
 async function resolveTypeAnswer(card: Card, html: string): Promise<{ html: string; typeAnswer: TypeAnswer | null }> {
@@ -92,11 +92,11 @@ async function resolveTypeAnswer(card: Card, html: string): Promise<{ html: stri
   let combining = true;
   if (field.startsWith("cloze:")) {
     clozeOrd = card.templateIdx + 1;
-    field = field.split(":")[1];
+    field = field.slice("cloze:".length);
   }
   if (field.startsWith("nc:")) {
     combining = false;
-    field = field.split(":")[1];
+    field = field.slice("nc:".length);
   }
   const note = await getNote({ nid: card.noteId });
   const notetype = await getNotetype({ ntid: note.notetypeId });

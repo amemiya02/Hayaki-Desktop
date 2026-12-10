@@ -460,6 +460,7 @@ pub async fn plugin_sanitize_html(html: String) -> Result<String, String> {
 pub fn sanitize_html(html: &str) -> String {
     use std::borrow::Cow;
     use std::collections::HashSet;
+    use std::sync::OnceLock;
 
     struct MediaOnly;
     impl ammonia::UrlRelativeEvaluate<'static> for MediaOnly {
@@ -469,30 +470,33 @@ pub fn sanitize_html(html: &str) -> String {
         }
     }
 
-    let tags: HashSet<&str> = [
-        "b", "blockquote", "br", "code", "div", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "kbd",
-        "li", "mark", "ol", "p", "pre", "s", "small", "span", "strong", "sub", "sup", "table", "tbody", "td",
-        "tfoot", "th", "thead", "tr", "u", "ul", "details", "summary", "section", "aside", "header", "footer",
-    ]
-    .into_iter()
-    .collect();
-    let generic: HashSet<&str> = ["class", "id", "title", "lang", "dir", "hidden", "role"].into_iter().collect();
-    let mut tag_attributes = std::collections::HashMap::new();
-    tag_attributes.insert("img", ["src", "alt", "width", "height"].into_iter().collect::<HashSet<_>>());
-    tag_attributes.insert("td", ["colspan", "rowspan"].into_iter().collect());
-    tag_attributes.insert("th", ["colspan", "rowspan"].into_iter().collect());
-    tag_attributes.insert("details", ["open"].into_iter().collect());
-    ammonia::Builder::empty()
-        .tags(tags)
-        .generic_attributes(generic)
-        .generic_attribute_prefixes(["data-", "aria-"].into_iter().collect())
-        .tag_attributes(tag_attributes)
-        .url_schemes(HashSet::new())
-        .url_relative(ammonia::UrlRelative::Custom(Box::new(MediaOnly)))
-        .id_prefix(Some("plugin-"))
-        .link_rel(None)
-        .clean(html)
-        .to_string()
+    static BUILDER: OnceLock<ammonia::Builder<'static>> = OnceLock::new();
+    let builder = BUILDER.get_or_init(|| {
+        let tags: HashSet<&str> = [
+            "b", "blockquote", "br", "code", "div", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "kbd",
+            "li", "mark", "ol", "p", "pre", "s", "small", "span", "strong", "sub", "sup", "table", "tbody", "td",
+            "tfoot", "th", "thead", "tr", "u", "ul", "details", "summary", "section", "aside", "header", "footer",
+        ]
+        .into_iter()
+        .collect();
+        let generic: HashSet<&str> = ["class", "id", "title", "lang", "dir", "hidden", "role"].into_iter().collect();
+        let mut tag_attributes = std::collections::HashMap::new();
+        tag_attributes.insert("img", ["src", "alt", "width", "height"].into_iter().collect::<HashSet<_>>());
+        tag_attributes.insert("td", ["colspan", "rowspan"].into_iter().collect());
+        tag_attributes.insert("th", ["colspan", "rowspan"].into_iter().collect());
+        tag_attributes.insert("details", ["open"].into_iter().collect());
+        let mut b = ammonia::Builder::empty();
+        b.tags(tags)
+            .generic_attributes(generic)
+            .generic_attribute_prefixes(["data-", "aria-"].into_iter().collect())
+            .tag_attributes(tag_attributes)
+            .url_schemes(HashSet::new())
+            .url_relative(ammonia::UrlRelative::Custom(Box::new(MediaOnly)))
+            .id_prefix(Some("plugin-"))
+            .link_rel(None);
+        b
+    });
+    builder.clean(html).to_string()
 }
 
 #[cfg(test)]

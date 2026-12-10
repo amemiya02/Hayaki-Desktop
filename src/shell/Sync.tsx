@@ -28,7 +28,10 @@ export function useSyncAction() {
   const [signingIn, setSigningIn] = useState(false);
   const [fullSync, setFullSync] = useState<Required | null>(null);
   const resolver = useRef<((choice: FullSyncChoice) => void) | null>(null);
-  const { account, load, sync, phase } = useSync();
+  const account = useSync((s) => s.account);
+  const load = useSync((s) => s.load);
+  const sync = useSync((s) => s.sync);
+  const syncing = useSync((s) => s.phase !== "idle");
   const profileId = useApp((s) => s.profile?.id);
 
   const askFullSync = useCallback(
@@ -157,7 +160,7 @@ export function useSyncAction() {
     </>
   );
 
-  return { run, dialogs, syncing: phase !== "idle", account };
+  return { run, dialogs, syncing, account };
 }
 
 /** Anki's Media Sync Log: the lines of the running or last media sync, with Abort while it runs. */

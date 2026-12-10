@@ -14,32 +14,33 @@ colors:
   sidebar-black: "#101414"
   sidebar-material: "color-mix(in oklab, #2c776e 7%, rgb(242 244 245 / 0.55))"
   sidebar-material-dark: "color-mix(in oklab, #7ed6ca 7%, rgb(28 30 32 / 0.45))"
-  bg: "#ffffff"
+  bg: "#f6f7f9"
   surface: "#ffffff"
-  surface-2: "#f6f7f8"
-  surface-3: "#eef0f2"
+  surface-2: "#f0f2f5"
+  surface-3: "#e7eaee"
   raised: "#ffffff"
-  line: "#e4e7ea"
-  line-strong: "#d3d8dc"
+  line: "#e2e6eb"
+  line-strong: "#cdd3da"
   ink: "#1b1e20"
   ink-2: "#555c62"
   ink-3: "#6f777d"
   knob: "#ffffff"
-  bg-dark: "#141516"
-  surface-dark: "#17191a"
-  surface-2-dark: "#1e2022"
-  surface-3-dark: "#26292b"
-  raised-dark: "#222527"
-  line-dark: "#2a2d30"
-  line-strong-dark: "#383c40"
-  ink-dark: "#e8eaeb"
+  bg-dark: "#111315"
+  surface-dark: "#171a1d"
+  surface-2-dark: "#1e2125"
+  surface-3-dark: "#262a2f"
+  raised-dark: "#212529"
+  line-dark: "#282c31"
+  line-strong-dark: "#373c42"
+  ink-dark: "#ebedef"
   ink-2-dark: "#b2b8bc"
-  ink-3-dark: "#959ca1"
+  ink-3-dark: "#92999f"
   knob-dark: "#f4f5f6"
   bg-black: "#000000"
-  surface-2-black: "#0f1011"
-  surface-3-black: "#18191b"
-  raised-black: "#141516"
+  surface-black: "#0a0b0c"
+  surface-2-black: "#121315"
+  surface-3-black: "#1a1c1e"
+  raised-black: "#141517"
   line-black: "#222426"
   line-strong-black: "#2e3134"
   canvas: "#ffffff"
@@ -458,15 +459,17 @@ The shell asks the OS for a backdrop (`windowEffects` Mica and sidebar, a transp
 The work area is always opaque `bg`; only the sidebar shows the backdrop.
 
 ### Shadow Vocabulary
+- **Card** (`shadow-card`): crisp micro ambient shadow in Light and top-edge specular hairline in Dark for grouped cards, Deck summary/table panels, Statistics panels and Answer Buttons (off in Black).
+- **Primary** (`shadow-primary`): subtle top specular edge and depth on the single filled accent CTA per screen.
 - **Pop** (`shadow-pop`, values in the sidecar): menus, sub-menus, popovers, tooltips, dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts.
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger.
 - **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows and list items, where an outline would be clipped.
-- **Scrim** (`rgb(0 0 0 / 0.28)`, Dark `0.5`): behind dialogs and sheets.
+- **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`, `backdrop-blur-[2px]`): behind dialogs and sheets.
 
 ### Named Rules
-**The One Step Rule.** A surface is either on the page (flat, hairline) or floating (Pop). There is no in-between elevation for cards, panels or buttons; Thumb and Knob are physical cues on control thumbs only.
+**The Two-Tier Surface Rule.** Content groups lift softly from the recessed gallery ground (`bg` → `surface` + `shadow-card`); floating overlays rise above them with `shadow-pop`.
 
 **The Opaque Work Area Rule.** The OS backdrop shows through the sidebar and nowhere else. The work area, the study canvas and every floating layer are opaque.
 
@@ -525,7 +528,7 @@ Every destination, Deck and tool, reachable by typing. 600px wide, 14vh from the
 A full-window `bg` screen with a centred 440px column that rises in over 320ms: a 48px mark, a 22px headline, a 12px group container of profiles divided by `line-soft` (the selected name in `accent-ink`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
 
 ### Study Strip (Signature)
-The Focus transition's result: a 44px strip on the canvas with Back, the Deck path (ancestors `ink-2`, leaf 600 `ink`), the three counts, flag and marked indicators, Replay, Undo and the More menu. A 2px progress line runs along its bottom edge: an accent fill over a 22% accent track, widening over 200ms. Below the Card, Show Answer is one primary button filling the 60px band with 12px corners, 15px text and a Space key; after reveal it gives way to four equal outlined answer buttons (`surface`, `line`, 12px corners) that rise in 140ms, staggered 18ms, each showing its interval in 12px `ink-3` and its label in 14px / 600 answer colour. They press to 0.96 on a short spring.
+The Focus transition's result: a 44px strip on the canvas with Back, the Deck path (ancestors `ink-2`, leaf 600 `ink`), the three counts with a spring-animated active queue pill, flag and marked indicators, Replay, Undo and the More menu. A 2.5px rounded progress line runs along its bottom edge: an accent fill over a 14% accent track, scaling on the GPU compositor over 200ms. Card side transitions crossfade with a subtle 3px settle over 85–110ms (instant under reduced motion). Below the Card, Show Answer is one sculpted primary button filling the 62px band with 12px corners, 15px text and a Space key; after reveal it gives way to four equal semantic-tinted answer buttons (12px corners, `shadow-card`, Good gently anchored) that rise in 140ms, staggered 15ms, each carrying its integrated corner Kbd (`1`–`4`), interval in 12px `ink-3`, and label in 14px / 600 answer colour. They press to 0.965 on a short spring.
 
 ### Card Frame
 Card Content renders in a sandboxed iframe at the media origin. The interface hands it only the canvas, a foreground ink and the accent for its frame; it never restyles Card Content.

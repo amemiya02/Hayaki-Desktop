@@ -8,7 +8,7 @@ export function SettingsSection({ title, children }: { title: string; children: 
   return (
     <section className="mt-8 first:mt-0">
       <h2 className="mb-2.5 px-1 text-control font-semibold text-ink-2">{title}</h2>
-      <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">{children}</div>
+      <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface shadow-card">{children}</div>
     </section>
   );
 }

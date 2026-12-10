@@ -25,12 +25,21 @@ function range(ids: readonly bigint[], from: number, to: number): Set<bigint> {
   return new Set(ids.slice(a, b + 1));
 }
 
+/** Optional O(1) lookup index (`id -> position in ids`) to avoid O(N) scans on large tables. */
+export type IdIndex = ReadonlyMap<bigint, number>;
+
+function indexOfId(ids: readonly bigint[], id: bigint | null, index?: IdIndex): number {
+  if (id === null) return -1;
+  if (index) return index.get(id) ?? -1;
+  return ids.indexOf(id);
+}
+
 /** The selection after a click on the row at `index`. */
-export function clickRow(sel: Selection, ids: readonly bigint[], index: number, mods: ClickModifiers): Selection {
+export function clickRow(sel: Selection, ids: readonly bigint[], index: number, mods: ClickModifiers, idIndex?: IdIndex): Selection {
   const id = ids[index];
   if (id === undefined) return sel;
   if (mods.shift) {
-    const anchorIndex = sel.anchor !== null ? ids.indexOf(sel.anchor) : -1;
+    const anchorIndex = indexOfId(ids, sel.anchor, idIndex);
     const from = anchorIndex >= 0 ? anchorIndex : index;
     const span = range(ids, from, index);
     if (mods.toggle) {
@@ -58,14 +67,14 @@ export function contextRow(sel: Selection, ids: readonly bigint[], index: number
 }
 
 /** Moves the current row by `delta` rows (clamped); Shift extends from the anchor. */
-export function moveCursor(sel: Selection, ids: readonly bigint[], delta: number, extend: boolean): Selection {
+export function moveCursor(sel: Selection, ids: readonly bigint[], delta: number, extend: boolean, idIndex?: IdIndex): Selection {
   if (ids.length === 0) return emptySelection;
-  const currentIndex = sel.current !== null ? ids.indexOf(sel.current) : -1;
+  const currentIndex = indexOfId(ids, sel.current, idIndex);
   const start = currentIndex >= 0 ? currentIndex : delta > 0 ? -1 : ids.length;
   const next = Math.max(0, Math.min(ids.length - 1, start + delta));
   const id = ids[next];
   if (extend) {
-    const anchorIndex = sel.anchor !== null ? ids.indexOf(sel.anchor) : -1;
+    const anchorIndex = indexOfId(ids, sel.anchor, idIndex);
     const from = anchorIndex >= 0 ? anchorIndex : next;
     return { selected: range(ids, from, next), current: id, anchor: ids[from] };
   }

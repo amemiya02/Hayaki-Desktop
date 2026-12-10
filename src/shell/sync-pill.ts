@@ -22,14 +22,19 @@ export interface SyncPill {
   abortable: boolean;
 }
 
-/** Up and down counts of Anki's "Added: 1,100↑ 0↓", without the zeros. */
+/** Up and down counts of Anki's "Added: 1,100↑ 0↓" / "Removed: 5↑ 2↓", without the zeros. */
 function mediaCounts(parts: string[]): string {
-  // Fluent wraps each number in bidi isolation marks (U+2068 … U+2069).
-  const counts = parts[0]?.replace(/[\u2066-\u2069]/g, "").match(/[\d.,  ]*\d[\d.,  ]*\s*[↑↓]/gu) ?? [];
-  return counts
-    .map((count) => count.replace(/\s+/g, ""))
-    .filter((count) => /[1-9]/.test(count))
-    .join(" ");
+  // Fluent wraps each number in bidi isolation/directional marks (U+2066..2069, U+200E/F, U+202A..202E).
+  const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+  const NUMBER_ARROW = /[\d.,'’\u00a0\u202f]*\d[\d.,'’\u00a0\u202f]*\s*[↑↓]/gu;
+  for (const part of parts) {
+    const counts = part.replace(BIDI, "").match(NUMBER_ARROW) ?? [];
+    const nonzero = counts
+      .map((count) => count.replace(/[ \t]+(?=[↑↓])/g, ""))
+      .filter((count) => /[1-9]/.test(count));
+    if (nonzero.length > 0) return nonzero.join(" ");
+  }
+  return "";
 }
 
 export function syncPill(phase: "idle" | "syncing" | "media", progress: string[]): SyncPill | null {

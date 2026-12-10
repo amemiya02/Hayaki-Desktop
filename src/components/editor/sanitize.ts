@@ -81,7 +81,8 @@ function filterStyle(value: string): string {
     const property = declaration.slice(0, colon).trim().toLowerCase();
     const val = declaration.slice(colon + 1).trim();
     if (!KEPT_STYLES.has(property) || !val) continue;
-    if (/url\(|expression|javascript:|[<>]/i.test(val)) continue;
+    // Block CSS backslash escapes (e.g. u\72 l(...)), comments, url(), expression(), javascript:, and tags.
+    if (/\\|\/\*|url\s*\(|expression|javascript:|[<>]/i.test(val)) continue;
     if (property === "background-color" && val.toLowerCase() === "transparent") continue;
     kept.push(`${property}: ${val}`);
   }
@@ -105,11 +106,21 @@ function filterAttributes(tag: string, source: string): string {
       value = filterStyle(value);
       if (!value) continue;
     } else {
-      value = decodeEntities(value);
+      // Preserve valid named HTML entities (e.g. &eacute;) while escaping stray ampersands/quotes/brackets.
+      out += ` ${name}="${escapeAttrPreservingEntities(value)}"`;
+      continue;
     }
     out += ` ${name}="${escapeAttr(value)}"`;
   }
   return out;
+}
+
+function escapeAttrPreservingEntities(text: string): string {
+  return text
+    .replace(/&(?!#x[0-9a-f]+;|#\d+;|\w+;)/gi, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function escapeText(text: string): string {

@@ -135,8 +135,14 @@ pub fn respond(host: &dyn Host, request: &HttpRequest) -> HttpReply {
     reply(200, allow_origin, result.to_string().into_bytes())
 }
 
+const MAX_MULTI_DEPTH: usize = 16;
+
 /// One request envelope, as AnkiConnect's `handler`.
 pub fn handle(host: &dyn Host, config: &Config, request: &Value, caller: Caller) -> Value {
+    handle_with_depth(host, config, request, caller, 0)
+}
+
+fn handle_with_depth(host: &dyn Host, config: &Config, request: &Value, caller: Caller, depth: usize) -> Value {
     let empty = Map::new();
     let action = request.get("action").and_then(Value::as_str).unwrap_or("");
     let version = request.get("version").and_then(Value::as_i64).unwrap_or(4);
@@ -146,7 +152,11 @@ pub fn handle(host: &dyn Host, config: &Config, request: &Value, caller: Caller)
     let result = if !access::key_ok(config.api_key(), key, action) {
         Err("valid api key must be provided".to_string())
     } else if action == "multi" {
-        multi(host, config, params, key, caller)
+        if depth >= MAX_MULTI_DEPTH {
+            Err("multi(): nesting limit exceeded".to_string())
+        } else {
+            multi(host, config, params, key, caller, depth + 1)
+        }
     } else {
         actions::run(host, config, action, params, caller)
     };
@@ -160,7 +170,14 @@ pub fn handle(host: &dyn Host, config: &Config, request: &Value, caller: Caller)
 
 /// Runs each inner request in turn. An inner request without a key carries
 /// the outer one, which has already been checked.
-fn multi(host: &dyn Host, config: &Config, params: &Map<String, Value>, key: Option<&str>, caller: Caller) -> Result<Value, String> {
+fn multi(
+    host: &dyn Host,
+    config: &Config,
+    params: &Map<String, Value>,
+    key: Option<&str>,
+    caller: Caller,
+    depth: usize,
+) -> Result<Value, String> {
     let actions = params
         .get("actions")
         .ok_or("multi() missing 1 required positional argument: 'actions'")?
@@ -174,7 +191,7 @@ fn multi(host: &dyn Host, config: &Config, params: &Map<String, Value>, key: Opt
                 if let (Some(object), Some(key)) = (inner.as_object_mut(), key) {
                     object.entry("key").or_insert_with(|| key.into());
                 }
-                handle(host, config, &inner, caller)
+                handle_with_depth(host, config, &inner, caller, depth)
             })
             .collect(),
     ))

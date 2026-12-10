@@ -21,7 +21,7 @@ import {
   buildEase,
   buildFutureDue,
   buildHours,
-  buildIntervals,
+  buildIntervalsFromMap,
   buildPercentage,
   buildReviews,
   buildToday,
@@ -32,7 +32,6 @@ import {
   futureDueDays,
   futureDueQuery,
   gatherFutureDue,
-  gatherIntervals,
   gatherReviews,
   intervalQuery,
   percentQuery,
@@ -444,8 +443,8 @@ function IntervalRangeControl({ value, onChange }: { value: IntervalRange; onCha
 
 function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean }) {
   const [range, setRange] = useState<IntervalRange>("p95");
-  const all = useMemo(() => gatherIntervals(fsrs ? data.stability?.intervals : data.intervals?.intervals), [data, fsrs]);
-  const r = buildIntervals(all, range, fsrs);
+  const raw = fsrs ? data.stability?.intervals : data.intervals?.intervals;
+  const r = useMemo(() => buildIntervalsFromMap(raw, range, fsrs), [raw, range, fsrs]);
   const title = tr(fsrs ? "statistics-card-stability-title" : "statistics-intervals-title");
   const chart =
     r &&

@@ -114,12 +114,6 @@ function Group({ heading, children }: { heading: string; children: ReactNode }) 
 
 export function CommandPalette({ onSync }: { onSync: () => void }) {
   const [open, setOpen] = useState(false);
-  const go = useNav((s) => s.go);
-  const { data: tree } = useDeckTree();
-  const prefs = usePrefs();
-  const showExport = useExport((s) => s.show);
-  const { data: undoStatus } = useUndoStatus(open);
-  const pluginCommands = usePlugins((s) => s.commands);
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -133,8 +127,21 @@ export function CommandPalette({ onSync }: { onSync: () => void }) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  if (!open) return null;
+  return <CommandPaletteDialog onSync={onSync} onClose={() => setOpen(false)} />;
+}
+
+function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose: () => void }) {
+  const go = useNav((s) => s.go);
+  const { data: tree } = useDeckTree();
+  const setAppearance = usePrefs((s) => s.setAppearance);
+  const setTheme = usePrefs((s) => s.setTheme);
+  const showExport = useExport((s) => s.show);
+  const { data: undoStatus } = useUndoStatus(true);
+  const pluginCommands = usePlugins((s) => s.commands);
+
   const run = (action: () => unknown) => () => {
-    setOpen(false);
+    onClose();
     void Promise.resolve(action()).catch((error) => toast.error(error instanceof Error ? error.message : String(error)));
   };
 
@@ -154,7 +161,7 @@ export function CommandPalette({ onSync }: { onSync: () => void }) {
   };
 
   return (
-    <RadixDialog.Root open={open} onOpenChange={setOpen}>
+    <RadixDialog.Root open onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
@@ -247,10 +254,10 @@ export function CommandPalette({ onSync }: { onSync: () => void }) {
               </Group>
               <Group heading={t("settings.appearance")}>
                 {(["system", "light", "dark", "black"] as const).map((a) => (
-                  <Item key={a} icon={<Moon />} label={`${t("settings.appearance")}: ${t(`settings.${a}`)}`} onSelect={run(() => prefs.setAppearance(a))} />
+                  <Item key={a} icon={<Moon />} label={`${t("settings.appearance")}: ${t(`settings.${a}`)}`} onSelect={run(() => setAppearance(a))} />
                 ))}
                 {themeOrder.map((id) => (
-                  <Item key={id} icon={<Palette />} label={`${t("settings.theme")}: ${themeLabel(id)}`} onSelect={run(() => prefs.setTheme(id))} />
+                  <Item key={id} icon={<Palette />} label={`${t("settings.theme")}: ${themeLabel(id)}`} onSelect={run(() => setTheme(id))} />
                 ))}
               </Group>
             </Command.List>

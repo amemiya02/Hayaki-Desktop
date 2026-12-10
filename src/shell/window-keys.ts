@@ -9,9 +9,13 @@
  */
 export type ChordAction = "fullscreen" | "zoomIn" | "zoomOut" | "zoomReset" | "undo" | "redo" | "studyDeck";
 
-export type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
+export type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey"> & {
+  isComposing?: boolean;
+  keyCode?: number;
+};
 
 export function chordAction(e: KeyLike): ChordAction | null {
+  if (e.isComposing || e.keyCode === 229) return null;
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   // F11 on Windows and Linux; Ctrl+Cmd+F on macOS.

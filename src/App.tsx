@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppToaster, Button, cn, IconButton, Kbd, motionTokens, Spinner, TextField, TooltipProvider } from "@/components/ui";
+import { isTyping } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav, type Route } from "@/lib/nav";
@@ -92,11 +93,6 @@ function routeTitle(route: Route): string {
   }
 }
 
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-}
-
 function Toolbar() {
   const route = useNav((s) => s.route);
   const go = useNav((s) => s.go);
@@ -119,7 +115,7 @@ function Toolbar() {
   }, []);
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line ps-3 pe-5">
+    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line bg-bg/85 backdrop-blur-md ps-3 pe-5">
       <IconButton label={`${collapsed ? ts("showSidebar") : ts("hideSidebar")} (${displayChord("Ctrl+\\")})`} aria-pressed={!collapsed} onClick={toggleSidebar}>
         <PanelLeft />
       </IconButton>
@@ -143,7 +139,7 @@ function Toolbar() {
           onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), setQuery(""))}
           placeholder={tr("actions-search")}
           aria-label={tr("actions-search")}
-          className="border-transparent bg-surface-2 ps-8 pe-8 hover:border-line"
+          className="border-line/80 bg-surface ps-8 pe-14 hover:border-line-strong"
         />
         <Kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2">{displayChord("Ctrl+F")}</Kbd>
       </form>
@@ -268,9 +264,15 @@ function useGlobalShortcuts() {
 }
 
 /** The draggable edge between the sidebar and the work area. */
-function SidebarResizer({ width, onResizing }: { width: number; onResizing: (resizing: boolean) => void }) {
-  const setWidth = usePrefs((s) => s.setSidebarWidth);
-
+function SidebarResizer({
+  width,
+  onDraft,
+  onCommit,
+}: {
+  width: number;
+  onDraft: (width: number | null) => void;
+  onCommit: (width: number) => void;
+}) {
   const start = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -278,13 +280,18 @@ function SidebarResizer({ width, onResizing }: { width: number; onResizing: (res
     const startX = e.clientX;
     const rtl = document.documentElement.dir === "rtl";
     target.setPointerCapture(e.pointerId);
-    onResizing(true);
-    const move = (ev: PointerEvent) => setWidth(width + (rtl ? startX - ev.clientX : ev.clientX - startX));
+    let latest = width;
+    onDraft(latest);
+    const move = (ev: PointerEvent) => {
+      latest = clampSidebarWidth(width + (rtl ? startX - ev.clientX : ev.clientX - startX));
+      onDraft(latest);
+    };
     const up = () => {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", up);
       target.removeEventListener("pointercancel", up);
-      onResizing(false);
+      onDraft(null);
+      onCommit(latest);
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", up);
@@ -294,11 +301,11 @@ function SidebarResizer({ width, onResizing }: { width: number; onResizing: (res
   const onKeyDown = (e: ReactKeyboardEvent) => {
     const step = e.shiftKey ? 32 : 8;
     const rtl = document.documentElement.dir === "rtl";
-    if (e.key === "ArrowLeft") setWidth(width + (rtl ? step : -step));
-    else if (e.key === "ArrowRight") setWidth(width + (rtl ? -step : step));
-    else if (e.key === "Home") setWidth(SIDEBAR_MIN);
-    else if (e.key === "End") setWidth(SIDEBAR_MAX);
-    else if (e.key === "Enter") setWidth(SIDEBAR_DEFAULT);
+    if (e.key === "ArrowLeft") onCommit(width + (rtl ? step : -step));
+    else if (e.key === "ArrowRight") onCommit(width + (rtl ? -step : step));
+    else if (e.key === "Home") onCommit(SIDEBAR_MIN);
+    else if (e.key === "End") onCommit(SIDEBAR_MAX);
+    else if (e.key === "Enter") onCommit(SIDEBAR_DEFAULT);
     else return;
     e.preventDefault();
   };
@@ -313,7 +320,7 @@ function SidebarResizer({ width, onResizing }: { width: number; onResizing: (res
       aria-valuenow={width}
       tabIndex={0}
       onPointerDown={start}
-      onDoubleClick={() => setWidth(SIDEBAR_DEFAULT)}
+      onDoubleClick={() => onCommit(SIDEBAR_DEFAULT)}
       onKeyDown={onKeyDown}
       className="group absolute inset-y-0 z-20 -ms-[4px] w-[7px] cursor-col-resize outline-none focus-visible:outline-none"
       style={{ insetInlineStart: width }}
@@ -327,8 +334,11 @@ function Workspace() {
   const route = useNav((s) => s.route);
   const focus = route.name === "study";
   const collapsed = usePrefs((s) => s.sidebarCollapsed);
-  const width = clampSidebarWidth(usePrefs((s) => s.sidebarWidth));
-  const [resizing, setResizing] = useState(false);
+  const storedWidth = clampSidebarWidth(usePrefs((s) => s.sidebarWidth));
+  const setSidebarWidth = usePrefs((s) => s.setSidebarWidth);
+  const [draftWidth, setDraftWidth] = useState<number | null>(null);
+  const width = draftWidth ?? storedWidth;
+  const resizing = draftWidth !== null;
   const sync = useSyncAction();
   const m = motionTokens();
   const profileId = useApp((s) => s.profile?.id);
@@ -364,7 +374,7 @@ function Workspace() {
           <Sidebar syncing={sync.syncing} onSync={() => void sync.run()} />
         </div>
       </aside>
-      {!hidden && <SidebarResizer width={width} onResizing={setResizing} />}
+      {!hidden && <SidebarResizer width={width} onDraft={setDraftWidth} onCommit={setSidebarWidth} />}
       <div className="flex min-h-0 min-w-0 flex-col bg-bg">
         <div
           className={cn(

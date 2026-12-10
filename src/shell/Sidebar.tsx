@@ -44,13 +44,20 @@ function NavItem({
       aria-current={active ? "page" : undefined}
       title={shortcut ? `${label} (${shortcut})` : undefined}
       className={cn(
-        "group flex h-[30px] w-full items-center gap-2.5 rounded-[7px] px-2.5 text-start text-control font-medium",
-        "transition-colors duration-[var(--dur-fast)] [&>svg]:size-4 [&>svg]:shrink-0",
-        active ? "bg-accent-soft text-accent-ink" : "text-ink hover:bg-sidebar-hover [&>svg]:text-ink-2",
+        "group relative flex h-[32px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-start text-control font-medium",
+        "transition-colors duration-[var(--dur-fast)] [&>svg]:relative [&>svg]:z-10 [&>svg]:size-4 [&>svg]:shrink-0",
+        active ? "text-accent-ink" : "text-ink hover:bg-sidebar-hover [&>svg]:text-ink-2",
       )}
     >
+      {active && (
+        <motion.span
+          layoutId="sidebar-nav-active"
+          transition={{ type: "spring", stiffness: 580, damping: 42, mass: 0.7 }}
+          className="pointer-events-none absolute inset-0 rounded-[8px] bg-accent-soft"
+        />
+      )}
       {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="relative z-10 min-w-0 flex-1 truncate">{label}</span>
     </button>
   );
 }
@@ -247,7 +254,11 @@ export function Sidebar({ onSync, syncing }: { onSync: () => void; syncing: bool
 
   return (
     <nav aria-label="Hayaki" className="flex h-full flex-col bg-sidebar-surface">
-      <div data-drag-scroll className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3">
+      <div className="flex h-[52px] shrink-0 items-center gap-2.5 px-4">
+        <img src="/hayaki-mark.svg" alt="" className="size-5 shrink-0" />
+        <span className="text-title font-semibold tracking-[-0.015em] text-ink">Hayaki</span>
+      </div>
+      <div data-drag-scroll className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-1">
         <NavItem icon={<Layers />} label={t("nav.decks")} shortcut="D" active={route.name === "decks"} onClick={() => go({ name: "decks" })} />
         <NavItem icon={<Search />} label={t("nav.browse")} shortcut="B" active={route.name === "browse"} onClick={() => go({ name: "browse" })} />
         <NavItem icon={<BarChart3 />} label={t("nav.stats")} shortcut="T" active={route.name === "stats"} onClick={() => go({ name: "stats" })} />

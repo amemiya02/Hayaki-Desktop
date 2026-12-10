@@ -284,7 +284,7 @@ describe("card counts", () => {
   it("separates suspended and buried", () => {
     const r = buildCardCounts(data, true);
     expect(r.counts.filter((c) => c.show)).toHaveLength(7);
-    expect(r.counts[0].query).toBe('"is:new"AND -("is:buried" OR "is:suspended")');
+    expect(r.counts[0].query).toBe('"is:new" AND -("is:buried" OR "is:suspended")');
     expect(r.total).toBe(10);
   });
 });

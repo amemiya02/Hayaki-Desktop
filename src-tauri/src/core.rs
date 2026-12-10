@@ -162,9 +162,11 @@ fn header_u32(request: &Request<'_>, name: &str) -> Result<u32, String> {
         .ok_or_else(|| format!("missing header {name}"))
 }
 
-fn reply(status: u8, mut bytes: Vec<u8>) -> Response {
-    bytes.insert(0, status);
-    Response::new(bytes)
+fn reply(status: u8, bytes: Vec<u8>) -> Response {
+    let mut out = Vec::with_capacity(1 + bytes.len());
+    out.push(status);
+    out.extend_from_slice(&bytes);
+    Response::new(out)
 }
 
 /// Runs one method of the core off the main thread. Calls that need the

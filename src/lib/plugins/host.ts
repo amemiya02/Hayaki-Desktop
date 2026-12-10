@@ -155,12 +155,15 @@ export interface FrameLifecycle {
   error(message: string): void;
 }
 const lifecycles = new WeakMap<FrameBinding, FrameLifecycle>();
+const activeFrames = new WeakSet<FrameBinding>();
 
 /** Starts routing a frame's calls; the returned function detaches it and drops what it registered. */
 export function attachFrame(source: Window, binding: FrameBinding, lifecycle: FrameLifecycle): () => void {
   lifecycles.set(binding, lifecycle);
+  activeFrames.add(binding);
   const detach = router.attach(source, binding);
   return () => {
+    activeFrames.delete(binding);
     detach();
     usePlugins.setState((s) => ({ commands: s.commands.filter((c) => c.frame !== binding) }));
     if (binding.frame.kind === "main") useInjections.getState().clear(binding.plugin.id);
@@ -300,14 +303,26 @@ const host: Record<string, HostMethod> = {
     permission: "reviewer",
     async run(frame, params) {
       const html = text(record(params), "html", 64 * 1024, true) ?? "";
-      useInjections.getState().set(frame.plugin.id, { html: html ? await api.sanitizeHtml(html) : "" });
+      const clean = html ? await api.sanitizeHtml(html) : "";
+      if (!activeFrames.has(frame)) return;
+      useInjections.getState().set(frame.plugin.id, { html: clean });
     },
   },
 };
 
+const RESERVED_CONFIG_PREFIX = "hayakiRwkv";
+
 export const router = new PluginRouter({
   host,
   callCore(method, schemas, input) {
+    const key = (input as unknown as { key?: unknown })?.key;
+    if (
+      (method === "setConfigJson" || method === "setConfigJsonNoUndo" || method === "removeConfig") &&
+      typeof key === "string" &&
+      key.startsWith(RESERVED_CONFIG_PREFIX)
+    ) {
+      return Promise.reject(new RpcFailure("permission-denied", `config key is reserved: ${key}`));
+    }
     const [service, index] = methodNumbers[method];
     // OpChanges are announced, so screens refresh after a plugin's change.
     return call(service, index, schemas.input, input, schemas.output, 3, { origin: "plugin" }) as Promise<Message>;

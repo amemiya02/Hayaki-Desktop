@@ -95,7 +95,9 @@ interface SessionActions {
 }
 
 let nightMode = false;
-let prerendered: RenderedCard | null = null;
+let prerendered: { rendered: RenderedCard; intervals: string[] | null } | null = null;
+let loadGen = 0;
+let prerenderGen = 0;
 const configCache = new Map<bigint, ReviewConfig>();
 
 /** The preset of the Deck a Card belongs to (its home Deck when in a filtered Deck). */
@@ -124,14 +126,18 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
   }
 
   async function load(): Promise<void> {
+    const gen = ++loadGen;
     try {
-      const queue = await core.getQueuedCards({ fetchLimit: 2, intradayLearningOnly: false });
+      const [queue, undoStatus] = await Promise.all([
+        core.getQueuedCards({ fetchLimit: 2, intradayLearningOnly: false }),
+        core.getUndoStatus(),
+      ]);
+      if (gen !== loadGen) return;
       const counts = {
         newCount: queue.newCount,
         learningCount: queue.learningCount,
         reviewCount: queue.reviewCount,
       };
-      const undoStatus = await core.getUndoStatus();
       const canUndo = !!undoStatus.undo;
       const [first, second] = queue.cards;
       const shownId = get().queued?.card?.id ?? null;
@@ -149,10 +155,17 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         return;
       }
       const card = first.card;
-      const rendered =
-        prerendered && prerendered.cardId === card.id ? prerendered : await renderCard(card, nightMode, renderOptions());
-      const intervals = first.states ? (await core.describeNextStates(first.states)).vals : [];
-      const config = await reviewConfig(card.originalDeckId || card.deckId);
+      const hit = prerendered && prerendered.rendered.cardId === card.id ? prerendered : null;
+      const [rendered, intervals, config] = await Promise.all([
+        hit ? Promise.resolve(hit.rendered) : renderCard(card, nightMode, renderOptions()),
+        hit?.intervals
+          ? Promise.resolve(hit.intervals)
+          : first.states
+            ? core.describeNextStates(first.states).then((r) => r.vals)
+            : Promise.resolve<string[]>([]),
+        reviewConfig(card.originalDeckId || card.deckId),
+      ]);
+      if (gen !== loadGen) return;
       set({
         phase: "question",
         queued: first,
@@ -172,18 +185,25 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       });
       emitReviewerEvent({ name: "reviewer.questionShown", cardId: card.id, noteId: card.noteId });
       void markedState(card.noteId).then((marked) => {
-        if (get().queued?.card?.id === card.id) set({ marked });
+        if (gen === loadGen && get().queued?.card?.id === card.id) set({ marked });
       });
-      // Render the following Card now, so answering this one feels instant.
+      // Render the following Card & its button intervals now, so answering feels instant.
       prerendered = null;
+      const pGen = ++prerenderGen;
       if (second?.card) {
-        renderCard(second.card, nightMode, renderOptions())
-          .then((r) => {
-            prerendered = r;
+        const nextCard = second.card;
+        const nextStates = second.states;
+        void Promise.all([
+          renderCard(nextCard, nightMode, renderOptions()),
+          nextStates ? core.describeNextStates(nextStates).then((r) => r.vals).catch(() => null) : Promise.resolve(null),
+        ])
+          .then(([r, ivls]) => {
+            if (pGen === prerenderGen && gen === loadGen) prerendered = { rendered: r, intervals: ivls };
           })
           .catch(() => undefined);
       }
     } catch (error) {
+      if (gen !== loadGen) return;
       set({ error: error instanceof Error ? error.message : String(error), phase: "finished" });
     }
   }
@@ -330,7 +350,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       emitReviewerEvent({ name: "reviewer.answered", cardId: card.id, noteId: card.noteId, ease: rating + 1 });
       const reps = answered + 1;
       set({ answered: reps });
-      const leech = leechOutcome(card.id, newState);
+      const leech = rating === CardAnswer_Rating.AGAIN ? leechOutcome(card.id, newState) : Promise.resolve({ leech: false, suspended: false });
       const reached = timeboxReached(get().timebox, get().prefs.timeLimitSecs, Date.now(), reps);
       if (reached) {
         set({ phase: "timebox", timeboxNotice: reached });

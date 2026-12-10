@@ -48,12 +48,15 @@ export function handleWindowChord(e: KeyLike, target: EventTarget | null = null)
       void toggleFullscreen();
       return true;
     case "zoomIn":
+      if (isTyping(target) || route === "browse") return false;
       zoom("in");
       return true;
     case "zoomOut":
+      if (isTyping(target) || route === "browse") return false;
       zoom("out");
       return true;
     case "zoomReset":
+      if (isTyping(target) || route === "browse") return false;
       zoom("reset");
       return true;
     case "studyDeck":
