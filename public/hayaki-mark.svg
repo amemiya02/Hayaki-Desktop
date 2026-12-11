@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- The Hayaki folded card, drawn as geometry from the shared app icon. -->
-  <path d="M14 8h26l16 16v28a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8Z" fill="#FBF7F1" stroke="#2C776E" stroke-width="2.5"/>
-  <path d="M40 8v10a6 6 0 0 0 6 6h10Z" fill="#F47A5B"/>
-  <circle cx="21" cy="37" r="4" fill="#F47A5B"/>
-  <circle cx="41" cy="37" r="4" fill="#F47A5B"/>
-  <path d="M28 41.5q3 3.5 6 0" stroke="#F47A5B" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Hayaki Calm Flip mark: overlapping Nordic cobalt and warm cotton flashcards with terracotta bookmark tab. -->
+  <g transform="translate(27 33) rotate(-11) translate(-27 -33)">
+    <rect x="12.5" y="11.5" width="29.5" height="41.5" rx="5" fill="#46638E"/>
+  </g>
+  <g transform="translate(36 33) rotate(8) translate(-36 -33)">
+    <rect x="20.5" y="11.5" width="30.5" height="41.5" rx="5" fill="#F8F7F3" stroke="#C5D0DC" stroke-width="1.2"/>
+    <path d="M39.6 10.9h5.2v10.2a2.6 2.6 0 0 1-5.2 0V10.9Z" fill="#D67C59"/>
+  </g>
 </svg>
