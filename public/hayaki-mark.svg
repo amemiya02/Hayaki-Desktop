@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Hayaki Calm Flip mark: overlapping Nordic cobalt and warm cotton flashcards with terracotta bookmark tab. -->
-  <g transform="translate(27 33) rotate(-11) translate(-27 -33)">
-    <rect x="12.5" y="11.5" width="29.5" height="41.5" rx="5" fill="#46638E"/>
-  </g>
-  <g transform="translate(36 33) rotate(8) translate(-36 -33)">
-    <rect x="20.5" y="11.5" width="30.5" height="41.5" rx="5" fill="#F8F7F3" stroke="#C5D0DC" stroke-width="1.2"/>
-    <path d="M39.6 10.9h5.2v10.2a2.6 2.6 0 0 1-5.2 0V10.9Z" fill="#D67C59"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Hayaki Index Fold mark</title>
+  <g id="symbol">
+    <path fill="#3D5A8A" d="M28.89 73.87 A18 18 0 0 1 41.62 51.82 L124.69 29.56 A18 18 0 0 1 146.73 42.29 L178.31 160.13 A18 18 0 0 1 165.58 182.18 L82.51 204.44 A18 18 0 0 1 60.47 191.71 Z"/>
+    <path fill="#FAF8F4" stroke="#CBD5E1" stroke-width="3" d="M123.6 67 H175.6 V106 A13 13 0 0 0 201.6 106 V67 H209.6 A18 18 0 0 1 227.6 85 V207 A18 18 0 0 1 209.6 225 H123.6 A18 18 0 0 1 105.6 207 V85 A18 18 0 0 1 123.6 67 Z"/>
+    <path fill="#D47252" d="M175.6 67 H201.6 V106 A13 13 0 0 1 175.6 106 Z"/>
   </g>
 </svg>
