@@ -28,6 +28,7 @@ import {
 } from "@/lib/plugins/host";
 import type { FrameKind } from "@/lib/plugins/rpc";
 import type { Manifest } from "@/lib/plugins/types";
+import { handledByPage } from "@/shell/accelerators-hook";
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -73,7 +74,7 @@ export function PluginHost() {
     });
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || isTyping(e.target) || document.querySelector("[role=dialog]")) return;
+      if (handledByPage(e) || e.repeat || isTyping(e.target) || document.querySelector("[role=dialog]")) return;
       const command = usePlugins.getState().commands.find((c) => c.shortcut && matchesShortcut(c.shortcut, e));
       if (!command) return;
       e.preventDefault();

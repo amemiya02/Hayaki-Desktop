@@ -220,10 +220,17 @@
         target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
         (target instanceof HTMLElement && target.isContentEditable);
+      const mod = event.ctrlKey || event.metaKey;
       if (typing) {
         if (event.key === "Enter" && target.id === "typeans") {
           event.preventDefault();
           bridgeCommand("ans");
+        }
+        // Undo and redo of typed text stay in the field; left to the menu bar,
+        // Undo would take back the last answer instead.
+        if (mod && !event.altKey && event.code === "KeyZ") {
+          event.preventDefault();
+          document.execCommand(event.shiftKey ? "redo" : "undo");
         }
         return;
       }
@@ -238,8 +245,10 @@
         repeat: event.repeat,
       });
       if ([" ", "Enter"].includes(event.key) || /^[1-4]$/.test(event.key)) event.preventDefault();
+      // The interface undoes the last answer from the forwarded key; cancelled
+      // here, the menu bar's Undo does not run as well and undo a second one.
+      if (mod && !event.shiftKey && !event.altKey && event.code === "KeyZ") event.preventDefault();
       // The web view's own reload and navigation keys never act on the card page.
-      const mod = event.ctrlKey || event.metaKey;
       if (event.key === "F5" || (mod && /^[rpu]$/i.test(event.key)) || (event.altKey && /^Arrow(Left|Right)$/.test(event.key))) event.preventDefault();
     },
     true,

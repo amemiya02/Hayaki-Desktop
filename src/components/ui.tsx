@@ -4,9 +4,8 @@
 /** Hayaki's base controls, built on Radix primitives with the app's tokens. */
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, X } from "lucide-react";
-import { motion } from "motion/react";
 import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -76,7 +75,7 @@ type ButtonSize = "sm" | "md" | "lg";
 const buttonBase =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none " +
   "transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-[var(--dur-fast)] ease-standard " +
-  "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
+  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent shadow-primary hover:bg-accent-hover",
@@ -323,13 +322,11 @@ export function Switch({
         checked ? "bg-accent" : "bg-line-strong",
       )}
     >
-      <motion.span
+      <span
         aria-hidden
-        layout
-        transition={{ type: "spring", stiffness: 650, damping: 36, mass: 0.65 }}
         className={cn(
-          "absolute top-[3px] size-4 rounded-full bg-knob shadow-knob",
-          checked ? "end-[3px]" : "start-[3px]",
+          "absolute start-[3px] top-[3px] size-4 rounded-full bg-knob shadow-knob transition-transform duration-[var(--dur-quick)] ease-standard",
+          checked && "translate-x-4 rtl:-translate-x-4",
         )}
       />
     </button>
@@ -573,11 +570,6 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-/** Calm shimmer placeholder block respecting theme surface tokens and reduced motion. */
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("hayaki-shimmer rounded-[8px] bg-surface-2", className)} />;
-}
-
 /** Shared single-field text prompt dialog (create/rename deck, profile, notetype). */
 export function PromptDialog({
   open,
@@ -674,7 +666,6 @@ export function Segmented<T extends string>({
   stretch?: boolean;
   className?: string;
 }) {
-  const indicatorId = useId();
   const activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -716,13 +707,8 @@ export function Segmented<T extends string>({
               selected ? "text-ink" : "text-ink-2 hover:text-ink",
             )}
           >
-            {selected && (
-              <motion.span
-                layoutId={indicatorId}
-                transition={{ type: "spring", stiffness: 580, damping: 42, mass: 0.7 }}
-                className="pointer-events-none absolute inset-0 rounded-[7px] bg-raised shadow-thumb"
-              />
-            )}
+            {/* A native segmented control moves its selection without travel. */}
+            {selected && <span className="pointer-events-none absolute inset-0 rounded-[7px] bg-raised shadow-thumb" />}
             <span className="relative z-10">{option.label}</span>
           </button>
         );

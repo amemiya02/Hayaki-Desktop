@@ -2,9 +2,14 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * `await confirm({...})` from anywhere; the host renders the dialog. Requests
- * made while one is open wait their turn, so none replaces another.
+ * `await confirm({...})` from anywhere. In the app it is the system's alert
+ * (REDESIGN-DESKTOP.md §8: NSAlert on macOS, a task dialog on Windows), so it
+ * reads, sounds and answers to keys as the platform's own. Outside Tauri, or
+ * when the caller may withdraw it (`signal`), the host renders it in the page
+ * instead. Requests made while one is open wait their turn.
  */
+import { isTauri } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 
 import { t } from "@/lib/i18n";
@@ -26,7 +31,31 @@ interface Request extends Omit<ConfirmOptions, "signal"> {
 
 const useConfirm = create<{ queue: Request[] }>(() => ({ queue: [] }));
 
+let nativeQueue: Promise<unknown> = Promise.resolve();
+
+/** The system alert: title as the message text, the message as its detail. */
+function nativeConfirm(options: Omit<ConfirmOptions, "signal">): Promise<boolean> {
+  const next = nativeQueue.then(() =>
+    ask(options.message, {
+      title: options.title,
+      kind: options.danger ? "warning" : "info",
+      okLabel: options.confirm,
+      cancelLabel: t("common.cancel"),
+    }),
+  );
+  nativeQueue = next.catch(() => undefined);
+  return next;
+}
+
 export function confirm({ signal, ...options }: ConfirmOptions): Promise<boolean> {
+  if (!signal && isTauri()) {
+    // A system that cannot show its alert falls back to the page's.
+    return nativeConfirm(options).catch(() => pageConfirm(options));
+  }
+  return pageConfirm({ ...options, signal });
+}
+
+function pageConfirm({ signal, ...options }: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
     if (signal?.aborted) return resolve(false);
     const abort = () => request.resolve(false);

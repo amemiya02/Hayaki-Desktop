@@ -1,215 +1,239 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { Check, ChevronRight, Download, Filter, FolderPlus, MoreHorizontal, Play } from "lucide-react";
-import { motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+/**
+ * The Decks area (REDESIGN-DESKTOP.md §6.2–6.4, §7.1, §7.8): a one-line Today
+ * strip, the Deck outline, and the Inspector for the selected Deck. A click
+ * selects a Deck and makes it current; Return or a double-click studies it.
+ * Anki's overview keys act on the selection: S C O B T R E U.
+ */
+import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronRight, Download, Filter, FolderPlus, Play, Plus, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 
-import { Count } from "@/components/Count";
-import { LifecycleBar } from "@/components/LifecycleBar";
-import { Button, cn, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, PromptDialog, Skeleton } from "@/components/ui";
+import { Button, cn, Kbd, onAccentKbd, PromptDialog, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { SetDeckCollapsedRequest_Scope } from "@/lib/anki/proto/anki/decks_pb";
-import { isTyping, parseLeadingInteger } from "@/lib/dom";
-import { t, tr, trLabel } from "@/lib/i18n";
+import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
+import { deckSearch, errorMessage, isTyping } from "@/lib/dom";
+import { localizedNumber, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
-import { findDeck, getDeckTree, leafName, totals, useCurrentDeck, useDeckTree, useStudiedToday } from "@/lib/queries";
+import { findDeck, getDeckTree, keys, leafName, queryClient, totals, useCurrentDeck, useDeckTree } from "@/lib/queries";
 import { td } from "@/lib/strings/decks";
-import { CtxContent, CtxItem, CtxRoot, CtxSeparator, CtxTrigger } from "@/screens/browse/menus";
-import { DeckMenuItems, removeDeck, useDeckDialogs } from "@/screens/decks/actions";
+import { ts } from "@/lib/strings/shell";
+import { removeDeck, useDeckDialogs } from "@/screens/decks/actions";
+import { DeckDescription } from "@/screens/decks/DeckDescription";
+import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
+import { typeaheadMatch, visibleRows, type VisibleRow } from "@/screens/decks/outline";
 import { TOP_LEVEL } from "@/screens/decks/model";
-import { openFilteredDeck } from "@/screens/filtered";
-import { Expand } from "@/shell/Sidebar";
+import { hasBuried, useUnbury } from "@/screens/decks/unbury";
+import { emptyFilteredDeck, openCustomStudy, openFilteredDeck, rebuildFilteredDeck } from "@/screens/filtered";
+import { useExport } from "@/shell/ExportDialog";
+import { popupMenu, type NativeItem } from "@/shell/native-menu";
+import { inspectorVisible, useShell } from "@/shell/shell-state";
+import { SyncButton, ToolbarButton, ToolbarMenuButton, ToolbarSearch } from "@/shell/toolbar-parts";
+import { ToolbarItems } from "@/shell/toolbar-slot";
+import { openAddWindow } from "@/shell/window-bridge";
 
-const COLS = "grid grid-cols-[minmax(0,1fr)_72px_72px_72px_76px] items-center";
+/* ------------------------------ Model ------------------------------ */
 
-/** Circular daily progress ring showing share of today's workload completed. */
-function DailyProgressRing({ studied, remaining }: { studied: number; remaining: number }) {
-  const total = studied + remaining;
-  const done = remaining === 0;
-  const fraction = done ? 1 : total > 0 ? Math.min(1, Math.max(0, studied / total)) : 0;
-  const pct = Math.round(fraction * 100);
-  const r = 23;
-  const circumference = 2 * Math.PI * r;
+const dueOf = (node: DeckTreeNode) => node.newCount + node.learnCount + node.reviewCount;
+
+/** Width of the window, for the Inspector's automatic visibility. */
+function useWindowWidth(): number {
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const update = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return width;
+}
+
+/** Cards answered today, counted by search so the figure never depends on parsing a sentence. */
+function useStudiedCount() {
+  return useQuery({
+    queryKey: ["studiedCount"],
+    queryFn: async () => (await core.searchCards({ search: "rated:1" })).ids.length,
+  });
+}
+
+/* ------------------------------ Actions ------------------------------ */
+
+/** Everything that can be done to a Deck: its context menu and the Deck menu in the menu bar. */
+export function deckActions(node: DeckTreeNode): NativeItem[] {
+  const { go } = useNav.getState();
+  const dialogs = useDeckDialogs.getState();
+  const fail = (error: unknown) => toast.error(errorMessage(error));
+  return [
+    { label: tr("decks-study"), enabled: dueOf(node) > 0, run: () => go({ name: "study", deckId: node.deckId }) },
+    node.filtered
+      ? { label: tr("actions-rebuild"), run: () => void rebuildFilteredDeck(node.deckId).catch(fail) }
+      : { label: `${tr("actions-custom-study")}…`, run: () => openCustomStudy(node.deckId) },
+    ...(node.filtered ? [{ label: tr("studying-empty"), run: () => void emptyFilteredDeck(node.deckId).catch(fail) }] : []),
+    {
+      label: `${tr("actions-options")}…`,
+      run: () => (node.filtered ? openFilteredDeck({ deckId: node.deckId }) : go({ name: "deck-options", deckId: node.deckId })),
+    },
+    "-",
+    { label: t("nav.browse"), run: () => go({ name: "browse", search: deckSearch(node.name) }) },
+    { label: t("nav.stats"), run: () => go({ name: "stats", deckId: node.deckId }) },
+    "-",
+    { label: ts("rename"), run: () => dialogs.rename(node) },
+    { label: td("moveTo"), run: () => dialogs.move(node) },
+    ...(node.filtered ? [] : [{ label: `${tr("scheduling-description")}…`, run: () => dialogs.describe(node.deckId) }]),
+    { label: `${trLabel("qt-accel-export")}…`, run: () => useExport.getState().show(node.deckId) },
+    "-",
+    { label: tr("actions-delete"), run: () => void removeDeck(node, "decks") },
+  ];
+}
+
+/* ------------------------------ Today strip ------------------------------ */
+
+const SIGNAL_BG = { new: "bg-new", learn: "bg-learn", due: "bg-due" } as const;
+const SIGNAL_TEXT = { new: "text-new", learn: "text-learn", due: "text-due" } as const;
+
+function TodayStrip({ tree }: { tree: DeckTreeNode }) {
+  const sum = totals(tree);
+  const { data: studied } = useStudiedCount();
+  const parts = [
+    { kind: "new" as const, value: sum.newCount, label: t("decks.newCount") },
+    { kind: "learn" as const, value: sum.learnCount, label: t("decks.learnCount") },
+    { kind: "due" as const, value: sum.reviewCount, label: t("decks.dueCount") },
+  ];
   return (
-    <div
-      className="relative grid size-14 shrink-0 place-items-center"
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 56 56" className="size-14 -rotate-90">
-        <circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
-          stroke="var(--surface-3)"
-          strokeWidth="5"
-        />
-        <motion.circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
-          stroke={done ? "var(--count-due)" : "var(--accent)"}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={false}
-          animate={{ strokeDashoffset: circumference * (1 - fraction) }}
-          transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        />
-      </svg>
-      {done ? (
-        <Check className="absolute size-5 text-due" strokeWidth={2.5} />
-      ) : (
-        <span className="tabular absolute text-caption font-semibold text-ink">
-          {pct}%
-        </span>
+    <section aria-label={t("decks.dueToday", { count: sum.total })} className="flex flex-col gap-2">
+      <p className="text-control text-ink">
+        <span className="tabular font-semibold">{sum.total > 0 ? td("cardsLeft", { count: localizedNumber(sum.total) }) : td("allDone")}</span>
+        {!!studied && <span className="tabular text-ink-2"> · {td("studiedCount", { count: localizedNumber(studied) })}</span>}
+      </p>
+      {sum.total > 0 && (
+        <>
+          <div className="flex h-1.5 max-w-[520px] gap-0.5" aria-hidden>
+            {parts.map(
+              (part) =>
+                part.value > 0 && <span key={part.kind} className={cn("rounded-full", SIGNAL_BG[part.kind])} style={{ flexGrow: part.value, flexBasis: 0 }} />,
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
+            {parts.map((part) => (
+              <span key={part.kind} className="inline-flex items-center gap-1.5">
+                <span aria-hidden className={cn("size-2 rounded-full", SIGNAL_BG[part.kind])} />
+                {part.label} <span className="tabular font-medium text-ink">{localizedNumber(part.value)}</span>
+              </span>
+            ))}
+          </div>
+        </>
       )}
-    </div>
+    </section>
   );
 }
 
-function DeckRow({ node, depth, currentId }: { node: DeckTreeNode; depth: number; currentId: bigint | undefined }) {
+/* ------------------------------ Outline ------------------------------ */
+
+function CountCell({ value, kind }: { value: number; kind: "new" | "learn" | "due" }) {
+  return (
+    <span role="gridcell" className={cn("tabular text-end text-control", value > 0 ? cn("font-semibold", SIGNAL_TEXT[kind]) : "text-ink-3")}>
+      {localizedNumber(value)}
+    </span>
+  );
+}
+
+const COLS = "grid grid-cols-[minmax(0,1fr)_64px_80px_64px] items-center gap-x-2";
+
+function OutlineRow({
+  row,
+  selected,
+  focused,
+  onSelect,
+  onToggle,
+}: {
+  row: VisibleRow;
+  selected: boolean;
+  focused: boolean;
+  onSelect: () => void;
+  onToggle: () => void;
+}) {
+  const { node, depth } = row;
   const drop = useDropTarget(node.deckId);
   const go = useNav((s) => s.go);
   const hasChildren = node.children.length > 0;
-  const due = node.newCount + node.learnCount + node.reviewCount;
-  const isCurrent = currentId === node.deckId;
-
-  const toggle = () =>
-    void core.setDeckCollapsed(
-      { deckId: node.deckId, collapsed: !node.collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER },
-      { origin: "decks" },
-    );
-
-  const onMove = useDeckDialogs((s) => s.move);
+  const due = dueOf(node);
+  const done = due === 0 && node.totalIncludingChildren > 0 && !node.filtered;
 
   return (
-    <>
-      <CtxRoot>
-        <CtxTrigger asChild>
-          <div
-            role="row"
-            tabIndex={0}
-            data-deck-drop={String(node.deckId)}
-            {...deckDragHandlers(node, getDeckTree)}
-            onDoubleClick={() => go({ name: "study", deckId: node.deckId })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") go({ name: "study", deckId: node.deckId });
-              if (e.key === "ArrowRight" && hasChildren && node.collapsed) toggle();
-              if (e.key === "ArrowLeft" && hasChildren && !node.collapsed) toggle();
-              if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey && e.target === e.currentTarget) onMove(node);
-              if (e.key === "Delete" && e.target === e.currentTarget) void removeDeck(node, "decks");
-            }}
-            className={cn(
-              COLS,
-              "group relative px-3 outline-none transition-colors duration-[var(--dur-fast)]",
-              depth === 0 ? "h-11" : "h-10",
-              "hover:bg-surface-2 focus-visible:bg-accent-softer focus-visible:outline-none",
-              drop.isSource && "opacity-45",
-              drop.dragging && !drop.over && "hover:bg-transparent",
-              drop.valid && "bg-accent-soft shadow-ring-inset hover:bg-accent-soft",
-              drop.over && !drop.valid && "cursor-not-allowed",
-            )}
-          >
-            <div className="flex min-w-0 items-center gap-1" style={{ paddingInlineStart: depth * 22 }}>
-              {isCurrent && (
-                <span
-                  aria-label="Current Deck"
-                  className="absolute inset-y-2 start-0 w-[3px] rounded-e-full bg-accent"
-                />
-              )}
-              {hasChildren ? (
-                <button
-                  data-no-drag
-                  aria-label={node.collapsed ? "Expand" : "Collapse"}
-                  aria-expanded={!node.collapsed}
-                  onClick={toggle}
-                  className="grid size-6 shrink-0 place-items-center rounded-[6px] text-ink-3 hover:bg-surface-3 hover:text-ink"
-                >
-                  <ChevronRight
-                    className={cn("size-4 transition-transform duration-[var(--dur)] ease-out rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")}
-                  />
-                </button>
-              ) : (
-                <span className="size-6 shrink-0" />
-              )}
-              <button
-                onClick={() => go({ name: "deck", deckId: node.deckId })}
-                className={cn(
-                  "min-w-0 truncate rounded-[5px] px-1 text-start text-body hover:underline hover:underline-offset-4 hover:decoration-line-strong",
-                  depth === 0 ? "font-medium text-ink" : "text-ink",
-                  (node.filtered || isCurrent) && "text-accent-ink",
-                )}
-                title={node.name}
-              >
-                {leafName(node.name)}
-              </button>
-            </div>
-            {due === 0 && node.totalIncludingChildren > 0 ? (
-              <span className="col-span-3 flex items-center justify-center gap-1.5 text-caption font-medium text-due">
-                <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
-                <span className="sr-only">0</span>
-              </span>
-            ) : (
-              <>
-                <Count value={node.newCount} kind="new" />
-                <Count value={node.learnCount} kind="learn" />
-                <Count value={node.reviewCount} kind="due" />
-              </>
-            )}
-            <div data-no-drag className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-[var(--dur-fast)] group-hover:opacity-100 group-focus-within:opacity-100">
-              <IconButton label={tr("decks-study")} size="sm" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
-                <Play />
-              </IconButton>
-              <Menu>
-                <MenuTrigger asChild>
-                  <IconButton label={t("study.more")} size="sm">
-                    <MoreHorizontal />
-                  </IconButton>
-                </MenuTrigger>
-                <MenuContent>
-                  <DeckMenuItems node={node} origin="decks" Item={MenuItem} Separator={MenuSeparator} />
-                </MenuContent>
-              </Menu>
-            </div>
-          </div>
-        </CtxTrigger>
-        <CtxContent>
-          <DeckMenuItems node={node} origin="decks" Item={CtxItem} Separator={CtxSeparator} study />
-        </CtxContent>
-      </CtxRoot>
-      {hasChildren && (
-        <Expand open={!node.collapsed} className="divide-y divide-line-soft">
-          {node.children.map((child) => (
-            <DeckRow
-              key={String(child.deckId)}
-              node={child}
-              depth={depth + 1}
-              currentId={currentId}
-            />
-          ))}
-        </Expand>
+    <div
+      id={`deck-${node.deckId}`}
+      role="row"
+      aria-selected={selected}
+      aria-level={depth + 1}
+      aria-expanded={hasChildren ? !node.collapsed : undefined}
+      data-deck-drop={String(node.deckId)}
+      {...deckDragHandlers(node, getDeckTree)}
+      onMouseDown={(e) => {
+        if (e.button === 0 && !(e.target as HTMLElement).closest("[data-no-select]")) onSelect();
+      }}
+      onDoubleClick={(e) => {
+        if ((e.target as HTMLElement).closest("[data-no-select]")) return;
+        if (due > 0) go({ name: "study", deckId: node.deckId });
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onSelect();
+        void popupMenu(deckActions(node));
+      }}
+      className={cn(
+        COLS,
+        "relative rounded-[8px] px-3",
+        depth === 0 ? "h-9" : "h-8",
+        selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-selected-idle/60",
+        drop.isSource && "opacity-45",
+        drop.valid && "bg-accent-soft shadow-ring-inset",
+        drop.over && !drop.valid && "cursor-not-allowed",
       )}
-    </>
-  );
-}
-
-/** The column header doubles as the drop target for "make this a top-level Deck". */
-function TopLevelRow({ className, children }: { className: string; children: ReactNode }) {
-  const drop = useDropTarget(TOP_LEVEL);
-  return (
-    <div role="row" data-deck-drop="0" className={cn(className, drop.valid && "bg-accent-soft text-accent-ink shadow-ring-inset")}>
-      {children}
+    >
+      <span role="gridcell" className="flex min-w-0 items-center gap-1" style={{ paddingInlineStart: depth * 18 }}>
+        {hasChildren ? (
+          <button
+            type="button"
+            data-no-select
+            data-no-drag
+            tabIndex={-1}
+            aria-label={node.collapsed ? ts("expand") : ts("collapse")}
+            onClick={onToggle}
+            className="grid size-5 shrink-0 place-items-center rounded-[5px] text-ink-3 hover:text-ink"
+          >
+            <ChevronRight className={cn("size-3.5 rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")} />
+          </button>
+        ) : (
+          <span className="size-5 shrink-0" />
+        )}
+        {node.filtered && <Filter aria-label={td("filteredDeck")} className="size-3.5 shrink-0 text-ink-3" />}
+        <span className={cn("min-w-0 truncate text-body text-ink", depth === 0 && "font-medium")} title={node.name}>
+          {leafName(node.name)}
+        </span>
+      </span>
+      {done ? (
+        <span role="gridcell" className="col-span-3 flex items-center justify-end pe-[22px] text-ink-3" title={td("done")}>
+          <Check aria-hidden className="size-4" strokeWidth={2.25} />
+          <span className="sr-only">{td("done")}</span>
+        </span>
+      ) : (
+        <>
+          <CountCell value={node.newCount} kind="new" />
+          <CountCell value={node.learnCount} kind="learn" />
+          <CountCell value={node.reviewCount} kind="due" />
+        </>
+      )}
     </div>
   );
 }
 
-/** A strip at the end of the list, shown only while a Deck below the top level is being dragged. */
+/** A strip at the end of the list, shown only while a Deck is being dragged. */
 function TopLevelDropZone() {
   const dragging = useDeckDrag((s) => s.source !== null);
   const drop = useDropTarget(TOP_LEVEL);
@@ -218,8 +242,8 @@ function TopLevelDropZone() {
     <div
       data-deck-drop="0"
       className={cn(
-        "grid h-12 place-items-center border-t border-dashed border-line-strong text-control text-ink-3",
-        drop.valid && "bg-accent-soft text-accent-ink shadow-ring-inset",
+        "mt-1 grid h-10 place-items-center rounded-[8px] border border-dashed border-line-strong text-control text-ink-3",
+        drop.valid && "border-transparent bg-accent-soft text-ink shadow-ring-inset",
       )}
     >
       {td("dropTop")}
@@ -227,43 +251,392 @@ function TopLevelDropZone() {
   );
 }
 
-export function DecksScreen() {
+/* ------------------------------ Inspector ------------------------------ */
+
+function InspectorAction({ label, keyHint, onClick }: { label: string; keyHint: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-8 w-full items-center gap-2 rounded-[8px] px-2.5 text-start text-control text-ink outline-none hover:bg-selected-idle focus-visible:shadow-ring-inset"
+    >
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span aria-hidden className="text-micro font-medium text-ink-3">
+        {keyHint}
+      </span>
+    </button>
+  );
+}
+
+function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefined; congrats: CongratsInfoResponse | undefined; onUnbury: () => void }) {
+  const go = useNav((s) => s.go);
+  const [editing, setEditing] = useState(false);
+  const deckId = node?.deckId;
+  const { data: deck } = useQuery({
+    queryKey: ["deck", String(deckId)],
+    queryFn: () => core.getDeck({ did: deckId! }),
+    enabled: deckId !== undefined,
+  });
+
+  if (!node) {
+    return (
+      <aside aria-label={td("inspector")} className="flex h-full items-center justify-center border-s border-line bg-surface-2 p-6 text-center text-control text-ink-3">
+        {td("nothingSelected")}
+      </aside>
+    );
+  }
+
+  const parts = node.name.split("::");
+  const due = dueOf(node);
+  const normal = deck?.kind.case === "normal" ? deck.kind.value : undefined;
+  const fail = (error: unknown) => toast.error(errorMessage(error));
+  const counts = [
+    { label: t("decks.newCount"), value: node.newCount, kind: "new" as const },
+    { label: t("decks.learnCount"), value: node.learnCount, kind: "learn" as const },
+    { label: t("decks.dueCount"), value: node.reviewCount, kind: "due" as const },
+  ];
+
+  return (
+    <aside aria-label={td("inspector")} className="flex h-full min-h-0 flex-col overflow-y-auto border-s border-line bg-surface-2 px-4 pb-5 pt-4">
+      {parts.length > 1 && <p className="truncate text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
+      <h2 className="mt-0.5 text-[17px] font-semibold leading-snug text-ink text-balance">{parts[parts.length - 1]}</h2>
+
+      <dl className="mt-4 grid grid-cols-3 gap-2">
+        {counts.map((count) => (
+          <div key={count.kind} className="flex flex-col-reverse">
+            <dt className="text-micro text-ink-2">{count.label}</dt>
+            <dd className={cn("tabular text-headline font-semibold", count.value > 0 ? SIGNAL_TEXT[count.kind] : "text-ink-3")}>{localizedNumber(count.value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <Button variant="primary" className="mt-4 w-full" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
+        <Play />
+        {due > 0 ? tr("studying-study-now") : t("decks.nothingDue")}
+        {due > 0 && <Kbd className={onAccentKbd}>S</Kbd>}
+      </Button>
+      {due === 0 && (
+        <p className="mt-2 text-caption text-ink-2">{congrats && congrats.learnRemaining > 0 ? td("learnBackToday") : td("comeBackTomorrow")}</p>
+      )}
+
+      <div className="mt-3 flex flex-col gap-px">
+        {node.filtered ? (
+          <>
+            <InspectorAction label={tr("actions-rebuild")} keyHint="R" onClick={() => void rebuildFilteredDeck(node.deckId).catch(fail)} />
+            <InspectorAction label={tr("studying-empty")} keyHint="E" onClick={() => void emptyFilteredDeck(node.deckId).catch(fail)} />
+          </>
+        ) : (
+          <InspectorAction label={`${tr("actions-custom-study")}…`} keyHint="C" onClick={() => openCustomStudy(node.deckId)} />
+        )}
+        <InspectorAction
+          label={`${tr("actions-options")}…`}
+          keyHint="O"
+          onClick={() => (node.filtered ? openFilteredDeck({ deckId: node.deckId }) : go({ name: "deck-options", deckId: node.deckId }))}
+        />
+        <InspectorAction label={t("nav.browse")} keyHint="B" onClick={() => go({ name: "browse", search: deckSearch(node.name) })} />
+        <InspectorAction label={t("nav.stats")} keyHint="T" onClick={() => go({ name: "stats", deckId: node.deckId })} />
+        {hasBuried(congrats) && <InspectorAction label={tr("studying-unbury")} keyHint="U" onClick={onUnbury} />}
+      </div>
+
+      <div className="mt-4 border-t border-line pt-3">
+        {node.filtered ? (
+          <p className="text-caption leading-relaxed text-ink-2">{tr("studying-this-is-a-special-deck-for")}</p>
+        ) : normal?.description ? (
+          <DeckDescription className="text-caption" text={normal.description} markdown={normal.markdownDescription} />
+        ) : (
+          <p className="text-caption text-ink-3">{td("noDescription")}</p>
+        )}
+        {!node.filtered && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="mt-1.5 rounded-[4px] text-caption font-medium text-ink underline underline-offset-3 outline-none focus-visible:shadow-ring"
+          >
+            {td("editDescription")}
+          </button>
+        )}
+      </div>
+      <DeckDescriptionDialog deckId={editing ? node.deckId : null} onClose={() => setEditing(false)} />
+    </aside>
+  );
+}
+
+/* ------------------------------ Toolbar ------------------------------ */
+
+/** `quiet`: the Inspector shows its own Study Now, the one filled accent button on screen. */
+function DecksToolbar({ selected, quiet = false }: { selected: DeckTreeNode | undefined; quiet?: boolean }) {
+  const go = useNav((s) => s.go);
+  const due = selected ? dueOf(selected) : 0;
+  return (
+    <ToolbarItems>
+      <SyncButton />
+      <ToolbarButton label={`${tr("actions-add")} (A)`} onClick={() => void openAddWindow()}>
+        <Plus />
+        {tr("actions-add")}
+      </ToolbarButton>
+      <ToolbarMenuButton
+        label={ts("newMenu")}
+        items={() => [
+          { label: ts("newDeck"), run: () => useShell.getState().setCreatingDeck(true) },
+          { label: ts("newFilteredDeck"), run: () => openFilteredDeck() },
+          "-",
+          { label: `${t("decks.import")}…`, run: () => void importPackage() },
+        ]}
+      >
+        {ts("newMenu")}
+      </ToolbarMenuButton>
+      <ToolbarSearch />
+      <ToolbarButton
+        prominent={!quiet}
+        disabled={!selected || due === 0}
+        label={selected && due > 0 ? `${ts("studyDeck", { deck: selected.name })} (S)` : undefined}
+        onClick={() => selected && go({ name: "study", deckId: selected.deckId })}
+        className="max-w-[240px]"
+      >
+        <Play />
+        <span className="min-w-0 truncate">{selected && due > 0 ? ts("studyDeck", { deck: leafName(selected.name) }) : ts("nothingDue")}</span>
+      </ToolbarButton>
+    </ToolbarItems>
+  );
+}
+
+/* ------------------------------ Empty collection ------------------------------ */
+
+function Welcome() {
+  const sync = useShell((s) => s.sync);
+  return (
+    <div className="grid h-full place-items-center px-8">
+      <div className="flex max-w-[440px] flex-col items-center text-center">
+        <img src="/hayaki-mark.svg" alt="" className="mb-5 size-14" />
+        <h2 className="text-title font-semibold text-ink">{t("decks.empty.title")}</h2>
+        <p className="mt-2 text-body leading-relaxed text-ink-2 text-balance">{td("welcomeLead")}</p>
+        <div className="mt-6 flex w-[260px] flex-col gap-2">
+          <Button variant="primary" onClick={() => sync?.()}>
+            <RefreshCw />
+            {td("syncFirst")}
+          </Button>
+          <Button onClick={() => void importPackage()}>
+            <Download />
+            {td("importPackage")}
+          </Button>
+          <Button variant="ghost" onClick={() => useShell.getState().setCreatingDeck(true)}>
+            <FolderPlus />
+            {td("createFirst")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Nothing for half a second, then a small spinner: desktop data is usually there first. */
+function DelayedSpinner() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+      {show && <Spinner className="size-5" />}
+    </div>
+  );
+}
+
+/* ------------------------------ Screen ------------------------------ */
+
+function Frame({ inspector, children }: { inspector: ReactNode; children: ReactNode }) {
+  return (
+    <div className={cn("grid h-full min-h-0", inspector ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-[minmax(0,1fr)]")}>
+      {children}
+      {inspector}
+    </div>
+  );
+}
+
+export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) {
   const { data: tree, isPending, error, refetch } = useDeckTree();
-  const { data: studied } = useStudiedToday();
   const { data: current } = useCurrentDeck();
   const go = useNav((s) => s.go);
-  const [creating, setCreating] = useState(false);
+  const inspectorMode = useShell((s) => s.inspector);
+  const showInspector = inspectorVisible(inspectorMode, useWindowWidth());
+  const outline = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  const [selectedId, setSelectedId] = useState<bigint | undefined>(initialDeckId);
+  const typeahead = useRef({ text: "", at: 0 });
 
-  // F creates a filtered Deck, as in Anki's main window.
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => {
-      if (isTyping(e.target, e)) return;
-      if (e.key !== "f" || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
-      e.preventDefault();
-      openFilteredDeck();
-    };
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
-
-  const sum = totals(tree);
-  // Study the current Deck when it has work; otherwise the first Deck that does.
-  const currentNode = current ? findDeck(tree, current.id) : undefined;
-  const hasWork = (n?: DeckTreeNode) => !!n && n.newCount + n.learnCount + n.reviewCount > 0;
-  const studyTarget = hasWork(currentNode) ? currentNode : (tree?.children ?? []).find(hasWork);
+  const rows = useMemo(() => visibleRows(tree), [tree]);
   const decks = tree?.children ?? [];
   const isEmpty = decks.reduce((n, d) => n + d.totalIncludingChildren, 0) === 0 && decks.length <= 1;
 
-  const createDeck = async (name: string) => {
-    const deck = await core.newDeck();
-    deck.name = name;
-    await core.addDeck(deck, { origin: "decks" });
+  const selected = selectedId !== undefined ? findDeck(tree, selectedId) : undefined;
+
+  // The selection becomes the current Deck, as Anki's overview makes it. Quietly, so moving
+  // through the list does not refresh every query; only what reads the current Deck refreshes.
+  const commit = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const select = useCallback((id: bigint) => {
+    setSelectedId(id);
+    clearTimeout(commit.current);
+    commit.current = setTimeout(() => {
+      void core
+        .setCurrentDeck({ did: id }, { quiet: true })
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: keys.currentDeck });
+          void queryClient.invalidateQueries({ queryKey: ["congrats", "decks"] });
+        })
+        .catch(() => undefined);
+    }, 120);
+  }, []);
+  useEffect(() => () => clearTimeout(commit.current), []);
+
+  // The selection starts at the current Deck (or the one asked for) and falls back to the first
+  // row, which then becomes current too, so the Deck menu and the Inspector name the same Deck.
+  useEffect(() => {
+    if (!tree) return;
+    if (selectedId !== undefined && findDeck(tree, selectedId)) return;
+    if (current && findDeck(tree, current.id)) setSelectedId(current.id);
+    else if (rows[0]) select(rows[0].node.deckId);
+  }, [tree, current, rows, selectedId, select]);
+
+  // Another screen asked for a Deck (a link to its old overview): select it here.
+  const pending = useShell((s) => s.pendingDeck);
+  useEffect(() => {
+    if (pending === null) return;
+    select(pending);
+    useShell.getState().selectDeck(null);
+  }, [pending, select]);
+
+  // The core's buried and learning checks read the current Deck, which the selection is.
+  const { data: congrats } = useQuery({
+    queryKey: ["congrats", "decks", String(selectedId)],
+    queryFn: () => core.congratsInfo(),
+    enabled: selectedId !== undefined && current?.id === selectedId,
+  });
+  const unbury = useUnbury(selectedId, congrats);
+
+  const toggle = (node: DeckTreeNode, collapsed = !node.collapsed) =>
+    void core.setDeckCollapsed({ deckId: node.deckId, collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER }, { origin: "decks" });
+
+  // Keep the selected row in view, and give the outline focus when the area opens.
+  useEffect(() => {
+    if (selectedId !== undefined) document.getElementById(`deck-${selectedId}`)?.scrollIntoView({ block: "nearest" });
+  }, [selectedId]);
+  const hasRows = rows.length > 0;
+  useEffect(() => {
+    if (hasRows && (document.activeElement === document.body || document.activeElement === null)) outline.current?.focus({ preventScroll: true });
+  }, [hasRows]);
+
+  const onOutlineKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const index = rows.findIndex((r) => r.node.deckId === selectedId);
+    const row = rows[index];
+    // ⌘⌫ deletes, as in Finder; the notice offers Undo.
+    if ((e.metaKey || e.ctrlKey) && e.key === "Backspace") {
+      if (row) void removeDeck(row.node, "decks");
+      e.preventDefault();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const move = (to: number) => {
+      const next = rows[Math.max(0, Math.min(rows.length - 1, to))];
+      if (next) select(next.node.deckId);
+    };
+    switch (e.key) {
+      case "ArrowDown":
+        move(index + 1);
+        break;
+      case "ArrowUp":
+        move(index < 0 ? 0 : index - 1);
+        break;
+      case "Home":
+        move(0);
+        break;
+      case "End":
+        move(rows.length - 1);
+        break;
+      case "ArrowRight":
+        if (!row || row.node.children.length === 0) return;
+        if (row.node.collapsed) toggle(row.node, false);
+        else move(index + 1);
+        break;
+      case "ArrowLeft":
+        if (!row) return;
+        if (row.node.children.length > 0 && !row.node.collapsed) toggle(row.node, true);
+        else if (row.parent !== null) select(row.parent);
+        break;
+      case "Enter":
+        if (row && dueOf(row.node) > 0) go({ name: "study", deckId: row.node.deckId });
+        break;
+      case "Delete":
+        if (row) void removeDeck(row.node, "decks");
+        break;
+      case "m":
+        if (row) useDeckDialogs.getState().move(row.node);
+        break;
+      default: {
+        // Type-ahead. Letters that are commands here (Anki's keys) stay commands.
+        if (e.key.length !== 1 || e.key === " " || "scobteurfmdaySCOBTEURFMDAY/?".includes(e.key)) return;
+        const now = Date.now();
+        const state = typeahead.current;
+        state.text = now - state.at > 900 ? e.key : state.text + e.key;
+        state.at = now;
+        const hit = typeaheadMatch(rows, index, state.text);
+        if (hit) select(hit.node.deckId);
+        break;
+      }
+    }
+    e.preventDefault();
   };
+
+  // Anki's overview keys, on the selected Deck.
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTyping(e.target, e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector("[role=dialog], [role=menu]")) return;
+      const fail = (error: unknown) => toast.error(errorMessage(error));
+      const node = selected;
+      let handled = true;
+      switch (e.key) {
+        case "s":
+          if (node && dueOf(node) > 0) go({ name: "study", deckId: node.deckId });
+          break;
+        case "b":
+          go({ name: "browse", search: node ? deckSearch(node.name) : "" });
+          break;
+        case "o":
+          if (node?.filtered) openFilteredDeck({ deckId: node.deckId });
+          else if (node) go({ name: "deck-options", deckId: node.deckId });
+          break;
+        case "c":
+          if (node && !node.filtered) openCustomStudy(node.deckId);
+          break;
+        case "r":
+          if (node?.filtered) void rebuildFilteredDeck(node.deckId).catch(fail);
+          break;
+        case "e":
+          if (node?.filtered) void emptyFilteredDeck(node.deckId).catch(fail);
+          break;
+        case "t":
+          go({ name: "stats", deckId: node?.deckId });
+          break;
+        case "u":
+          unbury.request();
+          break;
+        case "f":
+          openFilteredDeck();
+          break;
+        default:
+          handled = false;
+      }
+      if (handled) e.preventDefault();
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [selected, go, unbury]);
 
   if (error) {
     return (
       <div className="mx-auto max-w-[640px] px-8 py-12">
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-[12px] border border-line bg-surface p-6">
+        <div role="alert" className="flex flex-col items-start gap-3">
           <p className="text-body font-medium text-ink">{error.message}</p>
           <Button size="sm" onClick={() => void refetch()}>
             {t("common.retry")}
@@ -272,140 +645,87 @@ export function DecksScreen() {
       </div>
     );
   }
-  if (isPending) {
-    return (
-      <div role="status" aria-label={t("common.loading")} className="mx-auto flex max-w-[1080px] flex-col gap-6 px-8 pb-12 pt-7">
-        <div className="flex items-end justify-between gap-8">
-          <div className="flex-1 space-y-2.5">
-            <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="mt-4 h-2 w-full max-w-[520px] rounded-full" />
-          </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-28" />
-            <Skeleton className="h-8 w-36" />
-          </div>
-        </div>
-        <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
-          <div className="h-9 border-b border-line bg-surface-2" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex h-11 items-center gap-4 border-b border-line-soft px-4 last:border-b-0">
-              <Skeleton className="h-4 w-44" />
-              <Skeleton className="ms-auto h-4 w-10" />
-              <Skeleton className="h-4 w-10" />
-              <Skeleton className="h-4 w-10" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
+  if (isPending || !tree) return <DelayedSpinner />;
   if (isEmpty) {
     return (
-      <div className="grid h-full place-items-center px-8">
-        <div className="flex max-w-[420px] flex-col items-center text-center animate-rise-in">
-          <img src="/hayaki-mark.svg" alt="" className="mb-5 size-16" />
-          <h2 className="text-heading font-semibold text-ink">{t("decks.empty.title")}</h2>
-          <p className="mt-2 text-body leading-relaxed text-ink-2 text-balance">{t("decks.empty.lead")}</p>
-          <div className="mt-6 flex gap-2">
-            <Button variant="primary" size="lg" onClick={() => void importPackage()}>
-              <Download />
-              {t("decks.import")}
-            </Button>
-            <Button size="lg" onClick={() => setCreating(true)}>
-              <FolderPlus />
-              {t("decks.create")}
-            </Button>
-          </div>
-        </div>
-        <PromptDialog
-          open={creating}
-          title={t("decks.create")}
-          initial=""
-          confirm={t("decks.create")}
-          label={tr("decks-new-deck-name")}
-          hint={t("decks.nameHint")}
-          onClose={() => setCreating(false)}
-          onSubmit={createDeck}
-        />
-      </div>
+      <>
+        <DecksToolbar selected={undefined} />
+        <Welcome />
+      </>
     );
   }
 
   return (
-    <div data-drag-scroll className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-6 px-8 pb-12 pt-7">
-        <section
-          aria-labelledby="today"
-          className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-[14px] border border-line bg-surface p-5 shadow-card"
-        >
-          <div className="flex min-w-[280px] flex-1 items-center gap-5">
-            <DailyProgressRing studied={parseLeadingInteger(studied) ?? 0} remaining={sum.total} />
-            <div className="min-w-0 flex-1">
-              <h2 id="today" className="text-headline font-semibold text-ink">
-                {sum.total > 0 ? t("decks.dueToday", { count: sum.total }) : t("decks.nothingDue")}
-              </h2>
-              <p className="mt-0.5 text-control text-ink-2">{studied}</p>
-              {sum.total > 0 && (
-                <LifecycleBar className="mt-3.5 max-w-[520px]" newCount={sum.newCount} learnCount={sum.learnCount} reviewCount={sum.reviewCount} />
-              )}
+    <Frame inspector={showInspector && <Inspector node={selected} congrats={congrats} onUnbury={unbury.request} />}>
+      <DecksToolbar selected={selected} quiet={!!showInspector} />
+      <div data-drag-scroll className="min-h-0 overflow-y-auto">
+        <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-6 pb-10 pt-4">
+          <TodayStrip tree={tree} />
+          <div
+            ref={outline}
+            role="treegrid"
+            aria-label={t("nav.decks")}
+            aria-activedescendant={selected ? `deck-${selected.deckId}` : undefined}
+            tabIndex={0}
+            onKeyDown={onOutlineKey}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onMouseDown={() => outline.current?.focus({ preventScroll: true })}
+            className="rounded-[10px] outline-none focus-visible:shadow-ring"
+          >
+            <div role="row" className={cn(COLS, "sticky top-0 z-10 h-7 border-b border-line bg-bg px-3 text-micro font-semibold text-ink-3")}>
+              <span role="columnheader" className="ps-6">
+                {tr("decks-deck")}
+              </span>
+              <span role="columnheader" className="text-end">
+                {t("decks.newCount")}
+              </span>
+              <span role="columnheader" className="text-end">
+                {t("decks.learnCount")}
+              </span>
+              <span role="columnheader" className="text-end">
+                {t("decks.dueCount")}
+              </span>
             </div>
+            <div className="mt-1 flex flex-col gap-px">
+              {rows.map((row) => (
+                <OutlineRow
+                  key={String(row.node.deckId)}
+                  row={row}
+                  selected={row.node.deckId === selectedId}
+                  focused={focused}
+                  onSelect={() => select(row.node.deckId)}
+                  onToggle={() => toggle(row.node)}
+                />
+              ))}
+            </div>
+            <TopLevelDropZone />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <IconButton label={`${trLabel("qt-misc-create-filtered-deck")} (F)`} variant="secondary" onClick={() => openFilteredDeck()}>
-              <Filter />
-            </IconButton>
-            <Button onClick={() => setCreating(true)}>
-              <FolderPlus />
-              {t("decks.create")}
-            </Button>
-            {studyTarget && (
-              <Button
-                variant="primary"
-                onClick={() => go({ name: "study", deckId: studyTarget.deckId })}
-                title={`${t("decks.study", { deck: studyTarget.name })} (S)`}
-              >
-                <Play />
-                <span className="max-w-[220px] truncate">{t("decks.study", { deck: leafName(studyTarget.name) })}</span>
-                <Kbd className={onAccentKbd}>S</Kbd>
-              </Button>
-            )}
-          </div>
-        </section>
-
-        <section role="table" aria-label={t("nav.decks")} className="overflow-hidden rounded-[14px] border border-line bg-surface shadow-card">
-          <TopLevelRow className={cn(COLS, "h-9 border-b border-line bg-surface-2 px-3 text-caption font-medium text-ink-3")}>
-            <span className="ps-7">{tr("decks-deck")}</span>
-            <span className="text-center">{tr("actions-new")}</span>
-            <span className="text-center">{tr("scheduling-learning")}</span>
-            <span className="text-center">{tr("statistics-due-count")}</span>
-            <span />
-          </TopLevelRow>
-          <div className="divide-y divide-line-soft">
-            {decks.map((node) => (
-              <DeckRow
-                key={String(node.deckId)}
-                node={node}
-                depth={0}
-                currentId={current?.id}
-              />
-            ))}
-          </div>
-          <TopLevelDropZone />
-        </section>
+        </div>
       </div>
+      {unbury.dialog}
+    </Frame>
+  );
+}
 
-      <PromptDialog
-        open={creating}
-        title={t("decks.create")}
-        initial=""
-        confirm={t("decks.create")}
-        label={tr("decks-new-deck-name")}
-        hint={t("decks.nameHint")}
-        onClose={() => setCreating(false)}
-        onSubmit={createDeck}
-      />
-    </div>
+/** The New Deck prompt, opened from the toolbar, the File menu and the empty collection. */
+export function NewDeckHost() {
+  const open = useShell((s) => s.creatingDeck);
+  const close = () => useShell.getState().setCreatingDeck(false);
+  return (
+    <PromptDialog
+      open={open}
+      title={t("decks.create")}
+      initial=""
+      confirm={t("decks.create")}
+      label={tr("decks-new-deck-name")}
+      hint={t("decks.nameHint")}
+      onClose={close}
+      onSubmit={async (name) => {
+        const deck = await core.newDeck();
+        deck.name = name;
+        await core.addDeck(deck, { origin: "decks" });
+      }}
+    />
   );
 }

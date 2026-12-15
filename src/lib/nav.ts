@@ -24,9 +24,9 @@ export type Route =
  * A screen with unsaved work registers a guard. Before any navigation the guard
  * is asked: it returns true to let navigation happen now, or false after
  * taking over (for example showing a discard dialog) and calling `proceed`
- * once the person chooses to leave.
+ * once the person chooses to leave, or `stay` when they keep their work.
  */
-export type LeaveGuard = (proceed: () => void) => boolean;
+export type LeaveGuard = (proceed: () => void, stay: () => void) => boolean;
 
 let leaveGuard: LeaveGuard | null = null;
 
@@ -38,36 +38,63 @@ export function setLeaveGuard(guard: LeaveGuard): () => void {
   };
 }
 
-function guarded(navigate: () => void): void {
+function guarded(navigate: () => void, stay: () => void = () => undefined): void {
   const guard = leaveGuard;
-  if (!guard || guard(() => {
+  const leave = () => {
     if (leaveGuard === guard) leaveGuard = null;
     navigate();
-  })) {
-    navigate();
-  }
+  };
+  if (!guard || guard(leave, stay)) navigate();
+}
+
+/**
+ * Some routes are windows rather than pages (Settings, Add), and a secondary
+ * window hands most routes to the main window. The shell installs a redirect
+ * that takes such a route before it reaches the store and says it did.
+ */
+let redirect: ((route: Route) => boolean) | null = null;
+
+export function setRouteRedirect(next: ((route: Route) => boolean) | null): void {
+  redirect = next;
 }
 
 interface Nav {
   route: Route;
   history: Route[];
   go(route: Route): void;
+  /** Swaps the current route without a history entry or the leave guard (a screen correcting its own route). */
+  replace(route: Route): void;
   back(): void;
+  /** Goes back through the leave guard and resolves whether it left (false: the person kept their work). */
+  backAsking(): Promise<boolean>;
 }
 
 export const useNav = create<Nav>((set, get) => ({
   route: { name: "decks" },
   history: [],
   go(route) {
+    if (redirect?.(route)) return;
     const current = get().route;
     if (JSON.stringify(current, replacer) === JSON.stringify(route, replacer)) return;
     guarded(() => set({ route, history: [...get().history.slice(-20), get().route] }));
   },
+  replace(route) {
+    set({ route });
+  },
   back() {
-    guarded(() => {
-      const history = get().history;
-      const previous = history[history.length - 1] ?? { name: "decks" };
-      set({ route: previous, history: history.slice(0, -1) });
+    void get().backAsking();
+  },
+  backAsking() {
+    return new Promise<boolean>((resolve) => {
+      guarded(
+        () => {
+          const history = get().history;
+          const previous = history[history.length - 1] ?? { name: "decks" };
+          set({ route: previous, history: history.slice(0, -1) });
+          resolve(true);
+        },
+        () => resolve(false),
+      );
     });
   },
 }));

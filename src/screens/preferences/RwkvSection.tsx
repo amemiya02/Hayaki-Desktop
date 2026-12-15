@@ -26,7 +26,8 @@ function statusText(status: RwkvStatusResponse): string {
 
 function StatusLine({ status, onRetry }: { status: RwkvStatusResponse; onRetry: () => void }) {
   const failed = status.enabled && status.state === RwkvState.FAILED;
-  const tone = !status.enabled ? "bg-ink-3" : status.state === RwkvState.READY ? "bg-accent" : failed ? "bg-danger" : "bg-ink-3";
+  // A filled dot when ready, a ring otherwise; the accent is kept for actions.
+  const tone = !status.enabled ? "border border-ink-3" : status.state === RwkvState.READY ? "bg-ink-2" : failed ? "bg-danger" : "border border-ink-3";
   return (
     <div role="status" className={cn("mt-1.5 flex items-start gap-2 text-caption", failed ? "text-danger" : "text-ink-2")}>
       <span aria-hidden className={cn("mt-[5px] size-1.5 shrink-0 rounded-full", tone)} />
@@ -48,8 +49,8 @@ const MODEL_OPTIONS = [
 
 function ModelPicker({ value, onChange }: { value: RwkvModel; onChange: (model: RwkvModel) => void }) {
   return (
-    <div className="px-4 py-2.5">
-      <div id="rwkv-model-title" className="text-body text-ink">
+    <div className="px-3 py-2">
+      <div id="rwkv-model-title" className="text-control text-ink">
         {trw("modelTitle")}
       </div>
       <div role="radiogroup" aria-labelledby="rwkv-model-title" className="mt-2 flex flex-col gap-1.5">
@@ -74,18 +75,18 @@ function ModelPicker({ value, onChange }: { value: RwkvModel; onChange: (model: 
               className={cn(
                 "flex items-start gap-3 rounded-[10px] border px-3 py-2 text-start outline-none transition-colors duration-[var(--dur-fast)]",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                selected ? "border-accent bg-surface-2" : "border-line hover:bg-surface-2",
+                selected ? "border-line-strong bg-selected" : "border-line bg-surface hover:bg-selected-idle",
               )}
             >
               <span
                 aria-hidden
-                className={cn("mt-[3px] grid size-3.5 shrink-0 place-items-center rounded-full border", selected ? "border-accent" : "border-ink-3")}
+                className={cn("mt-[2px] grid size-3.5 shrink-0 place-items-center rounded-full border", selected ? "border-ink" : "border-ink-3")}
               >
-                {selected && <span className="size-2 rounded-full bg-accent" />}
+                {selected && <span className="size-2 rounded-full bg-ink" />}
               </span>
               <span className="min-w-0">
-                <span className={cn("block text-body", selected ? "font-semibold text-ink" : "text-ink")}>{trw(option.label)}</span>
-                <span className="mt-0.5 block text-pretty text-caption text-ink-3">{trw(option.hint)}</span>
+                <span className={cn("block text-control text-ink", selected && "font-semibold")}>{trw(option.label)}</span>
+                <span className="mt-0.5 block text-pretty text-caption text-ink-2">{trw(option.hint)}</span>
               </span>
             </button>
           );
@@ -143,7 +144,7 @@ export function RwkvSection() {
       <SettingsRow label={trw("enable")} hint={trw("enableHint")}>
         <Switch label={trw("enable")} checked={status.enabled} onChange={(on) => run(setRwkvEnabled(on))} />
       </SettingsRow>
-      <div className="px-4 pb-3">
+      <div className="px-3 pb-2.5">
         <StatusLine status={status} onRetry={() => run(prepareRwkv())} />
       </div>
       <ModelPicker value={status.model} onChange={(model) => model !== status.model && run(setRwkvModel(model), "modelSaveError")} />

@@ -164,6 +164,7 @@ pub fn run() {
             lifecycle::backup_restored,
             lifecycle::lifecycle_close_ack,
             lifecycle::lifecycle_quit,
+            lifecycle::lifecycle_close_cancel,
             plugins::plugins_list,
             plugins::plugins_heartbeat,
             plugins::plugin_frame_ticket,

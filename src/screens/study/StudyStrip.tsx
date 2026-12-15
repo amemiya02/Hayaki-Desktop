@@ -1,0 +1,245 @@
+// Copyright: Hayaki contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+/**
+ * The study strip (REDESIGN-DESKTOP.md §6.5): the one row of chrome left in
+ * Focus. Leading, Close and the Deck path; centre, the labelled queue counts;
+ * trailing, the Undo chip and the Card's controls. A 2 px line along the
+ * bottom edge fills as the session goes. The strip moves the window, so on
+ * macOS it sits under the traffic lights and leaves them room.
+ */
+import { FastForward, Flag, Star, Undo2, Volume2, X } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+
+import { cn, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
+import { withChord } from "@/lib/chord";
+import { QueuedCards_Queue } from "@/lib/anki/proto/anki/scheduler_pb";
+import { t, tr } from "@/lib/i18n";
+import { tstudy } from "@/lib/strings/study";
+import { useSession, type LastAnswer } from "@/lib/study/session";
+import { spokenInterval } from "@/lib/study/time-text";
+import { SyncIndicator } from "@/shell/SyncIndicator";
+
+import { AnswerTimer } from "./AnswerTimer";
+import { STUDY_KEYS, type StudyCommand } from "./keys";
+import { RATINGS } from "./ratings";
+import { flagColors, flagNames, StudyMenu } from "./StudyMenu";
+
+/** "New 8 · Learning 1 · Due 12": a number in its signal colour, the active queue's underlined. */
+function QueueCounts() {
+  const counts = useSession((s) => s.counts);
+  const queue = useSession((s) => s.queued?.queue);
+  const items = [
+    { label: t("decks.newCount"), value: counts.newCount, color: "text-new", active: queue === QueuedCards_Queue.NEW },
+    { label: t("decks.learnCount"), value: counts.learningCount, color: "text-learn", active: queue === QueuedCards_Queue.LEARNING },
+    { label: t("decks.dueCount"), value: counts.reviewCount, color: "text-due", active: queue === QueuedCards_Queue.REVIEW },
+  ];
+  return (
+    <div className="flex items-center gap-2 whitespace-nowrap text-control text-ink-2">
+      {items.map((item, i) => (
+        <span key={i} className="flex items-center gap-2">
+          {i > 0 && (
+            <span className="text-ink-3" aria-hidden="true">
+              ·
+            </span>
+          )}
+          <span>
+            {item.label}{" "}
+            <span
+              aria-current={item.active ? "true" : undefined}
+              className={cn(
+                "tabular",
+                item.value > 0 ? cn("font-semibold", item.color) : "font-normal text-ink-3",
+                item.active && "underline decoration-2 underline-offset-4",
+              )}
+            >
+              {item.value}
+            </span>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** "Answered Good, next in 3 days", without the interval when the buttons hide theirs. */
+function chipLabel(last: LastAnswer, showIntervals: boolean): string {
+  const rating = RATINGS[last.rating].label();
+  return showIntervals && last.secs !== null && last.secs > 0
+    ? tstudy("answeredNext", { rating, interval: spokenInterval(last.secs) })
+    : tstudy("answered", { rating });
+}
+
+/**
+ * "↶ Good · 3d" after each Rating (§6.6). Clicking it undoes the answer, as
+ * Ctrl+Z and U do. It fades in and out with CSS only; under Reduce Motion
+ * app.css zeroes the transitions, so it simply appears and goes.
+ */
+function UndoChip({ onUndo }: { onUndo: () => void }) {
+  const last = useSession((s) => s.lastAnswer);
+  const showIntervals = useSession((s) => s.prefs.showIntervals);
+  // The chip keeps its last words while it fades out, and keeps its width so nothing beside it moves.
+  const kept = useRef<LastAnswer | null>(null);
+  if (last) kept.current = last;
+  const shown = kept.current;
+  if (!shown) return null;
+  const rating = RATINGS[shown.rating];
+  const label = chipLabel(shown, showIntervals);
+  const visible = last !== null;
+
+  return (
+    <>
+      <Tooltip content={withChord(t("study.undo"), "Ctrl+Z")}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-hidden={!visible}
+          inert={!visible}
+          tabIndex={visible ? undefined : -1}
+          onClick={onUndo}
+          className={cn(
+            "me-1 inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption text-ink-2",
+            "transition-[opacity,background-color] ease-out hover:bg-selected-idle active:bg-selected",
+            visible ? "opacity-100 duration-[180ms]" : "pointer-events-none opacity-0 duration-[220ms]",
+          )}
+        >
+          <Undo2 className="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+          <span className={cn("font-semibold", rating.text)}>{rating.label()}</span>
+          {showIntervals && shown.interval && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="tabular">{shown.interval}</span>
+            </>
+          )}
+        </button>
+      </Tooltip>
+      {/* Screen readers hear each Rating once, as it lands. */}
+      <span className="sr-only" aria-live="polite">
+        {visible ? label : ""}
+      </span>
+    </>
+  );
+}
+
+/** Shown while auto advance runs, so a Card moving on by itself never surprises. */
+function AutoAdvanceBadge({ onTurnOff }: { onTurnOff: () => void }) {
+  const on = useSession((s) => s.autoAdvance);
+  if (!on) return null;
+  return (
+    <Tooltip content={withChord(tstudy("autoAdvanceOn"), STUDY_KEYS.toggleAutoAdvance)}>
+      <button
+        type="button"
+        aria-pressed
+        onClick={onTurnOff}
+        className="me-1 inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption font-medium text-ink-2 transition-colors duration-[80ms] hover:bg-selected-idle active:bg-selected"
+      >
+        <FastForward className="size-3.5" aria-hidden="true" />
+        {tr("actions-auto-advance")}
+      </button>
+    </Tooltip>
+  );
+}
+
+/** Flag Card: the seven flags, with Ctrl+1–7; the icon wears the Card's flag. */
+function FlagButton({ run }: { run: (command: StudyCommand) => void }) {
+  const flag = useSession((s) => s.flag);
+  const names = flagNames();
+  const label = flag ? `${tr("studying-flag-card")}: ${names[flag]}` : tr("studying-flag-card");
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <IconButton size="sm" label={label}>
+          <Flag style={flag ? { color: flagColors[flag], fill: flagColors[flag] } : undefined} />
+        </IconButton>
+      </MenuTrigger>
+      <MenuContent>
+        {names.slice(1).map((name, i) => (
+          <MenuItem key={i} shortcut={`Ctrl+${i + 1}`} onSelect={() => run({ id: "flag", flag: i + 1 })}>
+            <Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />
+            {name}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
+  );
+}
+
+export interface StudyStripProps {
+  /** Close (Esc). */
+  onClose: () => void;
+  /** The Card's controls and the queue; false on the Finished screen. */
+  studying: boolean;
+  run?: (command: StudyCommand) => void;
+  menuOpen?: boolean;
+  onMenuOpenChange?: (open: boolean) => void;
+  onUndo?: () => void;
+}
+
+export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpenChange, onUndo }: StudyStripProps) {
+  const cardDeck = useSession((s) => s.queued?.context?.deckName);
+  const sessionDeck = useSession((s) => s.deck?.name);
+  const showRemaining = useSession((s) => s.prefs.showRemaining);
+  const marked = useSession((s) => s.marked);
+  const answered = useSession((s) => s.answered);
+  const counts = useSession((s) => s.counts);
+
+  // The Card's own Deck while one is shown (a subdeck when studying its parent), else the session's.
+  const deckName = (studying ? cardDeck || sessionDeck : sessionDeck || cardDeck) ?? "";
+  const remaining = counts.newCount + counts.learningCount + counts.reviewCount;
+  // Fills from the leading edge as Cards are answered; the Finished screen shows it full.
+  const progress = !studying ? 1 : answered + remaining > 0 ? answered / (answered + remaining) : 0;
+  const command = (c: StudyCommand) => run?.(c);
+
+  let trailing: ReactNode = null;
+  if (studying) {
+    trailing = (
+      <>
+        {onUndo && <UndoChip onUndo={onUndo} />}
+        <AutoAdvanceBadge onTurnOff={() => command({ id: "toggleAutoAdvance" })} />
+        <AnswerTimer />
+        <SyncIndicator closedClassName="-ms-0.5" />
+        {/* Never dimmed between Cards: the commands wait for a Card themselves, and nothing flickers. */}
+        <FlagButton run={command} />
+        <IconButton
+          size="sm"
+          label={withChord(tr("studying-mark-note"), "*")}
+          aria-pressed={marked}
+          onClick={() => command({ id: "mark" })}
+        >
+          <Star className={cn(marked && "fill-marked text-marked")} />
+        </IconButton>
+        <IconButton size="sm" label={withChord(tr("actions-replay-audio"), "R")} onClick={() => command({ id: "replay" })}>
+          <Volume2 />
+        </IconButton>
+        {run && onMenuOpenChange && <StudyMenu open={menuOpen} onOpenChange={onMenuOpenChange} run={run} />}
+      </>
+    );
+  } else {
+    trailing = <SyncIndicator closedClassName="-ms-0.5" />;
+  }
+
+  return (
+    <header
+      data-tauri-drag-region="deep"
+      className={cn(
+        "relative grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b border-line bg-surface-2",
+        "ps-[calc(var(--traffic-inset)+8px)] pe-2",
+        "[:root[data-platform=mac]:not([data-fullscreen])_&]:h-[52px]",
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-1.5">
+        <IconButton size="sm" label={`${t("study.back")} (Esc)`} onClick={onClose}>
+          <X />
+        </IconButton>
+        <span className="min-w-0 truncate text-control text-ink-2" title={deckName}>
+          {deckName.split("::").join(" :: ")}
+        </span>
+      </div>
+      <div className="justify-self-center">{studying && showRemaining && <QueueCounts />}</div>
+      <div className="flex items-center justify-end gap-0.5">{trailing}</div>
+      <div className="absolute inset-x-0 -bottom-px h-[2px] bg-line" aria-hidden="true">
+        <div className="h-full bg-ink-3" style={{ width: `${Math.round(progress * 1000) / 10}%` }} />
+      </div>
+    </header>
+  );
+}

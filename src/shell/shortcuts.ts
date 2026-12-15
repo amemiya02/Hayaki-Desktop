@@ -8,6 +8,7 @@
  */
 import { t, tr, trLabel } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/chord";
+import { tb } from "@/lib/strings/browse";
 import { ts } from "@/lib/strings/shell";
 import { SHORTCUTS, type ActionId } from "@/screens/browse/keys";
 import { STUDY_SHEET_ITEMS } from "@/screens/study/shortcut-items";
@@ -83,7 +84,8 @@ const browseLabels: Partial<Record<ActionId, () => string>> = {
   invert: () => trLabel("qt-accel-invert-selection"),
   next: () => trLabel("qt-accel-next-card"),
   prev: () => trLabel("qt-accel-previous-card"),
-  toggleFilters: () => trLabel("qt-accel-filter"),
+  toggleFilters: () => trLabel("qt-accel-toggle-sidebar"),
+  toggleInspector: () => tb("showInspector"),
   focusTable: () => tr("browsing-card-list"),
   focusEditor: () => trLabel("qt-accel-note"),
   undo: () => tr("undo-undo"),
@@ -100,6 +102,7 @@ const browseLabels: Partial<Record<ActionId, () => string>> = {
 const browseOrder: ActionId[] = [
   "focusSearch",
   "toggleFilters",
+  "toggleInspector",
   "toggleMode",
   "focusTable",
   "focusEditor",

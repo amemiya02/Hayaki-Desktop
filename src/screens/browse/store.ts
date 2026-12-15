@@ -8,10 +8,17 @@ import { persist } from "zustand/middleware";
 import type { Mode } from "./config";
 import { clampZoom, type LayoutMode } from "./layout";
 
+/** The editor pane never narrows below this. */
+export const EDITOR_MIN = 260;
+/** The inspector's width on first use (REDESIGN-DESKTOP.md §7.4) and after a double-click on its edge. */
+export const INSPECTOR_DEFAULT = 360;
+export const INSPECTOR_MAX = 720;
+
 interface BrowseLayout {
-  filtersOpen: boolean;
-  /** Width of the editor pane as a fraction of the screen. */
-  editorFraction: number;
+  /** Whether the Note editor, Browse's inspector, is shown (⌥⌘I). */
+  inspectorOpen: boolean;
+  /** The inspector's preferred width in pixels, beside the table. */
+  inspectorWidth: number;
   /** Height of the editor pane as a fraction of the body, when it sits below the table. */
   editorFractionBelow: number;
   /** Editor beside the table, below it, or by the window's shape. */
@@ -20,8 +27,8 @@ interface BrowseLayout {
   zoom: number;
   /** Column widths in pixels, per mode and column key. */
   widths: Record<Mode, Record<string, number>>;
-  setFiltersOpen(open: boolean): void;
-  setEditorFraction(fraction: number): void;
+  setInspectorOpen(open: boolean): void;
+  setInspectorWidth(width: number): void;
   setEditorFractionBelow(fraction: number): void;
   setLayout(layout: LayoutMode): void;
   setZoom(zoom: number): void;
@@ -31,14 +38,14 @@ interface BrowseLayout {
 export const useBrowseLayout = create<BrowseLayout>()(
   persist(
     (set) => ({
-      filtersOpen: true,
-      editorFraction: 0.4,
+      inspectorOpen: true,
+      inspectorWidth: INSPECTOR_DEFAULT,
       editorFractionBelow: 0.5,
       layout: "auto",
       zoom: 1,
       widths: { cards: {}, notes: {} },
-      setFiltersOpen: (filtersOpen) => set({ filtersOpen }),
-      setEditorFraction: (editorFraction) => set({ editorFraction: Math.min(0.7, Math.max(0.2, editorFraction)) }),
+      setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+      setInspectorWidth: (width) => set({ inspectorWidth: Math.round(Math.min(INSPECTOR_MAX, Math.max(EDITOR_MIN, width))) }),
       setEditorFractionBelow: (fraction) => set({ editorFractionBelow: Math.min(0.8, Math.max(0.2, fraction)) }),
       setLayout: (layout) => set({ layout }),
       setZoom: (zoom) => set({ zoom: clampZoom(zoom) }),
@@ -47,10 +54,17 @@ export const useBrowseLayout = create<BrowseLayout>()(
     }),
     {
       name: "hayaki.browse",
-      version: 2,
+      version: 3,
       // Version 2 narrowed the default sort-field and Deck columns; widths still at the old defaults follow.
+      // Version 3 dropped the filter column and sized the editor in pixels, as an inspector.
       migrate: (persisted, version) => {
-        const state = (persisted ?? {}) as Partial<BrowseLayout>;
+        const state = (persisted ?? {}) as Partial<BrowseLayout> & { filtersOpen?: unknown; editorFraction?: unknown };
+        if (version < 3) {
+          delete state.filtersOpen;
+          delete state.editorFraction;
+          state.inspectorOpen = true;
+          state.inspectorWidth = INSPECTOR_DEFAULT;
+        }
         if (version < 2 && state.widths) {
           const old: Record<string, number> = { noteFld: 240, question: 240, answer: 240, deck: 170, noteTags: 170 };
           for (const mode of ["cards", "notes"] as const) {
@@ -90,18 +104,18 @@ export function gridTemplate(columns: string[], widths: number[]): string {
   return widths.map((w, i) => (i === flex ? `minmax(${w}px,1fr)` : `${w}px`)).join(" ");
 }
 
-/** The editor pane never narrows below this. */
-export const EDITOR_MIN = 260;
-
 /**
- * The editor pane's width in pixels. It keeps the chosen fraction while the
- * table still fits its columns beside it; in a narrower window it yields
- * down to its minimum, so the table's fixed columns (Deck, due) stay whole.
+ * The inspector's width in pixels. It keeps the chosen width while the table
+ * still fits its columns beside it; in a narrower window it yields down to
+ * its minimum, so the table's fixed columns (Deck, due) stay whole.
  */
+export function inspectorWidthFor(bodyWidth: number, preferred: number, tableNeed: number): number {
+  return Math.max(EDITOR_MIN, Math.min(preferred, bodyWidth - tableNeed));
+}
+
+/** `inspectorWidthFor` with the preferred width given as a share of the body. */
 export function editorWidth(bodyWidth: number, fraction: number, tableNeed: number): number {
-  const preferred = Math.round(bodyWidth * fraction);
-  const room = bodyWidth - tableNeed;
-  return Math.max(EDITOR_MIN, Math.min(preferred, room));
+  return inspectorWidthFor(bodyWidth, Math.round(bodyWidth * fraction), tableNeed);
 }
 
 /** The current row's Card, for actions outside the screen (the command palette's Card Info). */

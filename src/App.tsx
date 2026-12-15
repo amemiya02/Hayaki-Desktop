@@ -1,52 +1,65 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
+/**
+ * The main window (REDESIGN-DESKTOP.md §3): a source-list sidebar, one
+ * unified toolbar whose trailing items belong to the area on screen, and the
+ * area itself. Settings and Add are windows of their own (main.tsx routes a
+ * document to its window); here they are opened, never navigated to.
+ */
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Download, PanelLeft, Plus, Search } from "lucide-react";
-import { MotionConfig, motion } from "motion/react";
-import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { PanelLeft } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AppToaster, Button, cn, IconButton, Kbd, motionTokens, Spinner, TextField, TooltipProvider } from "@/components/ui";
-import { isTyping } from "@/lib/dom";
+import { AppToaster, Button, cn, Spinner, TooltipProvider } from "@/components/ui";
+import { ConfirmHost } from "@/components/confirm";
+import { displayChord } from "@/lib/chord";
+import { errorMessage, isTyping } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
-import { useNav, type Route } from "@/lib/nav";
+import { beforeProfileClose, beforeProfileCloseFirst } from "@/lib/lifecycle";
+import { setRouteRedirect, useNav, type Route } from "@/lib/nav";
+import { pluginPanelTitle } from "@/lib/plugins/host";
+import { setDataFolder } from "@/lib/profiles";
+import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, usePrefs } from "@/lib/prefs";
 import { useCurrentDeck } from "@/lib/queries";
 import { useApp } from "@/lib/session-store";
-import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, usePrefs } from "@/lib/prefs";
+import { tp } from "@/lib/strings/plugins";
 import { ts } from "@/lib/strings/shell";
+import { useSync } from "@/lib/sync";
 import { useUpdates } from "@/lib/updates";
 import { useAppearanceSync, useWindowMaterial } from "@/lib/useAppearance";
-import { DeckOverview } from "@/screens/DeckOverview";
-import { DecksScreen } from "@/screens/Decks";
-
-import { StudyScreen } from "@/screens/Study";
-import { displayChord } from "@/shell/shortcuts";
-import { applyStoredZoom } from "@/shell/zoom";
-import { Sidebar } from "@/shell/Sidebar";
-import { SyncIndicator } from "@/shell/SyncIndicator";
-import { useSyncAction } from "@/shell/Sync";
-import { CommandPalette } from "@/shell/CommandPalette";
-import { ExportDialog, useExport } from "@/shell/ExportDialog";
-import { ProfileChooser } from "@/shell/ProfileChooser";
-import { isWebViewAccelerator } from "@/shell/accelerators";
-import { ShortcutsSheet } from "@/shell/ShortcutsSheet";
-import { LifecycleHost } from "@/shell/Lifecycle";
-import { ToolsHost } from "@/shell/Tools";
-import { WindowHost } from "@/shell/WindowHost";
-import { AnkiConnectHost } from "@/shell/AnkiConnectHost";
-import { ConfirmHost } from "@/components/confirm";
 import { CardInfoHost } from "@/screens/card-info";
 import { DeckDialogsHost } from "@/screens/decks/actions";
+import { DecksScreen, NewDeckHost } from "@/screens/Decks";
 import { FilteredHost } from "@/screens/filtered";
-import { pluginPanelTitle } from "@/lib/plugins/host";
-import { tp } from "@/lib/strings/plugins";
+import { StudyScreen } from "@/screens/Study";
+import { handledByPage, useWebViewAccelerators } from "@/shell/accelerators-hook";
+import { AnkiConnectHost } from "@/shell/AnkiConnectHost";
+import { openBackup, restoreBackup } from "@/shell/Backups";
+import { CommandPalette } from "@/shell/CommandPalette";
+import { ExportDialog, useExport } from "@/shell/ExportDialog";
+import { LifecycleHost } from "@/shell/Lifecycle";
+import { MenuBar, MoreMenuButton } from "@/shell/menubar";
 import { PluginHost } from "@/shell/PluginHost";
+import { ProfileChooser } from "@/shell/ProfileChooser";
+import { inspectorVisible, useShell } from "@/shell/shell-state";
+import { ShortcutsSheet } from "@/shell/ShortcutsSheet";
+import { Sidebar } from "@/shell/Sidebar";
+import { useSyncAction } from "@/shell/Sync";
+import { BackButton, SyncButton, ToolbarButton, ToolbarSearch } from "@/shell/toolbar-parts";
+import { useToolbarSlot } from "@/shell/toolbar-slot";
+import { checkDatabase, checkMedia, emptyCards, ToolsHost } from "@/shell/Tools";
+import { closeSecondaryWindows, onMainMessage, openAddWindow, openSettingsWindow, shareStateAcrossWindows, type MainMessage } from "@/shell/window-bridge";
+import { restoreFrame, trackFrame, trackFullscreen, trackWindowFocus } from "@/shell/window-frame";
+import { WindowHost } from "@/shell/WindowHost";
+import { applyStoredZoom, zoom } from "@/shell/zoom";
 
 // The larger screens load on first use, so the app starts with only what Decks and Study need.
-const AddScreen = lazy(() => import("@/screens/add/AddScreen").then((m) => ({ default: m.AddScreen })));
 const BrowseScreen = lazy(() => import("@/screens/browse/Browse").then((m) => ({ default: m.BrowseScreen })));
 const DeckOptionsScreen = lazy(() => import("@/screens/deck-options/DeckOptions").then((m) => ({ default: m.DeckOptionsScreen })));
 const NotetypesScreen = lazy(() => import("@/screens/notetypes").then((m) => ({ default: m.NotetypesScreen })));
@@ -54,16 +67,19 @@ const NotetypeEditorScreen = lazy(() => import("@/screens/notetypes").then((m) =
 const ChangeNotetypeScreen = lazy(() => import("@/screens/change-notetype").then((m) => ({ default: m.ChangeNotetypeScreen })));
 const ImportCsvScreen = lazy(() => import("@/screens/import-csv").then((m) => ({ default: m.ImportCsvScreen })));
 const ImageOcclusionScreen = lazy(() => import("@/screens/image-occlusion").then((m) => ({ default: m.ImageOcclusionScreen })));
-const SettingsScreen = lazy(() => import("@/screens/Settings").then((m) => ({ default: m.SettingsScreen })));
 const PackageImportHost = lazy(() => import("@/screens/import-csv/PackageImport").then((m) => ({ default: m.PackageImportHost })));
 const StatsScreen = lazy(() => import("@/screens/stats/Stats").then((m) => ({ default: m.StatsScreen })));
 const PluginsScreen = lazy(() => import("@/screens/plugins/PluginsScreen").then((m) => ({ default: m.PluginsScreen })));
 const PluginPanelScreen = lazy(() => import("@/screens/plugins/PanelScreen").then((m) => ({ default: m.PluginPanelScreen })));
 
+const MAC = typeof navigator !== "undefined" && /Mac OS X|Macintosh/i.test(navigator.userAgent);
+
 function routeTitle(route: Route): string {
   switch (route.name) {
     case "decks":
     case "deck":
+    case "settings":
+    case "add":
       return t("nav.decks");
     case "deck-options":
       return tr("deck-config-title");
@@ -71,10 +87,6 @@ function routeTitle(route: Route): string {
       return t("nav.browse");
     case "stats":
       return t("nav.stats");
-    case "add":
-      return t("nav.add");
-    case "settings":
-      return t("nav.settings");
     case "notetypes":
     case "notetype":
       return tr("notetypes-notetype");
@@ -93,72 +105,66 @@ function routeTitle(route: Route): string {
   }
 }
 
-function Toolbar() {
-  const route = useNav((s) => s.route);
-  const go = useNav((s) => s.go);
-  const collapsed = usePrefs((s) => s.sidebarCollapsed);
-  const toggleSidebar = usePrefs((s) => s.toggleSidebar);
-  const search = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
+/** Pages that replace an area for one task show Back (⌘[) before their title. */
+export function isSubpage(route: Route): boolean {
+  return ["deck-options", "notetypes", "notetype", "change-notetype", "import-csv", "image-occlusion", "plugins"].includes(route.name);
+}
 
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => {
-      // `/` is Anki's Study Deck (see WindowHost); search keeps Ctrl+F.
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !(e.ctrlKey && e.metaKey) && e.key.toLowerCase() === "f" && !isTyping(e.target)) {
-        if (document.querySelector("[role=dialog]")) return;
-        e.preventDefault();
-        search.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
+/* ------------------------------ Toolbar ------------------------------ */
+
+function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
+  const route = useNav((s) => s.route);
+  const toggleSidebar = usePrefs((s) => s.toggleSidebar);
+  const subtitle = useToolbarSlot((s) => s.subtitle);
+  const owners = useToolbarSlot((s) => s.owners);
+  const setElement = useToolbarSlot((s) => s.setElement);
+  const sidebarChord = MAC ? "⌃⌘S" : displayChord("Ctrl+Alt+S");
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line bg-bg/85 backdrop-blur-md ps-3 pe-5">
-      <IconButton label={`${collapsed ? ts("showSidebar") : ts("hideSidebar")} (${displayChord("Ctrl+\\")})`} aria-pressed={!collapsed} onClick={toggleSidebar}>
-        <PanelLeft />
-      </IconButton>
-      <h1 className="me-auto min-w-0 truncate text-title font-semibold text-ink">{routeTitle(route)}</h1>
-      <SyncIndicator closedClassName="-ms-3" />
-      <form
-        role="search"
-        hidden={route.name === "browse"}
-        className="relative w-[260px] shrink"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go({ name: "browse", search: query });
-          search.current?.blur();
-        }}
+    <header
+      data-tauri-drag-region
+      className={cn(
+        "flex h-[52px] shrink-0 items-center gap-1.5 border-b border-line bg-bg pe-3",
+        sidebarHidden ? "ps-[calc(var(--traffic-inset)+10px)]" : "ps-2.5",
+      )}
+    >
+      <ToolbarButton
+        iconOnly
+        label={`${sidebarHidden ? ts("showSidebar") : ts("hideSidebar")} (${sidebarChord})`}
+        aria-pressed={!sidebarHidden}
+        onClick={toggleSidebar}
       >
-        <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-        <TextField
-          ref={search}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), setQuery(""))}
-          placeholder={tr("actions-search")}
-          aria-label={tr("actions-search")}
-          className="border-line/80 bg-surface ps-8 pe-14 hover:border-line-strong"
-        />
-        <Kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2">{displayChord("Ctrl+F")}</Kbd>
-      </form>
-      <Button onClick={() => void importPackage()} title={`${t("decks.import")} (${displayChord("Ctrl+Shift+I")})`}>
-        <Download />
-        {t("decks.import")}
-      </Button>
-      <Button onClick={() => go({ name: "add" })} title={`${tr("actions-add")} (A)`}>
-        <Plus />
-        {tr("actions-add")}
-      </Button>
+        <PanelLeft />
+      </ToolbarButton>
+      {isSubpage(route) && <BackButton />}
+      <div data-tauri-drag-region className="me-auto flex min-w-0 flex-col justify-center ps-1.5">
+        <h1 data-tauri-drag-region className="truncate text-[15px] font-semibold leading-[1.2] text-ink">
+          {routeTitle(route)}
+        </h1>
+        {subtitle && (
+          <p data-tauri-drag-region className="truncate text-caption leading-[1.25] text-ink-2">
+            {subtitle}
+          </p>
+        )}
+      </div>
+      {/* Each area's own items render here; with none, Sync and Search remain. */}
+      <div ref={setElement} className="flex min-w-0 items-center gap-1.5" />
+      {owners === 0 && (
+        <>
+          <SyncButton />
+          <ToolbarSearch />
+        </>
+      )}
+      {!MAC && <MoreMenuButton />}
     </header>
   );
 }
 
+/* ------------------------------ Areas ------------------------------ */
+
 /** Routes that share a key keep their screen mounted (Browse takes new searches in place). */
 function routeKey(route: Route): string {
   switch (route.name) {
-    case "deck":
     case "deck-options":
       return `${route.name}:${route.deckId}`;
     case "notetype":
@@ -167,6 +173,10 @@ function routeKey(route: Route): string {
       return `import-csv:${route.path}`;
     case "plugin":
       return `plugin:${route.pluginId}:${route.panelId}`;
+    case "deck":
+    case "settings":
+    case "add":
+      return "decks";
     default:
       return route.name;
   }
@@ -175,29 +185,27 @@ function routeKey(route: Route): string {
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "decks":
-      return <DecksScreen />;
     case "deck":
-      return <DeckOverview key={String(route.deckId)} deckId={route.deckId} />;
+    case "settings":
+    case "add":
+      // Settings and Add open windows (see the redirect); a stray route shows Decks.
+      return <DecksScreen initialDeckId={route.name === "deck" ? route.deckId : undefined} />;
     case "study":
       return <StudyScreen deckId={route.deckId} />;
-    case "settings":
-      return <SettingsScreen />;
     case "deck-options":
-      return <DeckOptionsScreen key={String(route.deckId)} deckId={route.deckId} />;
+      return <DeckOptionsScreen deckId={route.deckId} />;
     case "browse":
       return <BrowseScreen search={route.search} />;
     case "stats":
       return <StatsScreen deckId={route.deckId} />;
-    case "add":
-      return <AddScreen />;
     case "notetypes":
       return <NotetypesScreen />;
     case "notetype":
-      return <NotetypeEditorScreen key={String(route.notetypeId)} notetypeId={route.notetypeId} tab={route.tab} />;
+      return <NotetypeEditorScreen notetypeId={route.notetypeId} tab={route.tab} />;
     case "change-notetype":
       return <ChangeNotetypeScreen noteIds={route.noteIds} />;
     case "import-csv":
-      return <ImportCsvScreen key={route.path} path={route.path} />;
+      return <ImportCsvScreen path={route.path} />;
     case "image-occlusion":
       return <ImageOcclusionScreen mode={route.mode} />;
     case "plugins":
@@ -207,27 +215,149 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
+/** Settings and Add are windows; the old Deck overview is the Decks area with that Deck selected. */
+function useWindowRoutes(): void {
+  useEffect(() => {
+    const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+    setRouteRedirect((route) => {
+      if (route.name === "settings") {
+        void openSettingsWindow().catch(fail);
+        return true;
+      }
+      if (route.name === "add") {
+        void openAddWindow().catch(fail);
+        return true;
+      }
+      if (route.name === "deck") {
+        useShell.getState().selectDeck(route.deckId);
+        useNav.getState().go({ name: "decks" });
+        return true;
+      }
+      return false;
+    });
+    return () => setRouteRedirect(null);
+  }, []);
+}
+
+/** Requests from the Settings and Add windows, which the main window carries out. */
+function runMainMessage(message: MainMessage): void {
+  const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+  switch (message.kind) {
+    case "navigate":
+      useNav.getState().go(message.route);
+      break;
+    case "sync":
+      useShell.getState().sync?.();
+      break;
+    case "switch-profile":
+      void useApp.getState().switchProfile().catch(fail);
+      break;
+    case "open-profile":
+      void useApp.getState().open(message.id).catch(fail);
+      break;
+    case "import":
+      void importPackage().catch(fail);
+      break;
+    case "check-database":
+      void checkDatabase().catch(fail);
+      break;
+    case "check-media":
+      void checkMedia().catch(fail);
+      break;
+    case "empty-cards":
+      void emptyCards().catch(fail);
+      break;
+    case "backups":
+      void openBackup().catch(fail);
+      break;
+    case "restore-backup":
+      void restoreBackup(message.path).catch(fail);
+      break;
+    case "export":
+      useExport.getState().show(message.deckId ? BigInt(message.deckId) : undefined);
+      break;
+    case "zoom":
+      // Zoom belongs to the main window, which stores it.
+      zoom(message.action);
+      break;
+    case "language-changed":
+      // Settings switched the core's language and stored it; the interface reads it at start.
+      window.location.reload();
+      break;
+    case "profiles-changed":
+      void useApp.getState().refreshProfiles().catch(fail);
+      break;
+    case "sync-prefs":
+      void useSync.getState().setPrefs(message.prefs).catch(fail);
+      break;
+    case "sign-out":
+      if (useSync.getState().phase !== "idle") toast(tr("sync-must-wait-for-end"));
+      else void useSync.getState().signOut().catch(fail);
+      break;
+    case "media-log":
+      useSync.getState().showLog(true);
+      break;
+    case "install-update":
+      // Downloaded from Settings; the shell holds it and restarts into it.
+      void (async () => {
+        if (!(await beforeProfileClose())) return;
+        await invoke("update_install");
+      })().catch((error) => toast.error(t("settings.updatesFailed"), { description: errorMessage(error) }));
+      break;
+    case "set-data-folder": {
+      // Settings has already asked. The app restarts once the folder is set.
+      const id = toast.loading(t("settings.dataFolderMoving"));
+      void (async () => {
+        if (!(await beforeProfileClose())) {
+          toast.dismiss(id);
+          return;
+        }
+        await setDataFolder(message.path);
+      })().catch((error) => toast.error(t("settings.dataFolderFailed"), { id, description: errorMessage(error) }));
+      break;
+    }
+    default:
+      console.warn("Unhandled window message", message satisfies never);
+  }
+}
+
 function useGlobalShortcuts() {
   const go = useNav((s) => s.go);
   const { data: current } = useCurrentDeck();
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
+      if (handledByPage(e) || isTyping(e.target)) return;
       if (document.querySelector("[role=dialog]")) return;
       const route = useNav.getState().route;
       const mod = e.ctrlKey || e.metaKey;
-      // Chords, as in Anki's main window. Browse catches its own first (in the
-      // capture phase), so these only see what that screen leaves alone.
+      // ⌃⌘S (macOS), Ctrl+Alt+S (Windows and Linux) and Ctrl/⌘+\ show or hide the sidebar; ⌥⌘I the Inspector.
+      const sidebarKeys =
+        (e.code === "Backslash" && mod && !e.shiftKey && !e.altKey) ||
+        (MAC && e.ctrlKey && e.metaKey && !e.altKey && e.code === "KeyS") ||
+        (!MAC && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && e.code === "KeyS");
+      if (sidebarKeys) {
+        e.preventDefault();
+        usePrefs.getState().toggleSidebar();
+        return;
+      }
+      if (mod && e.altKey && e.code === "KeyI") {
+        e.preventDefault();
+        const shell = useShell.getState();
+        shell.toggleInspector(inspectorVisible(shell.inspector, window.innerWidth));
+        return;
+      }
+      // ⌘[ goes back from a page that replaced an area.
+      if (mod && !e.shiftKey && !e.altKey && e.key === "[" && isSubpage(route)) {
+        e.preventDefault();
+        useNav.getState().back();
+        return;
+      }
       if (mod && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (e.code === "Backslash" && !e.shiftKey) {
-          e.preventDefault();
-          usePrefs.getState().toggleSidebar();
-          return;
-        }
         if (route.name === "study") return;
         let handled = true;
-        if (!e.shiftKey && (e.key === "," || key === "p")) go({ name: "settings" });
+        if (!e.shiftKey && (e.key === "," || key === "p")) void openSettingsWindow();
+        else if (!e.shiftKey && key === "n" && MAC) void openAddWindow();
         else if (e.shiftKey && key === "i") void importPackage();
         else if (e.shiftKey && key === "p") void useApp.getState().switchProfile();
         else if (e.shiftKey && key === "n") go({ name: "notetypes" });
@@ -236,27 +366,34 @@ function useGlobalShortcuts() {
         if (handled) e.preventDefault();
         return;
       }
-      // Study and Browse own their single-key shortcuts.
+      // Study and Browse own their single-key shortcuts; the Decks area owns S, B
+      // and T, which act on its selected Deck.
       if (route.name === "study" || route.name === "browse") return;
       if (mod || e.altKey) return;
+      if (route.name === "decks" && "sbt".includes(e.key)) return;
+      // A held key does not open a window again and again.
+      if (e.repeat) return;
       switch (e.key) {
         case "d":
           go({ name: "decks" });
           break;
         case "a":
-          go({ name: "add" });
+          void openAddWindow();
           break;
         case "b":
-          if (route.name !== "deck") go({ name: "browse" });
+          go({ name: "browse" });
           break;
         case "t":
         case "T":
           go({ name: "stats" });
           break;
         case "s":
-          if (route.name !== "deck" && current) go({ name: "study", deckId: current.id });
+          if (current) go({ name: "study", deckId: current.id });
           break;
+        default:
+          return;
       }
+      e.preventDefault();
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
@@ -322,10 +459,10 @@ function SidebarResizer({
       onPointerDown={start}
       onDoubleClick={() => onCommit(SIDEBAR_DEFAULT)}
       onKeyDown={onKeyDown}
-      className="group absolute inset-y-0 z-20 -ms-[4px] w-[7px] cursor-col-resize outline-none focus-visible:outline-none"
+      className="group absolute inset-y-0 z-20 -ms-[3px] w-[6px] cursor-col-resize outline-none"
       style={{ insetInlineStart: width }}
     >
-      <span className="absolute inset-y-0 start-[3px] w-px transition-colors duration-[var(--dur-fast)] group-hover:bg-accent group-focus-visible:bg-accent group-active:bg-accent" />
+      <span className="absolute inset-y-0 start-[3px] w-px group-focus-visible:bg-accent" />
     </div>
   );
 }
@@ -338,17 +475,21 @@ function Workspace() {
   const setSidebarWidth = usePrefs((s) => s.setSidebarWidth);
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
   const width = draftWidth ?? storedWidth;
-  const resizing = draftWidth !== null;
   const sync = useSyncAction();
-  const m = motionTokens();
   const profileId = useApp((s) => s.profile?.id);
   useGlobalShortcuts();
 
-  // Y syncs, as in Anki.
+  // The toolbar, the menu bar and the other windows start a sync through the shell.
   const runSync = sync.run;
   useEffect(() => {
+    useShell.getState().setSync(() => void runSync());
+    return () => useShell.getState().setSync(null);
+  }, [runSync]);
+
+  // Y syncs, as in Anki.
+  useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
+      if (handledByPage(e) || isTyping(e.target)) return;
       if (e.key === "y" && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector("[role=dialog]")) {
         e.preventDefault();
         void runSync();
@@ -359,48 +500,24 @@ function Workspace() {
   }, [runSync]);
 
   const hidden = focus || collapsed;
+  const key = routeKey(route);
 
   return (
-    <div
-      className={cn("relative grid h-full", !resizing && "transition-[grid-template-columns] duration-[var(--dur)] ease-out")}
-      style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}
-    >
-      <aside
-        aria-hidden={hidden}
-        inert={hidden}
-        className={cn("min-w-0 overflow-hidden border-e border-line transition-opacity duration-[var(--dur)]", hidden && "opacity-0")}
-      >
+    <div className="relative grid h-full" style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}>
+      <aside aria-hidden={hidden} inert={hidden} className={cn("min-w-0 overflow-hidden border-e border-line", hidden && "invisible")}>
         <div className="h-full" style={{ width }}>
-          <Sidebar syncing={sync.syncing} onSync={() => void sync.run()} />
+          <Sidebar />
         </div>
       </aside>
       {!hidden && <SidebarResizer width={width} onDraft={setDraftWidth} onCommit={setSidebarWidth} />}
       <div className="flex min-h-0 min-w-0 flex-col bg-bg">
-        <div
-          className={cn(
-            "grid transition-[grid-template-rows,opacity] duration-[var(--dur)] ease-out",
-            focus ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
-          )}
-          inert={focus}
-        >
-          <div className="overflow-hidden">
-            <Toolbar />
-          </div>
-        </div>
+        {!focus && <UnifiedToolbar sidebarHidden={hidden} />}
         <main className="min-h-0 flex-1">
-          <Suspense fallback={<div className="grid h-full place-items-center"><Spinner className="size-5" /></div>}>
-            {/* A quick settle between screens. Study has its own Focus move, and nothing moves between Cards. */}
-            <motion.div
-              key={routeKey(route)}
-              className="h-full"
-              initial={focus ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: m.quick, ease: m.easeOut }}
-            >
-              <ErrorBoundary resetKey={routeKey(route)}>
-                <Screen route={route} />
-              </ErrorBoundary>
-            </motion.div>
+          {/* No fade between areas: a desktop window swaps its content at once. */}
+          <Suspense fallback={null}>
+            <ErrorBoundary resetKey={key}>
+              <Screen key={key} route={route} />
+            </ErrorBoundary>
           </Suspense>
         </main>
       </div>
@@ -415,6 +532,8 @@ function Workspace() {
       <CardInfoHost />
       <FilteredHost />
       <DeckDialogsHost />
+      <NewDeckHost />
+      <MenuBar />
       {/* A profile's plugins start afresh when another profile opens. */}
       <PluginHost key={profileId} />
     </div>
@@ -426,7 +545,7 @@ function Boot() {
   if (status === "choose-profile") return <ProfileChooser />;
   if (status === "error") {
     return (
-      <div className="grid h-full place-items-center bg-bg px-8">
+      <div data-tauri-drag-region className="grid h-full place-items-center bg-bg px-8">
         <div className="max-w-[460px] text-center">
           <h1 className="text-heading font-semibold text-ink">{t("error.title")}</h1>
           <p className="selectable mt-2 text-control text-ink-2">{error}</p>
@@ -438,21 +557,10 @@ function Boot() {
     );
   }
   return (
-    <div className="grid h-full place-items-center bg-bg">
+    <div data-tauri-drag-region className="grid h-full place-items-center bg-bg">
       <Spinner className="size-5" />
     </div>
   );
-}
-
-function useWebViewAccelerators(): void {
-  useEffect(() => {
-    const dev = import.meta.env.DEV;
-    const listener = (e: KeyboardEvent) => {
-      if (isWebViewAccelerator(e, dev)) e.preventDefault();
-    };
-    window.addEventListener("keydown", listener, true);
-    return () => window.removeEventListener("keydown", listener, true);
-  }, []);
 }
 
 /** Once per launch, a while after the window is up, and quietly unless there is a newer version. */
@@ -467,7 +575,7 @@ function useLaunchUpdateCheck(): void {
           if (!update) return;
           toast(t("settings.updatesToast", { version: update.version }), {
             duration: 12_000,
-            action: { label: t("settings.updatesView"), onClick: () => useNav.getState().go({ name: "settings" }) },
+            action: { label: t("settings.updatesView"), onClick: () => void openSettingsWindow("general") },
           });
         })
         .catch((error) => console.warn("update check", error));
@@ -476,19 +584,40 @@ function useLaunchUpdateCheck(): void {
   }, []);
 }
 
+/** Window plumbing for the main window: frame memory, full screen, key state, other windows. */
+function useMainWindow(): void {
+  useEffect(() => {
+    shareStateAcrossWindows();
+    trackWindowFocus();
+    const stopFrame = trackFrame();
+    const stopFullscreen = trackFullscreen();
+    const stopMessages = onMainMessage(runMainMessage);
+    // Settings and Add belong to the open profile: they close before it does.
+    const stopClose = beforeProfileCloseFirst(closeSecondaryWindows);
+    return () => {
+      stopFrame();
+      stopFullscreen();
+      stopMessages();
+      stopClose();
+    };
+  }, []);
+}
+
 export function App() {
   useAppearanceSync();
   useWindowMaterial();
   useWebViewAccelerators();
   useLaunchUpdateCheck();
+  useWindowRoutes();
+  useMainWindow();
   const status = useApp((s) => s.status);
 
   useEffect(() => {
     void useApp.getState().boot();
     // Passive effects run after the first paint, so the window shows in the right colours.
     // Not inside requestAnimationFrame: WKWebView on macOS never fires it for a hidden window.
-    // The stored zoom lands first so the window never shows at 100%.
-    void applyStoredZoom().finally(() => getCurrentWindow().show());
+    // The stored frame and zoom land first so the window never jumps once shown.
+    void Promise.allSettled([restoreFrame(), applyStoredZoom()]).finally(() => getCurrentWindow().show());
   }, []);
 
   return (

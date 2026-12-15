@@ -11,15 +11,20 @@
  * → loading, with `timebox` holding the next Card back while the timebox
  * notice is open, and `finished` once the queue is empty.
  */
+import { toast } from "sonner";
 import { create } from "zustand";
 
 import * as core from "../anki/generated/core";
+import { BackendError_Kind } from "../anki/proto/anki/backend_pb";
+import type { UndoStatus } from "../anki/proto/anki/collection_pb";
 import { CardAnswer_Rating } from "../anki/proto/anki/scheduler_pb";
 import type { QueuedCards_QueuedCard, SchedulingState } from "../anki/proto/anki/scheduler_pb";
 import { BuryOrSuspendCardsRequest_Mode, ScheduleCardsAsNewRequest_Context } from "../anki/proto/anki/scheduler_pb";
 import { ConfigKey_String } from "../anki/proto/anki/config_pb";
+import { CoreError } from "../anki/transport";
 import { tr } from "../i18n";
 import { renderAnswer, renderCard, type RenderedCard } from "./render";
+import { intervalSecs } from "./time-text";
 import { emitReviewerEvent } from "./reviewer-events";
 import { DEFAULT_REVIEW_CONFIG, reviewConfigOf, reviewPrefsOf, type ReviewConfig, type ReviewPrefs } from "./review-config";
 import { timeboxReached, undoRevertedAnswer, type Timebox, type TimeboxReached } from "./review-flow";
@@ -30,6 +35,28 @@ export interface Counts {
   newCount: number;
   learningCount: number;
   reviewCount: number;
+}
+
+/**
+ * The Rating the Undo chip shows ("↶ Good · 3d") until the next one. It is
+ * dropped as soon as anything else becomes the step Undo would revert, so the
+ * chip never names an answer that clicking it would not take back.
+ */
+export interface LastAnswer {
+  rating: CardAnswer_Rating;
+  /** The interval its answer button showed, such as "3d"; empty when there was none. */
+  interval: string;
+  /** The same interval in seconds, for the spoken label; null when unknown. */
+  secs: number | null;
+  /** The core's undo step for this answer, read with the next queue. */
+  step: number | null;
+}
+
+/** The Deck the session studies, as the Finished screen and the study strip name it. */
+export interface SessionDeck {
+  id: bigint;
+  /** The full path, `A::B`. */
+  name: string;
 }
 
 /** What the reviewer tells the person after an answer (Anki's leech tooltip). */
@@ -51,6 +78,12 @@ interface SessionState {
   intervals: string[];
   /** Cards answered in this session, for the progress line and the timebox. */
   answered: number;
+  /** Time spent on those Cards, as Anki records it (each answer capped at the preset's limit). */
+  studiedMs: number;
+  /** The last Rating, for the Undo chip; null once something else happened. */
+  lastAnswer: LastAnswer | null;
+  /** The Deck being studied; null until it is known. */
+  deck: SessionDeck | null;
   /** When the question appeared (`performance.now()`); the answer timer starts here. */
   shownAt: number;
   /** When the answer appeared, or null on the question side. */
@@ -75,7 +108,15 @@ interface SessionActions {
   start(deckId: bigint | null, nightMode: boolean): Promise<void>;
   reveal(typed: string | null): Promise<void>;
   answer(rating: CardAnswer_Rating): Promise<AnswerOutcome | null>;
-  undo(): Promise<void>;
+  /** Undoes the collection's last step; returns its name, or null when nothing was undone. */
+  undo(): Promise<string | null>;
+  /** After Edit ▸ Redo brought `operation` back: a redone answer counts again, and the queue is read afresh. */
+  redone(operation: string): Promise<void>;
+  /**
+   * Checks the Undo chip against the core after something outside Study (another
+   * screen, another window, a sync) may have changed what Undo would revert.
+   */
+  confirmLastAnswer(): Promise<void>;
   reload(): Promise<void>;
   /** Renders the current Card again after its Note changed, on the side it was on. */
   redraw(): Promise<void>;
@@ -87,6 +128,8 @@ interface SessionActions {
   setDueDate(days: string): Promise<void>;
   deleteNote(): Promise<void>;
   setNightMode(nightMode: boolean): void;
+  /** Drops the Undo chip, as leaving Study does. */
+  forgetLastAnswer(): void;
   /** Returns whether auto advance is now on. */
   toggleAutoAdvance(): boolean;
   setAutoAdvance(on: boolean): void;
@@ -97,6 +140,11 @@ interface SessionActions {
 let nightMode = false;
 let prerendered: { rendered: RenderedCard; intervals: string[] | null } | null = null;
 let loadGen = 0;
+let startGen = 0;
+/** Each answer's time in this session, newest last, so undoing one gives its time back. */
+let answerMs: number[] = [];
+/** The times undoing answers gave back, newest last, so redoing one counts it again. */
+let undoneMs: number[] = [];
 let prerenderGen = 0;
 const configCache = new Map<bigint, ReviewConfig>();
 
@@ -139,6 +187,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         reviewCount: queue.reviewCount,
       };
       const canUndo = !!undoStatus.undo;
+      const lastAnswer = stillLastStep(get().lastAnswer, undoStatus);
       const [first, second] = queue.cards;
       const shownId = get().queued?.card?.id ?? null;
       if (!first?.card) {
@@ -150,6 +199,8 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
           answerHtml: null,
           counts,
           canUndo,
+          // The session is over; the chip goes with it.
+          lastAnswer: null,
           previousCardId: shownId ?? get().previousCardId,
         });
         return;
@@ -181,6 +232,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         flag: card.flags & 0b111,
         error: null,
         canUndo,
+        lastAnswer,
         previousCardId: shownId !== null && shownId !== card.id ? shownId : get().previousCardId,
       });
       emitReviewerEvent({ name: "reviewer.questionShown", cardId: card.id, noteId: card.noteId });
@@ -223,6 +275,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     const ids = currentIds();
     if (!ids) return;
     await op(ids);
+    set({ lastAnswer: null });
     prerendered = null;
     await load();
   }
@@ -246,6 +299,9 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     counts: emptyCounts,
     intervals: [],
     answered: 0,
+    studiedMs: 0,
+    lastAnswer: null,
+    deck: null,
     shownAt: 0,
     revealedAt: null,
     config: DEFAULT_REVIEW_CONFIG,
@@ -260,15 +316,21 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     timeboxNotice: null,
 
     async start(deckId, night) {
+      const gen = ++startGen;
       nightMode = night;
       prerendered = null;
+      answerMs = [];
+      undoneMs = [];
       // Presets may have changed since the last session (Options opens from here).
       configCache.clear();
       set({
         phase: "loading",
         deckId,
+        deck: null,
         queued: null,
         answered: 0,
+        studiedMs: 0,
+        lastAnswer: null,
         error: null,
         previousCardId: null,
         autoAdvance: false,
@@ -281,6 +343,12 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         // Anki's defaults apply.
       }
       if (deckId !== null) await core.setCurrentDeck({ did: deckId }, ORIGIN);
+      try {
+        const deck = await core.getCurrentDeck();
+        if (gen === startGen) set({ deck: { id: deck.id, name: deck.name } });
+      } catch {
+        // The strip falls back to the Card's Deck.
+      }
       await load();
     },
 
@@ -299,12 +367,17 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         const marked = await markedState(card.noteId);
         if (get().queued?.card?.id !== card.id || get().phase !== phase) return;
         prerendered = null;
-        set({ rendered, answerHtml, marked, flag: card.flags & 0b111 });
+        // The Note was edited, which is now the step Undo would revert.
+        set({ rendered, answerHtml, marked, flag: card.flags & 0b111, lastAnswer: null });
       } catch {
         // The Card or its Note is gone: show what the queue offers now.
         prerendered = null;
         await load();
       }
+    },
+
+    forgetLastAnswer() {
+      set({ lastAnswer: null });
     },
 
     setNightMode(night) {
@@ -325,11 +398,12 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
 
     async answer(rating) {
-      const { queued, phase, shownAt, config, answered } = get();
+      const { queued, phase, shownAt, config, answered, intervals } = get();
       if (!queued?.card || !queued.states || phase !== "answer") return null;
       const card = queued.card;
       const states = queued.states;
       const newState = [states.again, states.hard, states.good, states.easy][rating];
+      const taken = Math.min(Math.round(performance.now() - shownAt), config.capMs);
       set({ phase: "loading" });
       try {
         await core.answerCard(
@@ -339,7 +413,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
             newState,
             rating,
             answeredAtMillis: BigInt(Date.now()),
-            millisecondsTaken: Math.min(Math.round(performance.now() - shownAt), config.capMs),
+            millisecondsTaken: taken,
           },
           ORIGIN,
         );
@@ -349,11 +423,26 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       }
       emitReviewerEvent({ name: "reviewer.answered", cardId: card.id, noteId: card.noteId, ease: rating + 1 });
       const reps = answered + 1;
-      set({ answered: reps });
+      answerMs.push(taken);
+      // A new step empties the core's redo queue.
+      undoneMs = [];
+      set({
+        answered: reps,
+        studiedMs: get().studiedMs + taken,
+        lastAnswer: { rating, interval: intervals[rating] ?? "", secs: intervalSecs(newState), step: null },
+      });
       const leech = rating === CardAnswer_Rating.AGAIN ? leechOutcome(card.id, newState) : Promise.resolve({ leech: false, suspended: false });
       const reached = timeboxReached(get().timebox, get().prefs.timeLimitSecs, Date.now(), reps);
       if (reached) {
         set({ phase: "timebox", timeboxNotice: reached });
+        // No queue is read behind the notice: record the answer's undo step now.
+        try {
+          const status = await core.getUndoStatus();
+          const last = get().lastAnswer;
+          if (last && last.step === null) set({ lastAnswer: stillLastStep(last, status), canUndo: !!status.undo });
+        } catch {
+          // The next queue records it.
+        }
       } else {
         await load();
       }
@@ -370,12 +459,23 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       let undone;
       try {
         undone = await core.undo(ORIGIN);
-      } catch {
-        return;
+      } catch (error) {
+        // Whatever the chip named is gone: a sync, for one, empties the undo queue.
+        set({ lastAnswer: null, canUndo: false });
+        if (error instanceof CoreError && error.kind === BackendError_Kind.UNDO_EMPTY) toast(tr("actions-nothing-to-undo"));
+        else toast.error(error instanceof Error ? error.message : String(error));
+        return null;
       }
       prerendered = null;
+      set({ lastAnswer: null });
       if (undoRevertedAnswer(undone.operation, tr("actions-answer-card"))) {
-        set({ answered: Math.max(0, get().answered - 1), timeboxNotice: null });
+        // An answer of this session gives back its count and time, kept for Redo.
+        const ms = answerMs.pop();
+        if (ms !== undefined) {
+          undoneMs.push(ms);
+          set({ answered: Math.max(0, get().answered - 1), studiedMs: Math.max(0, get().studiedMs - ms) });
+        }
+        set({ timeboxNotice: null });
         await load();
       } else if (undone.changes?.studyQueues) {
         set({ timeboxNotice: null });
@@ -384,6 +484,37 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         // A flag, mark or edit: the Card and the side being read stay as they are.
         await get().redraw();
       }
+      return undone.operation;
+    },
+
+    async redone(operation) {
+      if (undoRevertedAnswer(operation, tr("actions-answer-card"))) {
+        // The count and time its undo gave back, when that undo was this session's. The answer
+        // at the top of the redo queue is the last one undone that is still there, so it is the
+        // newest entry: anything undone after it was redone already, or went with it.
+        const ms = undoneMs.pop();
+        if (ms !== undefined) {
+          answerMs.push(ms);
+          set({ answered: get().answered + 1, studiedMs: get().studiedMs + ms });
+        }
+        set({ timeboxNotice: null });
+      }
+      prerendered = null;
+      await load();
+    },
+
+    async confirmLastAnswer() {
+      const last = get().lastAnswer;
+      // An answer whose step is not recorded yet is checked by the queue now loading.
+      if (!last || last.step === null) return;
+      let status: UndoStatus;
+      try {
+        status = await core.getUndoStatus();
+      } catch {
+        return;
+      }
+      if (get().lastAnswer !== last) return;
+      set({ lastAnswer: stillLastStep(last, status), canUndo: !!status.undo });
     },
 
     async setFlag(flag) {
@@ -391,7 +522,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       if (!ids) return;
       const next = get().flag === flag ? 0 : flag;
       await core.setFlag({ cardIds: [ids.cardId], flag: next }, ORIGIN);
-      set({ flag: next });
+      set({ flag: next, lastAnswer: null });
     },
 
     async toggleMark() {
@@ -401,7 +532,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       const request = { noteIds: [ids.noteId], tags: "marked" };
       if (marked) await core.removeNoteTags(request, ORIGIN);
       else await core.addNoteTags(request, ORIGIN);
-      set({ marked: !marked });
+      set({ marked: !marked, lastAnswer: null });
     },
 
     bury: (scope) => buryOrSuspend(scope, BuryOrSuspendCardsRequest_Mode.BURY_USER),
@@ -439,6 +570,20 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
   };
 });
+
+/**
+ * Keeps the Undo chip only while its answer is still the step Undo would
+ * revert: the first undo status after the answer records the step, and any
+ * other step since (an edit, a bury, an undo from the menu bar, a preference
+ * changed in Settings) drops it. An empty undo queue drops it too: a sync
+ * empties the queue without starting a step, so the counter alone would not
+ * tell.
+ */
+export function stillLastStep(last: LastAnswer | null, status: Pick<UndoStatus, "undo" | "lastStep">): LastAnswer | null {
+  if (!last || !status.undo) return null;
+  if (last.step === null) return { ...last, step: status.lastStep };
+  return last.step === status.lastStep ? last : null;
+}
 
 /** Anki's `state_is_leech`, and whether the leech action suspended the Card. */
 async function leechOutcome(cardId: bigint, newState: SchedulingState | undefined): Promise<AnswerOutcome> {

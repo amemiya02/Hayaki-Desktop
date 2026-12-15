@@ -4,7 +4,7 @@
 /** App start-up and the open profile. */
 import { create } from "zustand";
 
-import { setupI18n } from "./i18n";
+import { setupI18n, t } from "./i18n";
 import { beforeProfileClose } from "./lifecycle";
 import {
   appInfo,
@@ -19,6 +19,7 @@ import {
   type OpenProfile,
   type ProfileMeta,
 } from "./profiles";
+import { useNav } from "./nav";
 import { resetQueries } from "./queries";
 import { useSync } from "./sync";
 
@@ -35,6 +36,8 @@ interface AppState {
   /** Starts the app. A call while one is still running joins it (React's StrictMode runs the boot effect twice). */
   boot(): Promise<void>;
   open(id: string): Promise<void>;
+  /** In the Settings and Add windows: takes the profile the main window has open, without opening anything. */
+  attach(): Promise<void>;
   refreshProfiles(): Promise<void>;
   /** Closes the open profile and shows the profile chooser (Anki's Switch Profile). */
   switchProfile(): Promise<void>;
@@ -85,20 +88,35 @@ export const useApp = create<AppState>((set, get) => {
 
     async open(id) {
       if (get().profile?.id !== id) {
-        // Another profile closes first, with its sync on close.
-        if (get().profile) await beforeProfileClose();
+        // Another profile closes first, with its sync on close. The person may keep
+        // an Add window with text open instead, and the profile stays.
+        if (get().profile && !(await beforeProfileClose())) return;
         // Its sync account is forgotten before the switch starts, so nothing of
         // it is written into the profile that opens.
         useSync.getState().unload();
       }
+      const switching = get().profile?.id !== id;
       try {
         const profile = await openProfile(id);
         resetQueries();
+        // Another profile starts at its Decks, not at a screen of the one before (its Deck ids mean nothing here).
+        if (switching) resetNav();
         set({ profile, status: "ready", error: null, firstRun: false });
       } catch (error) {
         // No profile is loaded now (the shell may have closed the old one), so
         // opening any profile, the same one included, starts afresh.
         set({ profile: null, status: "error", error: error instanceof Error ? error.message : String(error) });
+      }
+    },
+
+    async attach() {
+      try {
+        const [info] = await Promise.all([appInfo(), setupI18n()]);
+        const state = await listProfiles();
+        if (!state.current) throw new Error(t("settings.noProfileOpen"));
+        set({ info, profiles: state.profiles, profile: state.current, status: "ready", error: null, firstRun: false });
+      } catch (error) {
+        set({ status: "error", error: error instanceof Error ? error.message : String(error) });
       }
     },
 
@@ -108,7 +126,7 @@ export const useApp = create<AppState>((set, get) => {
     },
 
     async switchProfile() {
-      await beforeProfileClose();
+      if (!(await beforeProfileClose())) return;
       useSync.getState().unload();
       try {
         await closeProfile();
@@ -116,6 +134,7 @@ export const useApp = create<AppState>((set, get) => {
         // A profile that is already closed needs no closing.
       }
       resetQueries();
+      resetNav();
       const state = await listProfiles();
       set({ status: "choose-profile", profile: null, profiles: state.profiles, firstRun: state.profiles.length === 0 });
     },
@@ -145,4 +164,8 @@ export const useApp = create<AppState>((set, get) => {
 
 // This module holds app-wide state that boot fills once; an in-place hot update
 // would recreate it empty (stuck on the boot screen, raw string keys). Reload instead.
+function resetNav(): void {
+  useNav.setState({ route: { name: "decks" }, history: [] });
+}
+
 import.meta.hot?.accept(() => location.reload());

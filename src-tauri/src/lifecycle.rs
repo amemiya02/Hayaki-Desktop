@@ -251,6 +251,15 @@ pub fn lifecycle_quit(app: AppHandle) {
     quit(&app);
 }
 
+/// The person kept the window open after all (typed text in the Add window
+/// they chose to keep): back to running, so the next request asks again.
+#[tauri::command]
+pub fn lifecycle_close_cancel(lifecycle: State<'_, Lifecycle>) {
+    let _ = lifecycle
+        .state
+        .compare_exchange(CLOSING, RUNNING, Ordering::SeqCst, Ordering::SeqCst);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

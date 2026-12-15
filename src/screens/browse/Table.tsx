@@ -25,6 +25,7 @@ import { CtxCheck, CtxContent, CtxLabel, CtxRoot, CtxTrigger } from "./menus";
 import { useRow } from "./rows";
 import { clickRow, contextRow, moveCursor, selectAll, type Selection } from "./selection";
 import { defaultWidth, MIN_WIDTH, useBrowseLayout, gridTemplate } from "./store";
+import { LateSpinner } from "./toolbar";
 
 export const ROW_HEIGHT = 32;
 
@@ -81,13 +82,19 @@ interface Props {
   sort: Sort;
   onSort: (column: string) => void;
   onToggleColumn: (column: string) => void;
+  /** The page-drawn row menu. */
   rowMenu: ReactNode;
+  /**
+   * Shows the system's menu for a right-clicked row instead; resolves false
+   * when it could not, and the page-drawn menu opens in its place.
+   */
+  onRowMenu?: (id: bigint) => Promise<boolean>;
   onEnter: () => void;
   empty: ReactNode;
 }
 
 export const Table = forwardRef<TableHandle, Props>(function Table(
-  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, onEnter, empty },
+  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, onRowMenu, onEnter, empty },
   ref,
 ) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -157,6 +164,27 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     },
     [list, onSelection],
   );
+
+  // A right-click asks for the system menu; if that fails, the same event is
+  // sent again and lets the page-drawn menu open where the pointer was.
+  const passToPageMenu = useRef(false);
+  const onMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!onRowMenu) return;
+    if (passToPageMenu.current) {
+      passToPageMenu.current = false;
+      return;
+    }
+    const target = e.target as Element;
+    const row = target.closest<HTMLElement>("[data-row-id]");
+    if (!row?.dataset.rowId) return;
+    e.preventDefault();
+    const { clientX, clientY } = e;
+    void onRowMenu(BigInt(row.dataset.rowId)).then((shown) => {
+      if (shown || !target.isConnected) return;
+      passToPageMenu.current = true;
+      target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY, button: 2 }));
+    });
+  };
 
   const pageRows = () => Math.max(1, Math.floor((scroller.current?.clientHeight ?? 320) / rowHeight) - 2);
 
@@ -256,7 +284,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       <CtxTrigger asChild>
         <div
           role="row"
-          className="sticky top-0 z-10 grid h-[var(--row-h)] border-b border-line bg-surface text-[length:var(--head-font)] font-medium leading-[1.45] text-ink-2"
+          className="sticky top-0 z-10 grid h-[var(--row-h)] border-b border-line bg-surface-2 text-[length:var(--head-font)] font-semibold leading-[1.45] text-ink-3"
           style={{ gridTemplateColumns: template }}
         >
           {columns.map((key, i) => {
@@ -278,16 +306,16 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                   className={cn(
                     "flex h-full w-full min-w-0 items-center gap-1 px-3 outline-none transition-colors duration-[var(--dur-fast)]",
                     center ? "justify-center" : "justify-start",
-                    sortable ? "hover:bg-surface-2 hover:text-ink" : "cursor-default",
+                    sortable ? "hover:bg-selected-idle hover:text-ink" : "cursor-default",
                     sorted && "text-ink",
                   )}
                 >
                   <span className="truncate">{label(c, key)}</span>
                   {sorted &&
                     (sort.reverse ? (
-                      <ChevronDown aria-label={tb("sortDescending")} className="size-3.5 shrink-0 text-accent" />
+                      <ChevronDown aria-label={tb("sortDescending")} className="size-3.5 shrink-0 text-ink-2" />
                     ) : (
-                      <ChevronUp aria-label={tb("sortAscending")} className="size-3.5 shrink-0 text-accent" />
+                      <ChevronUp aria-label={tb("sortAscending")} className="size-3.5 shrink-0 text-ink-2" />
                     ))}
                 </button>
                 {i < columns.length - 1 && <span aria-hidden className="pointer-events-none absolute right-0 top-2 h-4 w-px bg-line" />}
@@ -331,17 +359,19 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
       onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
       className="tabular relative h-full overflow-auto outline-none [contain:strict]"
-      style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${12 * zoom}px` } as CSSProperties}
+      style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
     >
       <div style={{ minWidth: total, height: ids && list.length > 0 ? virtualizer.getTotalSize() : "100%" }} className="relative">
         {header}
         {ids === null ? (
-          <Skeleton template={template} count={columns.length} />
+          <div aria-busy className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center">
+            <LateSpinner className="size-5" />
+          </div>
         ) : list.length === 0 ? (
           <div className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center px-6">{empty}</div>
         ) : (
           <CtxRoot>
-            <CtxTrigger asChild>
+            <CtxTrigger asChild onContextMenu={onMenu}>
               <div role="rowgroup" className="absolute inset-x-0 top-0" style={{ height: virtualizer.getTotalSize() }}>
                 {items.map((item) => {
                   const id = list[item.index];
@@ -410,6 +440,7 @@ const Row = memo(function Row({
   return (
     <div
       id={`browse-row-${id}`}
+      data-row-id={String(id)}
       role="row"
       aria-rowindex={index + 2}
       aria-selected={selected}
@@ -418,7 +449,8 @@ const Row = memo(function Row({
       className={cn(
         "group absolute inset-x-0 top-0 grid h-[var(--row-h)] items-center text-[length:var(--cell-font)] leading-[1.45] text-ink",
         "border-b border-line-soft",
-        selected ? (focused ? "bg-[var(--selection)]" : "bg-accent-soft") : "hover:bg-surface-2",
+        // A neutral fill, quieter while the table is not focused (REDESIGN-DESKTOP.md §5.1).
+        selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-surface-2",
         current && focused && "shadow-ring-inset",
       )}
       style={{
@@ -433,11 +465,8 @@ const Row = memo(function Row({
           {tr("browsing-row-deleted")}
         </div>
       ) : isPending || !data ? (
-        columns.map((key) => (
-          <div key={key} role="gridcell" className="px-3">
-            <span className="block h-2.5 w-3/5 animate-pulse rounded-full bg-surface-3" />
-          </div>
-        ))
+        // A row arrives in milliseconds: it stays blank until then.
+        columns.map((key) => <div key={key} role="gridcell" className="px-3" />)
       ) : (
         columns.map((key, i) => {
           const cell = data.cells[i];
@@ -460,22 +489,3 @@ const Row = memo(function Row({
     </div>
   );
 });
-
-function Skeleton({ template, count }: { template: string; count: number }) {
-  return (
-    <div aria-busy className="absolute inset-x-0 top-[var(--row-h)]">
-      {Array.from({ length: 14 }, (_, r) => (
-        <div key={r} className="grid h-[var(--row-h)] items-center border-b border-line-soft" style={{ gridTemplateColumns: template }}>
-          {Array.from({ length: count }, (_, c) => (
-            <div key={c} className="px-3">
-              <span
-                className="block h-2.5 animate-pulse rounded-full bg-surface-3"
-                style={{ width: `${40 + ((r * 7 + c * 13) % 45)}%`, animationDelay: `${r * 40}ms` }}
-              />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}

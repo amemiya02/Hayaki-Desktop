@@ -57,7 +57,21 @@ export function onCollectionChange(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+type Broadcaster = (changes: OpChanges, origin?: string) => void;
+let broadcaster: Broadcaster | null = null;
+
+/** Sends this window's changes to Hayaki's other windows (see shell/window-bridge). */
+export function setChangeBroadcaster(next: Broadcaster | null): void {
+  broadcaster = next;
+}
+
 export function announceChanges(changes: OpChanges, origin?: string): void {
+  for (const listener of listeners) listener({ changes, origin });
+  broadcaster?.(changes, origin);
+}
+
+/** Runs this window's listeners for a change another window made, without announcing it again. */
+export function announceRemoteChanges(changes: OpChanges, origin?: string): void {
   for (const listener of listeners) listener({ changes, origin });
 }
 

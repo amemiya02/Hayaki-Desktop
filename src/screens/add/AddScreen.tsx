@@ -2,39 +2,42 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Anki's Add dialog as a screen: choose a Note Type and a Deck, fill in the
- * fields and tags, and add. Sticky fields keep their content for the next
- * Note; a side panel shows the history of added Notes or a live Card preview.
+ * Anki's Add window (REDESIGN-DESKTOP.md §7.7): the Note Type and Deck
+ * pop-ups, History and Add in the toolbar; the fields and Tags below. Sticky
+ * fields keep their content for the next Note. After each Add a status line
+ * names the Deck and offers Undo. A side panel shows a live Card preview or
+ * the history of added Notes.
  */
 import { clone } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
-import { ImagePlus, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Eye, FileCog, History, ImagePlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CardPreview, type PreviewSide } from "@/components/editor/CardPreview";
-import { isImageOcclusion } from "@/components/editor/markup";
-import { ts } from "@/lib/strings/shell";
-import { startImageOcclusion as startIO } from "@/screens/image-occlusion";
-import { Chooser } from "@/components/editor/Chooser";
 import { CheckState, FieldsCheckNotice, useFieldsCheck } from "@/components/editor/FieldsCheck";
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
-import { carryFields } from "@/components/editor/markup";
+import { carryFields, isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
-import { Button, cn, Dialog, IconButton, Kbd, onAccentKbd, Segmented, Spinner } from "@/components/ui";
+import { Button, cn, Dialog, Kbd, onAccentKbd, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import { NotetypeSchema, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import { isMacPlatform } from "@/lib/chord";
 import { localeCompare, t, tr } from "@/lib/i18n";
-import { useNav } from "@/lib/nav";
-import { displayChord } from "@/shell/shortcuts";
 import { te } from "@/lib/strings/editor";
+import { ts } from "@/lib/strings/shell";
+import { startImageOcclusion } from "@/screens/image-occlusion";
+import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
 import { useAddHistory } from "./history";
-import { guardUnsavedAdd } from "./leave";
-import { takeAddPrefill, type AddPrefill } from "./prefill";
+import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
+import { ToolbarButton, ToolbarChooser, ToolbarSpace, WindowToolbar } from "./toolbar";
 
 const ORIGIN = "add";
+
+/** How long the "Added to …" line stays (REDESIGN-DESKTOP.md §7.7). */
+const STATUS_MS = 4000;
 
 /* ------------------------------ Panel preference ------------------------------ */
 
@@ -44,9 +47,10 @@ const PANEL_KEY = "hayaki.add.panel";
 function loadPanel(): { open: boolean; tab: PanelTab } {
   try {
     const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "null") as { open?: boolean; tab?: PanelTab } | null;
-    return { open: saved?.open ?? true, tab: saved?.tab === "history" ? "history" : "preview" };
+    // Closed until asked for: the window opens at 720 px, where the panel would cover the fields.
+    return { open: saved?.open ?? false, tab: saved?.tab === "history" ? "history" : "preview" };
   } catch {
-    return { open: true, tab: "preview" };
+    return { open: false, tab: "preview" };
   }
 }
 
@@ -58,21 +62,46 @@ function savePanel(value: { open: boolean; tab: PanelTab }) {
   }
 }
 
+/** Shows the tab, or closes the panel when that tab is already showing. */
+function togglePanelTab(panel: { open: boolean; tab: PanelTab }, tab: PanelTab): { open: boolean; tab: PanelTab } {
+  return panel.open && panel.tab === tab ? { open: false, tab } : { open: true, tab };
+}
+
 /* ------------------------------ Screen ------------------------------ */
 
-/** Image Occlusion opens its own editor, after the image is chosen. */
-function startImageOcclusion(notetypeId?: bigint): Promise<void> {
-  return startIO(notetypeId);
-}
+/** Anki shows History on ⌘⇧H on macOS, where ⌘H hides the app, and Ctrl+H elsewhere. */
+const HISTORY_CHORD = isMacPlatform() ? "Ctrl+Shift+H" : "Ctrl+H";
 
 function hasContent(fields: string[], sticky: boolean[]): boolean {
   return fields.some((f, i) => !sticky[i] && htmlToText(f) !== "") || fields.some((f, i) => !sticky[i] && /<img|\[sound:/i.test(f));
 }
 
-export function AddScreen() {
-  const back = useNav((s) => s.back);
-  const go = useNav((s) => s.go);
+function message(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
+/** The last Add, for the status line under the toolbar. */
+interface Added {
+  deck: string;
+  noteId: bigint;
+  /** The collection's undo step right after the Add; Undo checks nothing came since. */
+  step: number | null;
+  /** Set once Undo has taken the Note back. */
+  undone: string | null;
+}
+
+export interface AddScreenProps {
+  /** False while Image Occlusion covers the screen: the screen's keys stand down. */
+  active?: boolean;
+  /** Called once, when the first Note is ready to type into (or the screen could not start). */
+  onReady?: () => void;
+  /** Whether the fields hold typed or prefilled text that closing would lose. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Escape: the window closes (asking first when there is text). */
+  onClose?: () => void;
+}
+
+export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: AddScreenProps) {
   const notetypes = useQuery({
     queryKey: ["editor", "notetypeNames"],
     queryFn: async () => (await core.getNotetypeNames()).entries.map((e) => ({ id: e.id, name: e.name })),
@@ -86,8 +115,19 @@ export function AddScreen() {
   });
 
   const [notetypeId, setNotetypeId] = useState<bigint | null>(null);
+  /** Bumped to load a fresh Note of the same type (a prefill for the type already shown). */
+  const [reload, setReload] = useState(0);
   const [deckId, setDeckId] = useState<bigint | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // The list leaves out an empty Default Deck, but the defaults can still name it (Anki adds
+  // to it all the same); the pop-up then shows its name rather than nothing.
+  const unlisted = deckId !== null && decks.data !== undefined && !decks.data.some((d) => d.id === deckId);
+  const unlistedDeck = useQuery({
+    queryKey: ["editor", "deckName", String(deckId)],
+    queryFn: async () => ({ id: deckId!, name: (await core.getDeck({ did: deckId! })).name }),
+    enabled: unlisted,
+  });
+  const deckItems = unlisted && unlistedDeck.data ? [unlistedDeck.data, ...(decks.data ?? [])] : (decks.data ?? []);
 
   // The history carries over from earlier sessions; Notes deleted since drop out of it.
   useEffect(() => {
@@ -103,43 +143,141 @@ export function AddScreen() {
   const [adding, setAdding] = useState(false);
   const [triedAdd, setTriedAdd] = useState(false);
   const [confirmCloze, setConfirmCloze] = useState<Note | null>(null);
-  const [discard, setDiscard] = useState<(() => void) | null>(null);
   const [chooser, setChooser] = useState<"notetype" | "deck" | null>(null);
   const [panel, setPanelState] = useState(loadPanel);
   const [wide, setWide] = useState(true);
   const [side, setSide] = useState<PreviewSide>("question");
+  const [added, setAdded] = useState<Added | null>(null);
+  const [holdStatus, setHoldStatus] = useState(false);
 
   const editor = useRef<FieldsEditorHandle>(null);
   const container = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const latest = useRef({ fields, tags, sticky, notetype, template, deckId });
   const prefill = useRef<AddPrefill | null>(null);
+  /** The Note Type asked for last, ahead of the render that shows it. */
+  const selected = useRef<bigint | null>(null);
   latest.current = { ...latest.current, sticky, notetype, template, deckId };
 
-  const setPanel = (next: { open: boolean; tab: PanelTab }) => {
-    setPanelState(next);
-    savePanel(next);
-  };
-
-  // The Deck and Note Type Anki would choose.
-  useEffect(() => {
-    // Create Copy in the browser opens this screen with a Note to start from.
-    // (Strict Mode runs this twice; the second run reuses what the first took.)
-    const copy = prefill.current ?? takeAddPrefill();
-    if (copy) {
-      prefill.current = copy;
-      setDeckId(copy.deckId);
-      setNotetypeId(copy.notetypeId);
-      return;
-    }
-    core
-      .defaultsForAdding({ homeDeckOfCurrentReviewCard: 0n })
-      .then((d) => {
-        setDeckId(d.deckId);
-        setNotetypeId(d.notetypeId);
-      })
-      .catch((err: unknown) => setStartError(err instanceof Error ? err.message : String(err)));
+  const setPanel = useCallback((next: { open: boolean; tab: PanelTab } | ((p: { open: boolean; tab: PanelTab }) => { open: boolean; tab: PanelTab })) => {
+    setPanelState((p) => {
+      const value = typeof next === "function" ? next(p) : next;
+      savePanel(value);
+      return value;
+    });
   }, []);
+
+  const selectNotetype = useCallback((id: bigint) => {
+    selected.current = id;
+    setNotetypeId(id);
+  }, []);
+
+  const chooseNotetype = useCallback(
+    async (id: bigint) => {
+      if (id === selected.current) return;
+      selectNotetype(id);
+      try {
+        const deck = await core.defaultDeckForNotetype({ ntid: id });
+        if (deck.did) setDeckId(deck.did);
+      } catch {
+        // Keep the current Deck.
+      }
+    },
+    [selectNotetype],
+  );
+
+  /** A Note to start from replaces what is typed (Anki's set_note); a preset picks the Note Type, then the Deck. */
+  const applyRequest = useCallback(
+    async (request: AddRequest) => {
+      if (request.kind === "prefill") {
+        const copy = request.prefill;
+        prefill.current = copy;
+        setDeckId(copy.deckId);
+        if (selected.current === copy.notetypeId) setReload((n) => n + 1);
+        else selectNotetype(copy.notetypeId);
+        return;
+      }
+      const { notetypeId: type, deckId: deck } = request.preset;
+      if (type !== undefined) await chooseNotetype(type);
+      if (deck !== undefined) setDeckId(deck);
+    },
+    [chooseNotetype, selectNotetype],
+  );
+
+  // The Deck and Note Type Anki would choose, then what the other windows asked
+  // for, in order; later requests follow as they arrive.
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const initial = useRef<AddRequest[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const enqueue = (task: () => Promise<void>) => {
+      chain.current = chain.current.then(task).catch((err: unknown) => {
+        toast.error(message(err));
+      });
+    };
+    // (Strict Mode runs this twice; the second run reuses what the first took.)
+    initial.current ??= takeAddRequests();
+    const requests = initial.current;
+    enqueue(async () => {
+      if (!live) return;
+      if (!requests.some((r) => r.kind === "prefill")) {
+        try {
+          const d = await core.defaultsForAdding({ homeDeckOfCurrentReviewCard: 0n });
+          if (!live) return;
+          setDeckId(d.deckId);
+          selectNotetype(d.notetypeId);
+        } catch (err) {
+          if (live) setStartError(message(err));
+          return;
+        }
+      }
+      for (const request of requests) {
+        if (!live) return;
+        await applyRequest(request);
+      }
+    });
+    const stop = useAddRequests.subscribe((s) => {
+      if (!s.queue.length) return;
+      for (const request of takeAddRequests()) enqueue(() => applyRequest(request));
+    });
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [applyRequest, selectNotetype]);
+
+  // Another window replaced the collection (a full sync, a .colpkg import, a restore) while text
+  // kept this window open. A Note Type or Deck picked from the old collection that the new one
+  // lacks is chosen again as Anki would by default; a Note Type that is still there is read
+  // afresh. What was typed carries over by field name, as when switching Note Type.
+  useEffect(
+    () =>
+      onCollectionReset(() => {
+        setAdded(null);
+        void useAddHistory.getState().prune();
+        chain.current = chain.current
+          .then(async () => {
+            const [types, deckList] = await Promise.all([
+              core.getNotetypeNames(),
+              core.getDeckNames({ skipEmptyDefault: false, includeFiltered: false }),
+            ]);
+            const type = selected.current;
+            const deck = latest.current.deckId;
+            const typeKept = type !== null && types.entries.some((e) => e.id === type);
+            const deckKept = deck !== null && deckList.entries.some((e) => e.id === deck);
+            if (!typeKept || !deckKept) {
+              const d = await core.defaultsForAdding({ homeDeckOfCurrentReviewCard: 0n });
+              if (!deckKept) setDeckId(d.deckId);
+              if (!typeKept) selectNotetype(d.notetypeId);
+            }
+            if (typeKept) setReload((n) => n + 1);
+          })
+          .catch((err: unknown) => {
+            toast.error(message(err));
+          });
+      }),
+    [selectNotetype],
+  );
 
   // A new Note of the chosen type, carrying over what was already typed.
   useEffect(() => {
@@ -158,9 +296,9 @@ export function AddScreen() {
             )
           : [...note.fields];
         const copy = prefill.current;
-        prefill.current = null;
         if (copy && copy.notetypeId === nt.id) {
-          next = copy.fields.map((value, i) => (i < nt.fields.length ? value : ""));
+          prefill.current = null;
+          next = copy.fields.slice(0, nt.fields.length);
           while (next.length < nt.fields.length) next.push("");
           latest.current.tags = copy.tags;
           setTags(copy.tags);
@@ -172,31 +310,44 @@ export function AddScreen() {
         setSticky(nt.fields.map((f) => !!f.config?.sticky));
         setTriedAdd(false);
       })
-      .catch((err: unknown) => live && setStartError(err instanceof Error ? err.message : String(err)));
+      .catch((err: unknown) => live && setStartError(message(err)));
     return () => {
       live = false;
     };
-  }, [notetypeId]);
-
-  const chooseNotetype = async (id: bigint) => {
-    if (id === notetypeId) return;
-    setNotetypeId(id);
-    try {
-      const deck = await core.defaultDeckForNotetype({ ntid: id });
-      if (deck.did) setDeckId(deck.did);
-    } catch {
-      // Keep the current Deck.
-    }
-  };
+  }, [notetypeId, reload]);
 
   // The side panel floats over the fields when the window is narrow.
   useEffect(() => {
     const el = container.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= 860));
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= 700));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // The window shows once there is something to type into.
+  const ready = !!startError || (!!notetype && !!template);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
+  const told = useRef(false);
+  useEffect(() => {
+    if (!ready || told.current) return;
+    told.current = true;
+    readyRef.current?.();
+  }, [ready]);
+
+  // Typed or prefilled content asks before the window closes; Add empties it.
+  const dirty = hasContent(fields, sticky);
+  const dirtyRef = useRef(onDirtyChange);
+  dirtyRef.current = onDirtyChange;
+  useEffect(() => dirtyRef.current?.(dirty), [dirty]);
+
+  // "Added to {Deck} · Undo" for four seconds; held while the pointer or focus is on it.
+  useEffect(() => {
+    if (!added || holdStatus) return;
+    const timer = setTimeout(() => setAdded(null), STATUS_MS);
+    return () => clearTimeout(timer);
+  }, [added, holdStatus]);
 
   const check = useFieldsCheck(0n, notetype?.id, fields);
 
@@ -216,31 +367,49 @@ export function AddScreen() {
       setAdding(true);
       try {
         const result = await core.addNote({ note, deckId: deck }, { origin: ORIGIN });
-        const nt = latest.current.notetype;
+        resetAfterAdd();
+        const deckName = decks.data?.find((d) => d.id === deck)?.name ?? "";
         useAddHistory.getState().push({
           id: result.noteId,
           text: htmlToText(note.fields[0] ?? "") || htmlToText(note.fields.join(" ")),
-          notetype: nt?.name ?? "",
-          deck: decks.data?.find((d) => d.id === deck)?.name ?? "",
+          notetype: latest.current.notetype?.name ?? "",
+          deck: deckName,
         });
-        const noteId = result.noteId;
-        toast(tr("adding-added"), {
-          action: {
-            label: tr("undo-undo"),
-            onClick: () => {
-              void core.undo({ origin: ORIGIN }).then(() => useAddHistory.getState().remove(noteId));
-            },
-          },
-        });
-        resetAfterAdd();
+        let step: number | null = null;
+        try {
+          step = (await core.getUndoStatus()).lastStep;
+        } catch {
+          // Undo then takes back the last step without checking it.
+        }
+        setAdded({ deck: deckName, noteId: result.noteId, step, undone: null });
       } catch (err) {
-        toast.error(te("addFailed"), { description: err instanceof Error ? err.message : String(err) });
+        toast.error(te("addFailed"), { description: message(err) });
       } finally {
         setAdding(false);
       }
     },
     [decks.data, resetAfterAdd],
   );
+
+  const undoAdd = useCallback(async () => {
+    const last = added;
+    if (!last || last.undone) return;
+    try {
+      // Another window may have changed the collection since; Undo would take that back instead.
+      if (last.step !== null && (await core.getUndoStatus()).lastStep !== last.step) {
+        setAdded(null);
+        return;
+      }
+      const out = await core.undo({ origin: ORIGIN });
+      useAddHistory.getState().remove(last.noteId);
+      // The line says what Undo did, then goes; the caret returns to the fields.
+      setAdded({ ...last, undone: tr("undo-action-undone", { action: out.operation }) });
+      setHoldStatus(false);
+      editor.current?.focusField(0);
+    } catch (err) {
+      toast.error(message(err));
+    }
+  }, [added]);
 
   const add = useCallback(async () => {
     const { template: base, notetype: nt } = latest.current;
@@ -273,18 +442,10 @@ export function AddScreen() {
     }
   }, [adding, commitAdd]);
 
-  // Typed or prefilled content asks before any route away; Add and Discard both
-  // empty it, which removes the guard.
-  const dirty = hasContent(fields, sticky);
+  // Anki's Add shortcuts. They stand down while Image Occlusion covers the screen.
+  const narrowPanel = panel.open && !wide;
   useEffect(() => {
-    if (!dirty) return;
-    return guardUnsavedAdd((proceed) => setDiscard(() => proceed));
-  }, [dirty]);
-
-  const close = back;
-
-  // Anki's Add shortcuts.
-  useEffect(() => {
+    if (!active) return;
     const listener = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -307,30 +468,31 @@ export function AddScreen() {
       }
       if (mod && e.shiftKey && e.code === "KeyP") {
         e.preventDefault();
-        setPanelState((p) => {
-          const next = p.open && p.tab === "preview" ? { open: false, tab: p.tab } : { open: true, tab: "preview" as const };
-          savePanel(next);
-          return next;
-        });
+        setPanel((p) => togglePanelTab(p, "preview"));
         return;
       }
-      if (mod && !e.shiftKey && e.code === "KeyH") {
+      if (mod && !e.altKey && e.code === "KeyH") {
         e.preventDefault();
-        setPanelState((p) => {
-          const next = p.open && p.tab === "history" ? { open: false, tab: p.tab } : { open: true, tab: "history" as const };
-          savePanel(next);
-          return next;
-        });
+        setPanel((p) => togglePanelTab(p, "history"));
         return;
       }
-      if (e.key === "Escape" && !mod && !overlay) {
+      if (e.key === "Escape" && !mod && !overlay && !e.defaultPrevented) {
         e.preventDefault();
-        close();
+        // A panel floating over the fields goes first.
+        if (narrowPanel) setPanel((p) => ({ ...p, open: false }));
+        else onClose?.();
       }
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [add, close]);
+  }, [active, add, onClose, narrowPanel, setPanel]);
+
+  // Back from Image Occlusion: the caret returns to the first field.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) editor.current?.focusField(0);
+    wasActive.current = active;
+  }, [active]);
 
   const toggleSticky = async (index: number) => {
     const nt = latest.current.notetype;
@@ -350,9 +512,6 @@ export function AddScreen() {
     }
   };
 
-  const notetypeItems = notetypes.data ?? [];
-  const deckItems = decks.data ?? [];
-  const panelOpen = panel.open;
   const notices = useMemo(
     () =>
       notetype
@@ -369,167 +528,185 @@ export function AddScreen() {
     [check, notetype, fields, triedAdd],
   );
 
+  const io = isImageOcclusion(notetype);
+  const notetypeActions = [
+    {
+      id: "image-occlusion",
+      label: `${tr("notetypes-image-occlusion-name")}…`,
+      icon: <ImagePlus />,
+      run: () => void startImageOcclusion(),
+    },
+    {
+      id: "manage",
+      label: `${tr("qt-misc-manage-note-types")}…`,
+      icon: <FileCog />,
+      run: () => void sendToMain({ kind: "navigate", route: { name: "notetypes" } }),
+    },
+  ];
+  const addChord = isMacPlatform() ? "⌘↩" : "Ctrl+Enter";
+
+  let content;
   if (startError) {
-    return (
-      <div className="grid h-full place-items-center px-8">
+    content = (
+      <div className="grid flex-1 place-items-center px-8">
         <div className="max-w-[420px] text-center">
           <p className="text-body font-medium text-ink">{t("error.title")}</p>
           <p className="selectable mt-1.5 text-control text-ink-2">{startError}</p>
         </div>
       </div>
     );
+  } else if (notetype && io) {
+    // An Image Occlusion Note is drawn on its image, not typed into fields.
+    content = (
+      <div className="grid flex-1 place-items-center px-8">
+        <div className="flex max-w-[400px] flex-col items-center text-center">
+          <ImagePlus aria-hidden className="mb-4 size-6 text-ink-3" />
+          <h2 className="text-title font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
+          <p className="mt-2 text-body text-ink-2 text-pretty">{ts("imageOcclusionLead")}</p>
+          <Button className="mt-6" autoFocus onClick={() => void startImageOcclusion(notetype.id)}>
+            <ImagePlus />
+            {ts("openImageOcclusion")}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (notetype && template) {
+    content = (
+      <FieldsEditor
+        ref={editor}
+        className="flex-1"
+        mode="add"
+        notetype={notetype}
+        fields={fields}
+        onFieldChange={(index, value) => {
+          const next = [...latest.current.fields];
+          next[index] = value;
+          latest.current.fields = next;
+          setFields(next);
+        }}
+        tags={tags}
+        onTagsChange={(next) => {
+          latest.current.tags = next;
+          setTags(next);
+        }}
+        sticky={sticky}
+        onToggleSticky={(index) => void toggleSticky(index)}
+        notices={notices}
+        composingRef={composing}
+        autoFocus
+      />
+    );
+  } else {
+    content = (
+      <div className="grid flex-1 place-items-center">
+        <Spinner className="size-5" />
+      </div>
+    );
   }
 
   return (
-    <div ref={container} className="relative flex h-full min-h-0">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-2.5 pt-3.5">
-          <Chooser
-            label={tr("notetypes-type")}
-            shortcut={displayChord("Ctrl+N")}
-            items={notetypeItems}
-            value={notetypeId}
-            onSelect={(id) => void chooseNotetype(id)}
-            open={chooser === "notetype"}
-            onOpenChange={(open) => setChooser(open ? "notetype" : null)}
-            searchLabel={te("searchNotetypes")}
-          />
-          <Chooser
-            label={tr("decks-deck")}
-            shortcut={displayChord("Ctrl+D")}
-            items={deckItems}
-            value={deckId}
-            onSelect={setDeckId}
-            open={chooser === "deck"}
-            onOpenChange={(open) => setChooser(open ? "deck" : null)}
-            searchLabel={te("searchDecks")}
-            hierarchical
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8"
-            title={tr("notetypes-image-occlusion-name")}
-            onClick={() => void startImageOcclusion()}
+    <div className="flex h-full min-h-0 flex-col bg-bg">
+      <WindowToolbar>
+        <ToolbarChooser
+          label={tr("notetypes-type")}
+          chord="Ctrl+N"
+          items={notetypes.data ?? []}
+          value={notetypeId}
+          onSelect={(id) => void chooseNotetype(id)}
+          open={chooser === "notetype"}
+          onOpenChange={(open) => setChooser(open ? "notetype" : null)}
+          searchLabel={te("searchNotetypes")}
+          actions={notetypeActions}
+          className="max-w-[220px]"
+        />
+        <ToolbarChooser
+          label={tr("decks-deck")}
+          chord="Ctrl+D"
+          items={deckItems}
+          value={deckId}
+          onSelect={setDeckId}
+          open={chooser === "deck"}
+          onOpenChange={(open) => setChooser(open ? "deck" : null)}
+          searchLabel={te("searchDecks")}
+          hierarchical
+          className="max-w-[280px]"
+        />
+        <ToolbarSpace />
+        <ToolbarButton
+          label={tr("actions-preview")}
+          chord="Ctrl+Shift+P"
+          aria-pressed={panel.open && panel.tab === "preview"}
+          onClick={() => setPanel((p) => togglePanelTab(p, "preview"))}
+        >
+          <Eye />
+        </ToolbarButton>
+        <ToolbarButton
+          label={tr("adding-history")}
+          chord={HISTORY_CHORD}
+          aria-pressed={panel.open && panel.tab === "history"}
+          onClick={() => setPanel((p) => togglePanelTab(p, "history"))}
+        >
+          <History />
+        </ToolbarButton>
+        <Button
+          variant="primary"
+          className="ms-1.5 h-7 shrink-0 gap-1.5 rounded-[8px] px-2.5 shadow-none"
+          disabled={!template || adding || io}
+          aria-keyshortcuts={isMacPlatform() ? "Meta+Enter" : "Control+Enter"}
+          onClick={() => void add()}
+        >
+          {adding && <Spinner className="text-on-accent" />}
+          {tr("actions-add")}
+          <Kbd className={onAccentKbd}>{addChord}</Kbd>
+        </Button>
+      </WindowToolbar>
+
+      <StatusLine
+        added={added}
+        onUndo={() => void undoAdd()}
+        onHold={setHoldStatus}
+      />
+
+      <div ref={container} className="relative flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">{content}</div>
+
+        {panel.open && (
+          <aside
+            aria-label={panel.tab === "history" ? tr("adding-history") : tr("actions-preview")}
+            className={cn(
+              "flex w-[300px] shrink-0 flex-col border-s border-line bg-bg",
+              !wide && "absolute inset-y-0 end-0 z-30 shadow-pop",
+            )}
           >
-            <ImagePlus />
-            {tr("notetypes-image-occlusion-name")}
-          </Button>
-          <div className="ms-auto">
-            <IconButton
-              label={panelOpen ? te("hidePanel") : te("showPanel")}
-              size="sm"
-              aria-pressed={panelOpen}
-              onClick={() => setPanel({ ...panel, open: !panelOpen })}
-            >
-              {panelOpen ? <PanelRightClose /> : <PanelRightOpen />}
-            </IconButton>
-          </div>
-        </div>
-
-        {notetype && isImageOcclusion(notetype) ? (
-          // An Image Occlusion Note is drawn on its image, not typed into fields.
-          <div className="grid flex-1 place-items-center border-t border-line px-8">
-            <div className="flex max-w-[400px] flex-col items-center text-center">
-              <span className="mb-4 grid size-12 place-items-center rounded-full bg-accent-soft text-accent-ink">
-                <ImagePlus className="size-5" />
-              </span>
-              <h2 className="text-heading font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
-              <p className="mt-2 text-body text-ink-2 text-pretty">{ts("imageOcclusionLead")}</p>
-              <Button variant="primary" size="lg" className="mt-6" autoFocus onClick={() => void startImageOcclusion(notetype.id)}>
-                <ImagePlus />
-                {ts("openImageOcclusion")}
-              </Button>
+            <div className="flex h-11 shrink-0 items-center px-3">
+              {panel.tab === "preview" ? (
+                <Segmented
+                  label={tr("actions-preview")}
+                  size="sm"
+                  stretch
+                  value={side}
+                  onChange={setSide}
+                  options={[
+                    { value: "question", label: te("question") },
+                    { value: "answer", label: te("answer") },
+                  ]}
+                />
+              ) : (
+                <h2 className="px-1 text-caption font-semibold text-ink-3">{tr("adding-history")}</h2>
+              )}
             </div>
-          </div>
-        ) : notetype && template ? (
-          <FieldsEditor
-            ref={editor}
-            className="flex-1 border-t border-line"
-            mode="add"
-            notetype={notetype}
-            fields={fields}
-            onFieldChange={(index, value) => {
-              const next = [...latest.current.fields];
-              next[index] = value;
-              latest.current.fields = next;
-              setFields(next);
-            }}
-            tags={tags}
-            onTagsChange={(next) => {
-              latest.current.tags = next;
-              setTags(next);
-            }}
-            sticky={sticky}
-            onToggleSticky={(index) => void toggleSticky(index)}
-            notices={notices}
-            composingRef={composing}
-            autoFocus
-          />
-        ) : (
-          <div className="grid flex-1 place-items-center border-t border-line">
-            <Spinner className="size-5" />
-          </div>
-        )}
-
-        {!isImageOcclusion(notetype) && (
-          <footer className="flex shrink-0 items-center gap-3 border-t border-line px-5 py-3">
-            <p className="hidden min-w-0 truncate text-caption text-ink-3 sm:block">{tr("editing-jump-to-tags-with-ctrlandshiftandt").replace("Ctrl+Shift+T", displayChord("Ctrl+Shift+T"))}</p>
-            <Button
-              variant="primary"
-              className="ms-auto"
-              disabled={!template || adding}
-              onClick={() => void add()}
-              title={tr("adding-add-shortcut-ctrlandenter").replace("Ctrl+Enter", displayChord("Ctrl+Enter"))}
-            >
-              {adding && <Spinner className="text-on-accent" />}
-              {tr("actions-add")}
-              <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
-            </Button>
-          </footer>
+            <div className="min-h-0 flex-1">
+              {panel.tab === "preview" ? (
+                notetype ? (
+                  <CardPreview notetype={notetype} fields={fields} tags={tags} side={side} />
+                ) : null
+              ) : (
+                <HistoryList onOpen={(id) => void sendToMain({ kind: "navigate", route: { name: "browse", search: `nid:${id}` } })} />
+              )}
+            </div>
+          </aside>
         )}
       </div>
-
-      {panelOpen && (
-        <aside
-          aria-label={te("sidePanel")}
-          className={cn(
-            "flex w-[340px] shrink-0 flex-col border-s border-line bg-bg",
-            !wide && "absolute inset-y-0 end-0 z-30 shadow-pop",
-          )}
-        >
-          {/* One pane header: the preview's two sides and the history share one switch. */}
-          <div className="flex h-12 shrink-0 items-center px-4">
-            <Segmented
-              label={te("sidePanel")}
-              size="sm"
-              stretch
-              value={panel.tab === "history" ? "history" : side}
-              onChange={(value) => {
-                if (value === "history") setPanel({ open: true, tab: "history" });
-                else {
-                  setSide(value);
-                  setPanel({ open: true, tab: "preview" });
-                }
-              }}
-              options={[
-                { value: "question", label: te("question") },
-                { value: "answer", label: te("answer") },
-                { value: "history", label: tr("adding-history"), title: displayChord("Ctrl+H") },
-              ]}
-            />
-          </div>
-          <div className="min-h-0 flex-1">
-            {panel.tab === "preview" ? (
-              notetype ? (
-                <CardPreview notetype={notetype} fields={fields} tags={tags} side={side} />
-              ) : null
-            ) : (
-              <HistoryList onOpen={(id) => go({ name: "browse", search: `nid:${id}` })} />
-            )}
-          </div>
-        </aside>
-      )}
 
       <Dialog
         open={confirmCloze !== null}
@@ -553,29 +730,44 @@ export function AddScreen() {
           </>
         }
       />
+    </div>
+  );
+}
 
-      <Dialog
-        open={discard !== null}
-        onOpenChange={(open) => !open && setDiscard(null)}
-        title={tr("adding-discard-current-input")}
-        footer={
-          <>
-            <Button autoFocus data-autofocus onClick={() => setDiscard(null)}>
-              {tr("adding-keep-editing")}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const proceed = discard;
-                setDiscard(null);
-                proceed?.();
-              }}
-            >
-              {tr("actions-discard")}
-            </Button>
-          </>
-        }
-      />
+/**
+ * The 30 px line under the toolbar after an Add: "Added to {Deck} · Undo", or
+ * what Undo did. The live region stays in place so screen readers hear it.
+ */
+function StatusLine({ added, onUndo, onHold }: { added: Added | null; onUndo: () => void; onHold: (hold: boolean) => void }) {
+  return (
+    <div
+      role="status"
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+    >
+      {added && (
+        <div className="flex h-[30px] items-center gap-1.5 border-b border-line bg-surface-2 ps-4 pe-3 text-caption text-ink-2">
+          {added.undone ? (
+            <span className="truncate">{added.undone}</span>
+          ) : (
+            <>
+              <span className="min-w-0 truncate">{added.deck ? te("addedTo", { deck: added.deck }) : tr("adding-added")}</span>
+              <span aria-hidden className="text-ink-3">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={onUndo}
+                className="h-6 shrink-0 rounded-[6px] px-1.5 font-medium text-ink hover:bg-selected-idle"
+              >
+                {tr("undo-undo")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -592,7 +784,7 @@ function HistoryList({ onOpen }: { onOpen: (id: bigint) => void }) {
           <button
             type="button"
             onClick={() => onOpen(entry.id)}
-            className="flex w-full flex-col items-start gap-0.5 rounded-[8px] px-3 py-2 text-start hover:bg-surface-2 focus-visible:bg-accent-softer"
+            className="flex w-full flex-col items-start gap-0.5 rounded-[8px] px-3 py-2 text-start hover:bg-selected-idle"
           >
             <span className="w-full truncate text-control text-ink">{entry.text || te("emptyField")}</span>
             <span className="w-full truncate text-caption text-ink-3">

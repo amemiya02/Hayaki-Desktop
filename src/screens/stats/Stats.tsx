@@ -6,22 +6,22 @@
  * from the core's GraphsResponse and is bucketed as upstream's TypeScript does.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertCircle, Search } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, Layers, Library, Search } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
-import { Chooser } from "@/components/editor/Chooser";
-import { Button, Segmented, Spinner, TextField } from "@/components/ui";
+import { Button, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, Segmented, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
-import { deckSearch } from "@/lib/dom";
-import { tr } from "@/lib/i18n";
+import { deckSearch, isTyping } from "@/lib/dom";
+import { trLabel, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
-import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/stats";
+import { LateSpinner, PopUpButton, toolSegmented } from "@/screens/browse/toolbar";
+import { handledByPage } from "@/shell/accelerators-hook";
+import { ToolbarItems } from "@/shell/toolbar-slot";
 
 import { daysToRevlogRange, type GraphRange } from "./data";
 import { capitalize, MONTH, timeSpan, YEAR } from "./format";
-import { PanelSkeleton } from "./Panel";
 import {
   AddedSection,
   ButtonsSection,
@@ -49,12 +49,22 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
   const go = useNav((s) => s.go);
   const [scope, setScope] = useState<Scope>("deck");
   const [custom, setCustom] = useState("");
-  const [draft, setDraft] = useState("");
   const [range, setRange] = useState<GraphRange>("month");
   const [chosenId, setChosenId] = useState<bigint | undefined>(deckId);
-  const [choosing, setChoosing] = useState(false);
-  const cancelled = useRef(false);
+  const [searching, setSearching] = useState(false);
   useEffect(() => setChosenId(deckId), [deckId]);
+
+  // ⌘F (Ctrl+F) and Edit ▸ Find open the search, as the toolbar's search field does elsewhere.
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || (e.ctrlKey && e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return;
+      if (handledByPage(e) || isTyping(e.target, e) || document.querySelector("[role=dialog], [role=menu]")) return;
+      e.preventDefault();
+      setSearching(true);
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
 
   const { data: decks } = useQuery({
     queryKey: ["stats", "deckNames"],
@@ -69,10 +79,6 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
   const search = scope === "deck" ? deckQuery : scope === "collection" ? "" : custom;
   const days = range === "all" ? 0 : 365;
   const revlogRange = daysToRevlogRange(days);
-
-  useEffect(() => {
-    if (scope !== "custom") setDraft(search ?? "");
-  }, [scope, search]);
 
   const prefsQuery = useQuery({ queryKey: PREFS_KEY, queryFn: () => core.getGraphPreferences() });
   const graphs = useQuery({
@@ -99,8 +105,9 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
     [go, search],
   );
 
-  const applySearch = () => {
-    const text = draft.trim();
+  /** Anki's search field on the graphs page: a Deck's own search or an empty one go back to those scopes. */
+  const applySearch = (value: string) => {
+    const text = value.trim();
     if (text === "deck:current" || (deckQuery !== null && text === deckQuery)) setScope("deck");
     else if (text === "") setScope("collection");
     else {
@@ -122,7 +129,7 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
   let body;
   if (graphs.isError) {
     body = (
-      <div className="@min-[1000px]:col-span-2 flex flex-col items-center rounded-[12px] border border-line bg-surface px-6 py-12 text-center">
+      <div className="flex flex-col items-center rounded-[12px] border border-line bg-surface px-6 py-12 text-center @min-[1280px]:col-span-2">
         <AlertCircle className="size-5 text-danger" />
         <p className="mt-3 text-body font-medium text-ink">{ts("loadError")}</p>
         <p className="selectable mt-1 max-w-[60ch] text-control text-ink-2">{(graphs.error as Error).message}</p>
@@ -132,15 +139,11 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
       </div>
     );
   } else if (!data || !prefs) {
+    // The graphs arrive in a moment: nothing for half a second, then a spinner.
     body = (
-      <>
-        <PanelSkeleton wide height={72} />
-        <PanelSkeleton />
-        <PanelSkeleton />
-        <PanelSkeleton wide height={140} />
-        <PanelSkeleton />
-        <PanelSkeleton />
-      </>
+      <div className="grid min-h-[240px] place-items-center @min-[1280px]:col-span-2">
+        <LateSpinner className="size-5" />
+      </div>
     );
   } else {
     const props: SectionProps = {
@@ -180,69 +183,80 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
     );
   }
 
+  const scopeLabel =
+    scope === "deck"
+      ? { label: capitalize(tr("statistics-range-deck")), value: deckName ?? ts("currentDeck") }
+      : scope === "collection"
+        ? { label: capitalize(tr("statistics-range-collection")), value: undefined }
+        : { label: tr("statistics-range-search"), value: custom };
+
   return (
     <div className="@container h-full overflow-y-auto">
-      <div className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
-          <Segmented<Scope>
-            label={ts("scope")}
-            value={scope}
-            onChange={setScope}
-            options={[
-              { value: "deck", label: capitalize(tr("statistics-range-deck")) },
-              { value: "collection", label: capitalize(tr("statistics-range-collection")) },
-            ]}
-          />
-          <form
-            role="search"
-            className="relative w-[280px] min-w-[180px] shrink"
-            onSubmit={(e) => {
-              e.preventDefault();
-              applySearch();
-            }}
-          >
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-            <TextField
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={() => {
-                if (cancelled.current) cancelled.current = false;
-                else applySearch();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  cancelled.current = true;
-                  setDraft(search ?? "");
-                  e.currentTarget.blur();
-                }
-              }}
-              placeholder={tr("statistics-range-search")}
-              aria-label={tr("statistics-range-search")}
-              title={ts("searchApply")}
-              className="bg-surface-2 pl-8"
-            />
-          </form>
-          {scope === "deck" && (
-            <Chooser
-              label={tr("decks-deck")}
-              items={decks ?? []}
-              value={selectedId ?? null}
-              onSelect={setChosenId}
-              open={choosing}
-              onOpenChange={setChoosing}
-              searchLabel={te("searchDecks")}
-              hierarchical
-            />
-          )}
-          <span className="ml-auto inline-flex items-center gap-3">
-            {graphs.isFetching && <Spinner />}
-            <Segmented<GraphRange> label={ts("period")} value={range} onChange={setRange} options={periods} />
-          </span>
+      <ToolbarItems>
+        <div className="flex min-w-0 items-center gap-2">
+          <LateSpinner active={graphs.isFetching} />
+          <Menu>
+            <MenuTrigger asChild>
+              <PopUpButton title={search || undefined} label={scopeLabel.label} value={scopeLabel.value} />
+            </MenuTrigger>
+            <MenuContent>
+              <MenuLabel>{ts("scope")}</MenuLabel>
+              <MenuCheckItem checked={scope === "deck"} onSelect={() => setScope("deck")} icon={<Layers />}>
+                {deckName ?? ts("currentDeck")}
+              </MenuCheckItem>
+              <MenuCheckItem checked={scope === "collection"} onSelect={() => setScope("collection")} icon={<Library />}>
+                {capitalize(tr("statistics-range-collection"))}
+              </MenuCheckItem>
+              <MenuCheckItem checked={scope === "custom"} onSelect={() => setSearching(true)} icon={<Search />}>
+                {`${tr("statistics-range-search")}…`}
+              </MenuCheckItem>
+              {(decks ?? []).length > 0 && (
+                <>
+                  <MenuSeparator />
+                  <SubMenu label={trLabel("qt-misc-choose-deck")} icon={<Layers />}>
+                    <div className="max-h-[60vh] overflow-y-auto">
+                      {(decks ?? []).map((d) => {
+                        const parts = d.name.split("::");
+                        return (
+                          <MenuCheckItem
+                            key={String(d.id)}
+                            checked={scope === "deck" && d.id === selectedId}
+                            onSelect={() => {
+                              setChosenId(d.id);
+                              setScope("deck");
+                            }}
+                          >
+                            <span className="truncate" title={d.name} style={{ paddingInlineStart: (parts.length - 1) * 14 }}>
+                              {parts[parts.length - 1]}
+                            </span>
+                          </MenuCheckItem>
+                        );
+                      })}
+                    </div>
+                  </SubMenu>
+                </>
+              )}
+            </MenuContent>
+          </Menu>
+          <Segmented<GraphRange> label={ts("period")} size="sm" className={toolSegmented} value={range} onChange={setRange} options={periods} />
         </div>
-      </div>
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-6 pb-12 pt-5 @min-[1000px]:grid-cols-2 animate-rise-in">
+      </ToolbarItems>
+
+      {/* One column up to 960 px; two once the content area is 1280 px wide (REDESIGN-DESKTOP.md §7.5). */}
+      <div className="mx-auto grid max-w-[960px] grid-cols-1 gap-4 px-6 pb-12 pt-5 @min-[1280px]:max-w-[1440px] @min-[1280px]:grid-cols-2">
         {body}
       </div>
+
+      <PromptDialog
+        open={searching}
+        title={tr("statistics-range-search")}
+        label={tr("statistics-range-search")}
+        hint={ts("searchApply")}
+        initial={scope === "custom" ? custom : (search ?? "")}
+        confirm={tr("actions-search")}
+        onClose={() => setSearching(false)}
+        onSubmit={applySearch}
+      />
     </div>
   );
 }

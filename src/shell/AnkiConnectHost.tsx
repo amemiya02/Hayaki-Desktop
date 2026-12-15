@@ -10,6 +10,7 @@ import { create } from "@bufbuild/protobuf";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
 import { events, queryKey, replyToPermission, type AnkiConnectSnapshot } from "@/lib/ankiconnect";
@@ -18,7 +19,7 @@ import { OpChangesSchema } from "@/lib/anki/proto/anki/collection_pb";
 import { useNav } from "@/lib/nav";
 import { queryClient } from "@/lib/queries";
 import { tac } from "@/lib/strings/ankiconnect";
-import { setAddPrefill } from "@/screens/add/prefill";
+import { openAddWindowWith } from "@/screens/add/prefill";
 
 /** guiAddCards' Note; ids come as strings so they keep every digit. */
 interface AddCardsPayload {
@@ -48,10 +49,12 @@ export function AnkiConnectHost({ onSync }: { onSync: () => void }) {
         bringToFront();
       }),
       listen<AddCardsPayload>(events.addCards, (e) => {
+        // The Add window opens (or comes forward) with the Note filled in.
         const { notetypeId, deckId, fields, tags } = e.payload;
-        setAddPrefill({ notetypeId: BigInt(notetypeId), deckId: BigInt(deckId), fields, tags });
-        useNav.getState().go({ name: "add" });
-        bringToFront();
+        void openAddWindowWith({
+          kind: "prefill",
+          prefill: { notetypeId: BigInt(notetypeId), deckId: BigInt(deckId), fields, tags },
+        }).catch((error: unknown) => toast.error(error instanceof Error ? error.message : String(error)));
       }),
       listen(events.sync, () => sync.current()),
       listen<{ id: number; origin: string }>(events.permission, async (e) => {

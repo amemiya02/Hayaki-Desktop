@@ -304,14 +304,14 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => {
-    return setLeaveGuard((proceed) => {
+    return setLeaveGuard((proceed, stay) => {
       if (!dirtyRef.current) return true;
       void confirm({
         title: tr("card-templates-discard-changes"),
         message: tio("discardLead"),
         confirm: tr("actions-discard"),
         danger: true,
-      }).then((ok) => ok && proceed());
+      }).then((ok) => (ok ? proceed() : stay()));
       return false;
     });
   }, []);

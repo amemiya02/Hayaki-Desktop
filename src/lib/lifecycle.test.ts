@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { appendLog, backupDate, beforeProfileClose, canAutoSync, formatSize, onProfileClose } from "./lifecycle";
+import { appendLog, backupDate, beforeProfileClose, beforeProfileCloseFirst, canAutoSync, formatSize, onProfileClose } from "./lifecycle";
 
 describe("backupDate", () => {
   it("reads the local date and time of a backup", () => {
@@ -65,8 +65,30 @@ describe("beforeProfileClose", () => {
     const off = onProfileClose(async () => {
       throw new Error("offline");
     });
-    await expect(beforeProfileClose()).resolves.toBeUndefined();
+    await expect(beforeProfileClose()).resolves.toBe(true);
     off();
     error.mockRestore();
+  });
+
+  it("keeps the profile open when a first step is refused, without syncing", async () => {
+    const sync = vi.fn(async () => undefined);
+    const offSync = onProfileClose(sync);
+    const offStep = beforeProfileCloseFirst(async () => false);
+    await expect(beforeProfileClose()).resolves.toBe(false);
+    expect(sync).not.toHaveBeenCalled();
+    offStep();
+    await expect(beforeProfileClose()).resolves.toBe(true);
+    expect(sync).toHaveBeenCalledTimes(1);
+    offSync();
+  });
+
+  it("runs first steps before the sync on close", async () => {
+    const order: string[] = [];
+    const offSync = onProfileClose(async () => void order.push("sync"));
+    const offStep = beforeProfileCloseFirst(async () => void order.push("windows"));
+    await beforeProfileClose();
+    expect(order).toEqual(["windows", "sync"]);
+    offStep();
+    offSync();
   });
 });

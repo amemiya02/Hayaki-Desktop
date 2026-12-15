@@ -62,6 +62,8 @@ export function canAutoSync(state: { signedIn: boolean; autoSync: boolean; resto
 }
 
 type CloseHandler = () => Promise<void>;
+/** A first step may answer false: the person kept working (an Add window with text), so the profile stays open. */
+type FirstStep = () => Promise<boolean | void>;
 let closeHandler: CloseHandler | null = null;
 
 /** Registers what runs before the open profile closes (the sync on close). Returns the unregister function. */
@@ -72,11 +74,30 @@ export function onProfileClose(handler: CloseHandler): () => void {
   };
 }
 
-/** Runs the registered handler. A failure never stops the profile from closing. */
-export async function beforeProfileClose(): Promise<void> {
+const firstSteps = new Set<FirstStep>();
+
+/** Adds a step that runs before the sync on close, such as closing the Settings and Add windows. */
+export function beforeProfileCloseFirst(step: FirstStep): () => void {
+  firstSteps.add(step);
+  return () => void firstSteps.delete(step);
+}
+
+/**
+ * Runs the registered handlers. Resolves false only when a first step was
+ * refused by the person; a failure never stops the profile from closing.
+ */
+export async function beforeProfileClose(): Promise<boolean> {
+  for (const step of firstSteps) {
+    try {
+      if ((await step()) === false) return false;
+    } catch (error) {
+      console.error("before profile close", error);
+    }
+  }
   try {
     await closeHandler?.();
   } catch (error) {
     console.error("before profile close", error);
   }
+  return true;
 }

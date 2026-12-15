@@ -95,8 +95,11 @@ export const useUpdates = create<Updates>((set, get) => ({
     const { update } = status;
     set({ status: { kind: "installing", update } });
     try {
-      // Syncs on close first, as quitting does.
-      await beforeProfileClose();
+      // Syncs on close first, as quitting does; an Add window with text may keep the profile open.
+      if (!(await beforeProfileClose())) {
+        set({ status: { kind: "ready", update } });
+        return;
+      }
       await invoke("update_install");
     } catch (error) {
       // The download is kept, so restarting can be tried again.

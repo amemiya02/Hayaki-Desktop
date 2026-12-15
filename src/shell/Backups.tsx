@@ -24,7 +24,10 @@ import { useApp } from "@/lib/session-store";
 import { tl } from "@/lib/strings/lifecycle";
 import { useSync } from "@/lib/sync";
 
+import { isMainWindow, sendToMain } from "./window-bridge";
+
 const KEY = ["backups"] as const;
+const RESTORED_KEY = ["backup-restored"] as const;
 
 const listBackups = () => invoke<BackupEntry[]>("backups_list");
 
@@ -45,8 +48,9 @@ export async function restoreBackup(path: string): Promise<void> {
     danger: true,
   });
   if (!ok) return;
-  // Anki closes the profile first, which syncs on close.
-  await beforeProfileClose();
+  // Anki closes the profile first, which syncs on close. The other windows
+  // close before it; an Add window holding text may keep it open.
+  if (!(await beforeProfileClose())) return;
   const id = toast.loading(tl("restoring"));
   // As the shell does, from the start of the restore and whatever its outcome:
   // quitting meanwhile must not sync a half-restored collection.
@@ -61,8 +65,8 @@ export async function restoreBackup(path: string): Promise<void> {
   }
 }
 
-/** Anki's Open Backup…: any `.colpkg`, starting in the profile's backup folder. */
-export async function openBackup(): Promise<void> {
+/** Asks for any `.colpkg`, starting in the profile's backup folder; null if the person cancelled. */
+async function chooseBackupFile(): Promise<string | null> {
   const file = await open({
     title: tr("qt-misc-revert-to-backup"),
     multiple: false,
@@ -70,8 +74,22 @@ export async function openBackup(): Promise<void> {
     defaultPath: useApp.getState().profile?.backupFolder,
     filters: [{ name: "Anki", extensions: ["colpkg"] }],
   });
-  if (!file || Array.isArray(file)) return;
-  await restoreBackup(file);
+  return typeof file === "string" ? file : null;
+}
+
+/** Anki's Open Backup…: any `.colpkg`, starting in the profile's backup folder. */
+export async function openBackup(): Promise<void> {
+  const file = await chooseBackupFile();
+  if (file) await restoreBackup(file);
+}
+
+/**
+ * Restoring closes the profile (with its sync on close) and resets every
+ * screen, which only the main window can do; another window, such as
+ * Settings, hands the request to it. The main window asks first.
+ */
+function requestRestore(path: string): Promise<void> {
+  return isMainWindow() ? restoreBackup(path) : sendToMain({ kind: "restore-backup", path });
 }
 
 /** Anki's Create Backup: now, unless nothing changed since the last one. */
@@ -93,10 +111,15 @@ function useDateFormat() {
 export function BackupsSection() {
   const client = useQueryClient();
   const { data, isPending, isError, refetch } = useQuery({ queryKey: KEY, queryFn: listBackups, refetchOnMount: "always" });
-  const restored = useSync((s) => s.restored);
+  // Read from the shell rather than the sync store, which only the main window loads.
+  const { data: restored = false } = useQuery({ queryKey: RESTORED_KEY, queryFn: () => invoke<boolean>("backup_restored") });
   const dates = useDateFormat();
 
-  const refresh = () => void client.invalidateQueries({ queryKey: KEY });
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: KEY });
+    void client.invalidateQueries({ queryKey: RESTORED_KEY });
+  };
+  const fail = (error: unknown) => toast.error(errorText(error));
 
   let body;
   if (isPending) {
@@ -119,15 +142,15 @@ export function BackupsSection() {
     body = (
       <ul aria-label={tl("backupsTitle")} className="max-h-[320px] divide-y divide-line overflow-y-auto">
         {data.map((backup) => (
-          <li key={backup.name} className="flex min-h-[52px] items-center gap-6 px-4 py-2.5">
+          <li key={backup.name} className="flex min-h-[44px] items-center gap-4 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <div className="tabular text-body text-ink">{dates.format(backupDate(backup.stamp))}</div>
-              <div className="tabular text-caption text-ink-3">{formatSize(backup.size, languages())}</div>
+              <div className="tabular text-control text-ink">{dates.format(backupDate(backup.stamp))}</div>
+              <div className="tabular text-caption text-ink-2">{formatSize(backup.size, languages())}</div>
             </div>
             <Button
               size="sm"
               aria-label={`${tl("restore")} ${dates.format(backupDate(backup.stamp))}`}
-              onClick={() => void restoreBackup(backup.path).finally(refresh)}
+              onClick={() => void requestRestore(backup.path).catch(fail).finally(refresh)}
             >
               {tl("restore")}
             </Button>
@@ -141,12 +164,21 @@ export function BackupsSection() {
     <SettingsSection title={tl("backupsTitle")}>
       <SettingsNote>{restored ? tr("qt-misc-automatic-syncing-and-backups-have-been") : tl("backupsHint")}</SettingsNote>
       {body}
-      <div className="flex gap-2 px-4 py-2.5">
+      <div className="flex gap-2 px-3 py-2">
         <Button size="sm" variant="ghost" onClick={() => void createBackupNow().finally(refresh)}>
           <Archive />
           {trLabel("qt-accel-create-backup")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => void openBackup().finally(refresh)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void chooseBackupFile()
+              .then((file) => (file ? requestRestore(file) : undefined))
+              .catch(fail)
+              .finally(refresh)
+          }
+        >
           <FolderOpen />
           {tr("profiles-open-backup")}
         </Button>

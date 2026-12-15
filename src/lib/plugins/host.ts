@@ -268,9 +268,10 @@ const host: Record<string, HostMethod> = {
     permission: "ui",
     run(_frame, params) {
       const p = record(params);
+      // Add is a window of its own (REDESIGN-DESKTOP.md §3.2).
+      if (p.to === "add") return import("@/shell/window-bridge").then((bridge) => bridge.openAddWindow());
       const go = useNav.getState().go;
       if (p.to === "browse") go({ name: "browse", search: text(p, "search", 1000, true) ?? "" });
-      else if (p.to === "add") go({ name: "add" });
       else if (p.to === "deck" && typeof p.deckId === "string" && /^\d{1,19}$/.test(p.deckId)) go({ name: "deck", deckId: BigInt(p.deckId) });
       else throw new RpcFailure("invalid-params", 'navigate to { to: "browse", search }, { to: "add" } or { to: "deck", deckId }');
     },

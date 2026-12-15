@@ -22,12 +22,21 @@ async function closeApp(): Promise<void> {
   await invoke("lifecycle_close_ack");
   if (closing) return;
   closing = true;
+  let proceed = true;
   try {
-    if (useApp.getState().status === "ready") await beforeProfileClose();
-  } finally {
-    toast.loading(tr("qt-misc-backing-up"), { id: "lifecycle-closing", duration: Infinity });
-    await invoke("lifecycle_quit");
+    if (useApp.getState().status === "ready") proceed = await beforeProfileClose();
+  } catch (error) {
+    // Quitting must not depend on the sync: it goes on as before.
+    console.error(error);
   }
+  if (!proceed) {
+    // The Add window's text was kept: the app stays open, and the next request asks again.
+    closing = false;
+    await invoke("lifecycle_close_cancel");
+    return;
+  }
+  toast.loading(tr("qt-misc-backing-up"), { id: "lifecycle-closing", duration: Infinity });
+  await invoke("lifecycle_quit");
 }
 
 export function LifecycleHost() {

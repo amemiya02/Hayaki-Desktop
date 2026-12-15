@@ -2,12 +2,16 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Anki's card browser: a sidebar of filters, the search field, the Card or
- * Note table and the selected Note's editor, with Anki's actions and
- * shortcuts (`aqt/browser/browser.py`).
+ * Anki's card browser (`aqt/browser/browser.py`), as one area of the main
+ * window (REDESIGN-DESKTOP.md §7.4): its search field, Cards|Notes and the
+ * selection's actions in the window toolbar, a scope bar, the Card or Note
+ * table and the selected Note's editor as the trailing inspector, with
+ * Anki's actions and shortcuts. The app sidebar's Searches, Tags and Note
+ * Types are its sources; a search they send arrives as the `search` prop.
  */
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
+import { isTauri } from "@tauri-apps/api/core";
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -31,7 +35,7 @@ import {
   ListOrdered,
   MoreHorizontal,
   PanelBottom,
-  PanelLeft,
+  PanelRight,
   Replace,
   Search,
   Star,
@@ -48,7 +52,6 @@ import { NoteEditor } from "@/components/editor/NoteEditor";
 import {
   Button,
   cn,
-  IconButton,
   Menu,
   MenuCheckItem,
   MenuContent,
@@ -57,7 +60,6 @@ import {
   MenuSeparator,
   MenuTrigger,
   Segmented,
-  Spinner,
   SubMenu,
   TextField,
 } from "@/components/ui";
@@ -67,13 +69,16 @@ import { BrowserColumns_Sorting, type SortOrderSchema } from "@/lib/anki/proto/a
 import { withChord } from "@/lib/chord";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
+import { usePrefs } from "@/lib/prefs";
 import { tb } from "@/lib/strings/browse";
 
 import { openCardInfo } from "@/screens/card-info";
 import { openFilteredDeck } from "@/screens/filtered";
 import { useExport } from "@/shell/ExportDialog";
+import { popupMenu, type NativeItem } from "@/shell/native-menu";
+import { ToolbarItems, useToolbarSubtitle } from "@/shell/toolbar-slot";
 
-import { isBuried, isSuspended, noteIdsFor, useBrowseActions, useCurrentState } from "./actions";
+import { fetchCurrentState, isBuried, isSuspended, noteIdsFor, useBrowseActions, useCurrentState, type CurrentState } from "./actions";
 import {
   readColumns,
   readFlagLabels,
@@ -85,14 +90,18 @@ import {
   type Mode,
   type Sort,
 } from "./config";
-import { FilterSidebar } from "./FilterSidebar";
-import { actionForKey, SHORTCUTS, type ActionId } from "./keys";
+import { SaveSearchDialog } from "./dialogs";
+import { accelerator, actionForKey, SHORTCUTS, type ActionId } from "./keys";
 import { CtxCheck, CtxItem, CtxSeparator, CtxSub } from "./menus";
 import { editorBelow, stepZoom } from "./layout";
-import { idSearch, parsable, plainLabel } from "./search";
+import { saveSearch } from "./saved-searches";
+import { ScopeBar } from "./ScopeBar";
+import { withClause, type ClauseKind } from "./scope";
+import { idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
-import { defaultWidth, EDITOR_MIN, editorWidth, useBrowseCurrent, useBrowseLayout } from "./store";
+import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
+import { LateSpinner, ToolIconButton, toolSegmented } from "./toolbar";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
 
@@ -115,6 +124,16 @@ function keyLabel(id: ActionId): string | undefined {
   return SHORTCUTS[id];
 }
 
+function withoutAccelerators(items: NativeItem[]): NativeItem[] {
+  return items.map((item) => (item === "-" ? item : { ...item, accelerator: undefined, items: item.items && withoutAccelerators(item.items) }));
+}
+
+/** Shows this screen's search as the route's, without a history entry, so the app sidebar marks the source it came from. */
+function showSearchInRoute(search: string): void {
+  const route = useNav.getState().route;
+  if (route.name === "browse" && route.search !== search) useNav.getState().replace({ name: "browse", search });
+}
+
 function isEditable(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
@@ -126,6 +145,7 @@ const WHILE_TYPING = new Set<ActionId>([
   "focusTable",
   "focusEditor",
   "toggleFilters",
+  "toggleInspector",
   "toggleMode",
   "next",
   "prev",
@@ -138,20 +158,14 @@ const WHILE_TYPING = new Set<ActionId>([
 
 const ZOOM = new Set<ActionId>(["zoomIn", "zoomOut", "zoomReset"]);
 
-export function BrowseScreen({ search }: { search?: string }) {
-  const filtersOpen = useBrowseLayout((s) => s.filtersOpen);
-  const setFiltersOpen = useBrowseLayout((s) => s.setFiltersOpen);
+/** In the app the table's context menu is the system's; in a plain browser (tests, previews) the page draws it. */
+const nativeMenus = isTauri();
 
-  // In a narrow window the filter column gives way to the table; it can still be opened.
-  useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 1099px)");
-    const apply = () => narrow.matches && setFiltersOpen(false);
-    apply();
-    narrow.addEventListener("change", apply);
-    return () => narrow.removeEventListener("change", apply);
-  }, [setFiltersOpen]);
-  const editorFraction = useBrowseLayout((s) => s.editorFraction);
-  const setEditorFraction = useBrowseLayout((s) => s.setEditorFraction);
+export function BrowseScreen({ search }: { search?: string }) {
+  const inspectorOpen = useBrowseLayout((s) => s.inspectorOpen);
+  const setInspectorOpen = useBrowseLayout((s) => s.setInspectorOpen);
+  const inspectorWidth = useBrowseLayout((s) => s.inspectorWidth);
+  const setInspectorWidth = useBrowseLayout((s) => s.setInspectorWidth);
   const editorFractionBelow = useBrowseLayout((s) => s.editorFractionBelow);
   const setEditorFractionBelow = useBrowseLayout((s) => s.setEditorFractionBelow);
   const layout = useBrowseLayout((s) => s.layout);
@@ -169,6 +183,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   const [ids, setIds] = useState<bigint[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [selection, setSelection] = useState<Selection>(emptySelection);
+  const [saving, setSaving] = useState(false);
 
   const table = useRef<TableHandle>(null);
   const searchField = useRef<HTMLInputElement>(null);
@@ -194,8 +209,8 @@ export function BrowseScreen({ search }: { search?: string }) {
   const byKey = useMemo(() => new Map((allColumns ?? []).map((c) => [c.key, c])), [allColumns]);
 
   // Latest values for callbacks that outlive a render.
-  const state = useRef({ mode, sort, active, ids, selection, columns });
-  state.current = { mode, sort, active, ids, selection, columns };
+  const state = useRef({ mode, sort, active, ids, selection, columns, text });
+  state.current = { mode, sort, active, ids, selection, columns, text };
 
   const orderFor = useCallback(
     (m: Mode, s: Sort): Order => {
@@ -274,19 +289,54 @@ export function BrowseScreen({ search }: { search?: string }) {
     })();
   }, [allColumns, activate, runSearch, search]);
 
-  // A search sent from the app toolbar or another screen.
+  // A search sent from the app sidebar, the toolbar or another screen, applied in place.
   const lastProp = useRef(search);
   useEffect(() => {
     if (search === lastProp.current) return;
     lastProp.current = search;
-    if (search === undefined || !state.current.mode) return;
+    if (!state.current.mode) return;
+    if (search === undefined) {
+      // Browse itself, chosen again: Anki's default search.
+      void defaultSearch().then((query) => {
+        setText(query);
+        return runSearch(query);
+      });
+      return;
+    }
     setText(search);
     void runSearch(search);
   }, [search, runSearch]);
 
+  // The route follows the search shown, so the app sidebar marks its source
+  // only while Browse shows exactly that search, and a click on it applies again.
+  useEffect(() => {
+    if (active === null) return;
+    lastProp.current = active;
+    showSearchInRoute(active);
+  }, [active]);
+
   const submitSearch = (query: string) => {
     setText(query);
     void runSearch(query);
+  };
+
+  /** A scope bar choice: replaces its clause in the search in the field, keeping the rest. */
+  const applyClause = async (kind: ClauseKind, node: NodeInit | null) => {
+    try {
+      const typed = state.current.text.trim();
+      let base = state.current.active ?? "";
+      if (typed !== base) {
+        try {
+          base = typed ? (await core.buildSearchString(parsable(typed))).val : "";
+        } catch {
+          // An unfinished search in the field: narrow the one shown instead.
+        }
+      }
+      const clause = node ? (await core.buildSearchString(node)).val : null;
+      submitSearch(withClause(base, kind, clause));
+    } catch (error) {
+      toast.error(errorText(error));
+    }
   };
 
   const switchMode = useCallback(
@@ -416,26 +466,16 @@ export function BrowseScreen({ search }: { search?: string }) {
     if (noteIds.length > 0) useExport.getState().show({ noteIds });
   };
 
-  /** The sidebar's Add to or Remove from Selected Notes. */
-  const tagSelected = async (tag: string, remove: boolean) => {
-    const { mode: m, selection: sel, ids: list } = state.current;
-    const rows = m ? orderedSelection(sel, list ?? []) : [];
-    if (rows.length === 0) {
-      toast(tr("browsing-no-selection"));
+  const focusEditor = () => {
+    const focus = () =>
+      editorPane.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="checkbox"])')?.focus();
+    if (useBrowseLayout.getState().inspectorOpen) {
+      focus();
       return;
     }
-    try {
-      const noteIds = await noteIdsFor(m!, rows);
-      const out = remove ? await core.removeNoteTags({ noteIds, tags: tag }) : await core.addNoteTags({ noteIds, tags: tag });
-      toast(tr("browsing-notes-updated", { count: out.count }));
-    } catch (error) {
-      toast.error(errorText(error));
-    }
-  };
-
-  const focusEditor = () => {
-    const target = editorPane.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="checkbox"])');
-    target?.focus();
+    // A hidden inspector opens first; its Note loads in a moment.
+    setInspectorOpen(true);
+    window.setTimeout(focus, 120);
   };
 
   const runAction = useCallback(
@@ -453,7 +493,11 @@ export function BrowseScreen({ search }: { search?: string }) {
           focusEditor();
           return;
         case "toggleFilters":
-          setFiltersOpen(!useBrowseLayout.getState().filtersOpen);
+          // Anki's Toggle Sidebar: the app sidebar holds Browse's sources now.
+          usePrefs.getState().toggleSidebar();
+          return;
+        case "toggleInspector":
+          setInspectorOpen(!useBrowseLayout.getState().inspectorOpen);
           return;
         case "toggleMode":
           void switchMode(state.current.mode === "cards" ? "notes" : "cards");
@@ -504,10 +548,12 @@ export function BrowseScreen({ search }: { search?: string }) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [runCore, setFiltersOpen, switchMode],
+    [runCore, setInspectorOpen, switchMode],
   );
 
-  // Anki's browser shortcuts, while this screen is shown.
+  // Anki's browser shortcuts, while this screen is shown. The menu bar runs
+  // the same commands by dispatching these keys, so nothing here asks for a
+  // trusted event or a focused element.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (document.querySelector("[role=dialog]")) return;
@@ -515,12 +561,13 @@ export function BrowseScreen({ search }: { search?: string }) {
       if (!id) return;
       const typing = isEditable(e.target);
       if (typing && !WHILE_TYPING.has(id)) return;
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Element ? e.target : null;
       // Ctrl+= and Ctrl+- are the editor's subscript and superscript.
-      if (target?.isContentEditable && ZOOM.has(id)) return;
+      if (target instanceof HTMLElement && target.isContentEditable && ZOOM.has(id)) return;
       // Home and End move within an open menu or list, not the table.
-      if ((id === "firstCard" || id === "lastCard") && target?.closest?.("[role=menu],[role=listbox],[role=dialog]")) return;
-      if (id === "delete" && !(e.target as HTMLElement | null)?.closest?.("[role=grid]")) return;
+      if ((id === "firstCard" || id === "lastCard") && target?.closest("[role=menu],[role=listbox],[role=dialog]")) return;
+      // Ctrl+Delete deletes from the table, or from the menu bar (no element); not from a control elsewhere.
+      if (id === "delete" && target && target !== document.body && !target.closest("[role=grid]")) return;
       e.preventDefault();
       e.stopPropagation();
       runAction(id);
@@ -636,7 +683,9 @@ export function BrowseScreen({ search }: { search?: string }) {
 
   const flagIcon = (n: number) => <Flag style={{ color: `var(--flag-${n})`, fill: `var(--flag-${n})` }} />;
   const flagIds = [1, 2, 3, 4, 5, 6, 7] as const;
+  const flagName = (n: number) => flagLabels?.[n - 1] ?? tr("actions-flag-number", { number: n });
 
+  /** The page-drawn row menu: shown where the system menu is unavailable. */
   const rowMenu = (
     <>
       {groups.map((group, gi) => (
@@ -658,7 +707,7 @@ export function BrowseScreen({ search }: { search?: string }) {
             <CtxSub label={tr("browsing-flag")} icon={<Flag />}>
               {flagIds.map((n) => (
                 <CtxCheck key={n} checked={flag === n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)}>
-                  {flagLabels?.[n - 1] ?? tr("actions-flag-number", { number: n })}
+                  {flagName(n)}
                 </CtxCheck>
               ))}
             </CtxSub>
@@ -667,6 +716,40 @@ export function BrowseScreen({ search }: { search?: string }) {
       ))}
     </>
   );
+
+  /** The same menu as a native one, for the row just right-clicked (REDESIGN-DESKTOP.md §8). */
+  const nativeRowItems = (row: CurrentState | undefined): NativeItem[] => {
+    const rowCard = row?.card ?? null;
+    const rowFlag = rowCard ? rowCard.flags & 7 : 0;
+    const rowChecks: Partial<Record<ActionId, boolean>> = {
+      toggleSuspend: isSuspended(rowCard),
+      toggleBury: isBuried(rowCard),
+      toggleMark: !!row?.marked,
+    };
+    const item = (id: ActionId): NativeItem => ({ label: actionLabel(id), accelerator: accelerator(id), checked: rowChecks[id], run: () => runAction(id) });
+    const out: NativeItem[] = [];
+    groups.forEach((group, gi) => {
+      if (gi > 0) out.push("-");
+      out.push(...group.map(item));
+      if (gi === 2) {
+        out.push({
+          label: tr("browsing-flag"),
+          items: flagIds.map((n) => ({ label: flagName(n), checked: rowFlag === n, accelerator: accelerator(`flag${n}`), run: () => runAction(`flag${n}`) })),
+        });
+      }
+    });
+    return out;
+  };
+
+  /** Right-click on a row: the system's menu, built once the row's state is read. Resolves false to fall back to the page's. */
+  const showRowMenu = async (id: bigint): Promise<boolean> => {
+    const m = state.current.mode;
+    if (!m) return false;
+    const row = await fetchCurrentState(m, id).catch(() => undefined);
+    const items = nativeRowItems(row);
+    // An accelerator the system cannot read fails the whole menu; try once without.
+    return (await popupMenu(items)) || (await popupMenu(withoutAccelerators(items)));
+  };
 
   const moreMenu = (
     <MenuContent>
@@ -747,7 +830,7 @@ export function BrowseScreen({ search }: { search?: string }) {
     if (!box) return;
     target.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) =>
-      below ? setEditorFractionBelow((box.bottom - ev.clientY) / box.height) : setEditorFraction((box.right - ev.clientX) / box.width);
+      below ? setEditorFractionBelow((box.bottom - ev.clientY) / box.height) : setInspectorWidth(box.right - ev.clientX);
     const up = () => {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", up);
@@ -758,16 +841,28 @@ export function BrowseScreen({ search }: { search?: string }) {
 
   const storedWidths = useBrowseLayout((s) => (mode ? s.widths[mode] : undefined));
   const tableNeed = columns.reduce((sum, key) => sum + (storedWidths?.[key] ?? defaultWidth(key)), 0);
-  const editorPx = editorWidth(bodyWidth, editorFraction, tableNeed);
   const editorStyle = below
     ? { height: bodySize.height > 0 ? Math.round(bodySize.height * editorFractionBelow) : `${editorFractionBelow * 100}%`, minHeight: 160 }
-    : { width: bodyWidth > 0 ? editorPx : `${editorFraction * 100}%`, minWidth: EDITOR_MIN };
+    : { width: bodyWidth > 0 ? inspectorWidthFor(bodyWidth, inspectorWidth, tableNeed) : inspectorWidth, minWidth: EDITOR_MIN };
 
   const single = selection.selected.size === 1 ? [...selection.selected][0] : null;
   const editorNoteId = mode === "notes" ? single : single !== null && current?.card?.id === single ? current.noteId : null;
   const total = ids?.length ?? 0;
-  const countText = mode === "notes" ? tr("browsing-note-count", { count: total }) : tr("card-templates-card-count", { count: total });
   const collectionEmpty = (active ?? "").trim() === "" || active === "deck:*";
+
+  // "1 204 Cards shown · 3 selected" in the toolbar, under the area's title.
+  const shown =
+    mode === "notes"
+      ? total === 1
+        ? tb("notesShownOne")
+        : tb("notesShown", { count: total })
+      : total === 1
+        ? tb("cardsShownOne")
+        : tb("cardsShown", { count: total });
+  // While Cards|Notes switches, the rows are briefly unknown: the count stays until they arrive.
+  const subtitle = useRef<string | null>(null);
+  if (ids && mode) subtitle.current = selection.selected.size > 1 ? `${shown} · ${tb("selected", { count: selection.selected.size })}` : shown;
+  useToolbarSubtitle(subtitle.current);
 
   const empty = (
     <div className="max-w-[420px] text-center">
@@ -788,31 +883,18 @@ export function BrowseScreen({ search }: { search?: string }) {
   const shortcutTitle = (id: ActionId) => withChord(actionLabel(id), keyLabel(id));
 
   return (
-    <div className="flex h-full min-h-0">
-      {filtersOpen && (
-        <aside className="w-[220px] shrink-0 border-r border-line bg-sidebar-pane">
-          <FilterSidebar search={active ?? ""} onSearch={submitSearch} onTagNotes={(tag, remove) => void tagSelected(tag, remove)} />
-        </aside>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
-          <IconButton
-            label={withChord(filtersOpen ? tb("hideFilters") : tb("showFilters"), keyLabel("toggleFilters"))}
-            aria-pressed={filtersOpen}
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <PanelLeft />
-          </IconButton>
+    <div className="flex h-full min-h-0 flex-col">
+      <ToolbarItems>
+        <div className="flex min-w-0 items-center gap-1">
           <form
             role="search"
-            className="relative min-w-[160px] max-w-[560px] flex-1"
+            className="relative w-[240px] min-w-[140px] shrink"
             onSubmit={(e) => {
               e.preventDefault();
               submitSearch(text);
             }}
           >
-            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
             <TextField
               ref={searchField}
               value={text}
@@ -825,163 +907,162 @@ export function BrowseScreen({ search }: { search?: string }) {
               }}
               placeholder={tr("browsing-search-bar-hint")}
               aria-label={tr("actions-search")}
+              title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
               aria-invalid={!!searchError}
               aria-describedby={searchError ? "browse-search-error" : undefined}
               spellCheck={false}
-              className="ps-8 pe-8"
+              className="h-7 ps-7 pe-7"
             />
-            {searching && <Spinner className="absolute end-2.5 top-1/2 -translate-y-1/2" />}
+            <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
           </form>
           <Segmented
             label={tr("browsing-toggle-showing-cards-notes")}
+            size="sm"
+            className={cn("ms-1", toolSegmented)}
             value={mode ?? "cards"}
             onChange={(m) => void switchMode(m)}
             options={[
-              { value: "cards", label: tr("browsing-cards") },
-              { value: "notes", label: tr("browsing-notes") },
+              { value: "cards", label: tr("browsing-cards"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
+              { value: "notes", label: tr("browsing-notes"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
             ]}
           />
-          <div className="ms-auto flex items-center gap-0.5">
-            <IconButton label={shortcutTitle("preview")} disabled={!hasSelection} onClick={() => runAction("preview")}>
-              <Eye />
-            </IconButton>
-            <IconButton label={shortcutTitle("cardInfo")} disabled={!hasSelection} onClick={() => runAction("cardInfo")}>
-              <Info />
-            </IconButton>
-            <IconButton label={shortcutTitle("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
-              <FolderInput />
-            </IconButton>
-            <Menu>
-              <MenuTrigger asChild disabled={!hasSelection}>
-                <IconButton label={tr("browsing-flag")} disabled={!hasSelection}>
-                  {flag ? flagIcon(flag) : <Flag />}
-                </IconButton>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuLabel>{tr("browsing-flag")}</MenuLabel>
-                {flagIds.map((n) => (
-                  <MenuItem key={n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)}>
-                    {flagIcon(n)}
-                    {flagLabels?.[n - 1] ?? tr("actions-flag-number", { number: n })}
-                  </MenuItem>
-                ))}
-                {flag > 0 && (
-                  <>
-                    <MenuSeparator />
-                    <MenuItem onSelect={() => runAction(`flag${flag}` as ActionId)}>
-                      <FlagOff />
-                      {tb("flagNone")}
-                    </MenuItem>
-                  </>
-                )}
-              </MenuContent>
-            </Menu>
-            <IconButton
-              label={shortcutTitle("toggleSuspend")}
-              aria-pressed={isSuspended(card)}
-              disabled={!hasSelection}
-              onClick={() => runAction("toggleSuspend")}
-              className={cn(isSuspended(card) && "bg-accent-soft text-accent-ink")}
-            >
-              <CirclePause />
-            </IconButton>
-            <IconButton
-              label={shortcutTitle("toggleMark")}
-              aria-pressed={!!current?.marked}
-              disabled={!hasSelection}
-              onClick={() => runAction("toggleMark")}
-              className={cn(current?.marked && "bg-accent-soft text-accent-ink")}
-            >
-              <Star />
-            </IconButton>
-            <IconButton label={shortcutTitle("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
-              <Trash2 />
-            </IconButton>
-            <Menu>
-              <MenuTrigger asChild>
-                <IconButton label={t("study.more")}>
-                  <MoreHorizontal />
-                </IconButton>
-              </MenuTrigger>
-              {moreMenu}
-            </Menu>
-          </div>
-        </div>
-
-        {searchError && (
-          <p id="browse-search-error" role="alert" className="selectable shrink-0 border-b border-line bg-[color-mix(in_oklab,var(--danger)_7%,transparent)] px-4 py-1.5 text-caption text-danger">
-            {searchError}
-          </p>
-        )}
-
-        <div ref={body} className={cn("flex min-h-0 flex-1", below && "flex-col")}>
-          <section className="min-h-0 min-w-0 flex-1" aria-label={mode === "notes" ? tr("browsing-notes") : tr("browsing-cards")}>
-            {mode && allColumns ? (
-              <Table
-                ref={table}
-                mode={mode}
-                columns={columns}
-                allColumns={allColumns}
-                ids={ids}
-                generation={generation}
-                ready={generation > 0}
-                selection={selection}
-                onSelection={setSelection}
-                sort={sort}
-                onSort={onSort}
-                onToggleColumn={(key) => void onToggleColumn(key)}
-                rowMenu={rowMenu}
-                onEnter={focusEditor}
-                empty={empty}
-              />
-            ) : (
-              <div className="grid h-full place-items-center">
-                <Spinner className="size-5" />
-              </div>
-            )}
-          </section>
-
-          <div
-            role="separator"
-            aria-orientation={below ? "horizontal" : "vertical"}
-            aria-label={tb("resizePane")}
-            onPointerDown={startEditorResize}
-            onDoubleClick={() => (below ? setEditorFractionBelow(0.5) : setEditorFraction(0.4))}
-            className={cn("group relative shrink-0 bg-line", below ? "h-px cursor-row-resize" : "w-px cursor-col-resize")}
+          <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+          <ToolIconButton label={shortcutTitle("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
+            <FolderInput />
+          </ToolIconButton>
+          <ToolIconButton label={shortcutTitle("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
+            <Tag />
+          </ToolIconButton>
+          <Menu>
+            <MenuTrigger asChild disabled={!hasSelection}>
+              <ToolIconButton label={tr("browsing-flag")} disabled={!hasSelection}>
+                {flag ? flagIcon(flag) : <Flag />}
+              </ToolIconButton>
+            </MenuTrigger>
+            <MenuContent>
+              <MenuLabel>{tr("browsing-flag")}</MenuLabel>
+              {flagIds.map((n) => (
+                <MenuCheckItem key={n} checked={flag === n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)} icon={flagIcon(n)}>
+                  {flagName(n)}
+                </MenuCheckItem>
+              ))}
+              <MenuSeparator />
+              <MenuItem disabled={flag === 0} onSelect={() => runAction(`flag${flag}` as ActionId)}>
+                <FlagOff />
+                {tb("flagNone")}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+          <ToolIconButton
+            label={shortcutTitle("toggleSuspend")}
+            aria-pressed={isSuspended(card)}
+            disabled={!hasSelection}
+            onClick={() => runAction("toggleSuspend")}
           >
-            <span
-              className={cn(
-                "absolute transition-colors duration-[var(--dur-fast)] group-hover:bg-accent-soft",
-                below ? "inset-x-0 -bottom-1 -top-1" : "inset-y-0 -left-1 -right-1",
-              )}
+            <CirclePause />
+          </ToolIconButton>
+          <ToolIconButton label={shortcutTitle("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
+            <Trash2 />
+          </ToolIconButton>
+          <Menu>
+            <MenuTrigger asChild>
+              <ToolIconButton label={t("study.more")}>
+                <MoreHorizontal />
+              </ToolIconButton>
+            </MenuTrigger>
+            {moreMenu}
+          </Menu>
+          <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+          <ToolIconButton
+            label={withChord(inspectorOpen ? tb("hideInspector") : tb("showInspector"), keyLabel("toggleInspector"))}
+            aria-pressed={inspectorOpen}
+            onClick={() => runAction("toggleInspector")}
+          >
+            <PanelRight />
+          </ToolIconButton>
+        </div>
+      </ToolbarItems>
+
+      <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} />
+
+      {searchError && (
+        <p id="browse-search-error" role="alert" className="selectable shrink-0 border-b border-line bg-[color-mix(in_oklab,var(--danger)_7%,transparent)] px-4 py-1.5 text-caption text-danger">
+          {searchError}
+        </p>
+      )}
+
+      <div ref={body} className={cn("flex min-h-0 flex-1", below && "flex-col")}>
+        <section className="min-h-0 min-w-0 flex-1" aria-label={mode === "notes" ? tr("browsing-notes") : tr("browsing-cards")}>
+          {mode && allColumns ? (
+            <Table
+              ref={table}
+              mode={mode}
+              columns={columns}
+              allColumns={allColumns}
+              ids={ids}
+              generation={generation}
+              ready={generation > 0}
+              selection={selection}
+              onSelection={setSelection}
+              sort={sort}
+              onSort={onSort}
+              onToggleColumn={(key) => void onToggleColumn(key)}
+              rowMenu={rowMenu}
+              onRowMenu={nativeMenus ? showRowMenu : undefined}
+              onEnter={focusEditor}
+              empty={empty}
             />
-          </div>
+          ) : (
+            <div className="grid h-full place-items-center">
+              <LateSpinner className="size-5" />
+            </div>
+          )}
+        </section>
 
-          <aside
-            ref={editorPane}
-            className="shrink-0 overflow-hidden bg-bg"
-            style={editorStyle}
-          >
-            {editorNoteId !== null ? (
-              <NoteEditor key={String(editorNoteId)} noteId={editorNoteId} />
-            ) : (
-              <div className="grid h-full place-items-center px-8 text-center">
-                <div>
-                  <p className="tabular text-body font-medium text-ink">
-                    {selection.selected.size > 1 ? tb("selected", { count: selection.selected.size }) : tb("nothingSelected")}
-                  </p>
-                  {selection.selected.size > 1 && <p className="mt-1.5 text-caption leading-relaxed text-ink-3">{tb("selectedLead")}</p>}
+        {inspectorOpen && (
+          <>
+            <div
+              role="separator"
+              aria-orientation={below ? "horizontal" : "vertical"}
+              aria-label={tb("resizePane")}
+              onPointerDown={startEditorResize}
+              onDoubleClick={() => (below ? setEditorFractionBelow(0.5) : setInspectorWidth(INSPECTOR_DEFAULT))}
+              className={cn("group relative shrink-0 bg-line", below ? "h-px cursor-row-resize" : "w-px cursor-col-resize")}
+            >
+              <span
+                className={cn(
+                  "absolute transition-colors duration-[var(--dur-fast)] group-hover:bg-line-strong",
+                  below ? "inset-x-0 -bottom-1 -top-1" : "inset-y-0 -left-1 -right-1",
+                )}
+              />
+            </div>
+
+            <aside ref={editorPane} aria-label={trLabel("qt-accel-note")} className="shrink-0 overflow-hidden bg-bg" style={editorStyle}>
+              {editorNoteId !== null ? (
+                <NoteEditor key={String(editorNoteId)} noteId={editorNoteId} />
+              ) : (
+                <div className="grid h-full place-items-center px-8 text-center">
+                  <div>
+                    <p className="tabular text-body font-medium text-ink">
+                      {selection.selected.size > 1 ? tb("selected", { count: selection.selected.size }) : tb("nothingSelected")}
+                    </p>
+                    {selection.selected.size > 1 && <p className="mt-1.5 text-caption leading-relaxed text-ink-3">{tb("selectedLead")}</p>}
+                  </div>
                 </div>
-              </div>
-            )}
-          </aside>
-        </div>
-
-        <footer className="tabular flex h-7 shrink-0 items-center gap-3 border-t border-line px-4 text-caption text-ink-3">
-          <span>{ids ? countText : ""}</span>
-          {selection.selected.size > 0 && <span>{tb("selected", { count: selection.selected.size })}</span>}
-        </footer>
+              )}
+            </aside>
+          </>
+        )}
       </div>
+
+      {saving && (
+        <SaveSearchDialog
+          onClose={() => setSaving(false)}
+          onSubmit={async (name) => {
+            await saveSearch(name, state.current.active ?? "");
+          }}
+        />
+      )}
 
       {actions.dialogs}
     </div>

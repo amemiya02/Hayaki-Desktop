@@ -1,50 +1,56 @@
 ---
 name: Hayaki Desktop
-description: Native Desktop, Tinted. A first-class desktop Anki client with a Theme-tinted source list over the OS backdrop, an opaque quiet work area and a Card that takes the window.
+description: Ink & Signal, windowed. A first-class desktop Anki client with a menu bar for every command, one unified toolbar, a neutral source list over the OS backdrop, separate Settings and Add windows, an opaque quiet work area and a Card that takes the window.
 colors:
-  accent: "#2c776e"
-  accent-dark: "#7ed6ca"
+  accent: "#2e4266"
+  accent-dark: "#eceef2"
   on-accent: "#ffffff"
-  on-accent-dark: "#0f1414"
-  accent-ink: "#23635c"
-  accent-hover: "#2c6d66"
-  accent-hover-dark: "#8fdbd0"
-  sidebar: "#e4ebeb"
-  sidebar-dark: "#222729"
-  sidebar-black: "#101414"
-  sidebar-material: "color-mix(in oklab, #2c776e 7%, rgb(242 244 245 / 0.55))"
-  sidebar-material-dark: "color-mix(in oklab, #7ed6ca 7%, rgb(28 30 32 / 0.45))"
-  bg: "#f6f7f9"
+  on-accent-dark: "#172033"
+  accent-ink: "#253655"
+  accent-hover: "#2b3e5f"
+  accent-hover-dark: "#eef0f4"
+  sidebar: "#e8edf3"
+  sidebar-dark: "#1b1f27"
+  sidebar-black: "#0b0d10"
+  sidebar-material: "rgb(232 237 243 / 0.62)"
+  sidebar-material-dark: "rgb(27 31 39 / 0.55)"
+  bg: "#ffffff"
   surface: "#ffffff"
-  surface-2: "#f0f2f5"
-  surface-3: "#e7eaee"
+  surface-2: "#f3f5f8"
+  surface-3: "#e9edf2"
   raised: "#ffffff"
-  line: "#e2e6eb"
-  line-strong: "#cdd3da"
-  ink: "#1b1e20"
-  ink-2: "#555c62"
-  ink-3: "#6f777d"
+  line: "#dce1e8"
+  line-strong: "#c5ccd6"
+  selected: "#e3e8f1"
+  selected-idle: "#eceff3"
+  ink: "#141922"
+  ink-2: "#4a5262"
+  ink-3: "#5f6777"
   knob: "#ffffff"
-  bg-dark: "#111315"
-  surface-dark: "#171a1d"
-  surface-2-dark: "#1e2125"
-  surface-3-dark: "#262a2f"
-  raised-dark: "#212529"
-  line-dark: "#282c31"
-  line-strong-dark: "#373c42"
-  ink-dark: "#ebedef"
-  ink-2-dark: "#b2b8bc"
-  ink-3-dark: "#92999f"
+  bg-dark: "#171b22"
+  surface-dark: "#171b22"
+  surface-2-dark: "#1f242d"
+  surface-3-dark: "#272d38"
+  raised-dark: "#222833"
+  line-dark: "#2c323d"
+  line-strong-dark: "#3a414d"
+  selected-dark: "#2a3242"
+  selected-idle-dark: "#232934"
+  ink-dark: "#eceff4"
+  ink-2-dark: "#b4bbc7"
+  ink-3-dark: "#9aa2af"
   knob-dark: "#f4f5f6"
   bg-black: "#000000"
-  surface-black: "#0a0b0c"
-  surface-2-black: "#121315"
-  surface-3-black: "#1a1c1e"
-  raised-black: "#141517"
-  line-black: "#222426"
-  line-strong-black: "#2e3134"
+  surface-black: "#000000"
+  surface-2-black: "#0e1014"
+  surface-3-black: "#171a20"
+  raised-black: "#12151a"
+  line-black: "#23272e"
+  line-strong-black: "#30353d"
+  selected-black: "#20252f"
+  selected-idle-black: "#16191f"
   canvas: "#ffffff"
-  canvas-dark: "#17191a"
+  canvas-dark: "#171b22"
   count-new: "#1f5bc4"
   count-learn: "#b3261e"
   count-due: "#1b6e3a"
@@ -59,7 +65,7 @@ colors:
   mature-dark: "#3f9c5f"
   answer-hard-dark: "#f0c36d"
   stat-relearn: "#e1998e"
-  stat-filtered: "#bdbebf"
+  stat-filtered: "#babcbf"
   stat-relearn-dark: "#cf7a74"
   stat-filtered-dark: "#7d8285"
   danger: "#b3261e"
@@ -86,28 +92,28 @@ colors:
   flag-pink-dark: "#ec8fd8"
   flag-turquoise-dark: "#4fd0c6"
   flag-purple-dark: "#b48cf0"
-  theme-hayaki: "#2c776e"
-  theme-hayaki-dark: "#7ed6ca"
-  theme-sakura: "#b04663"
-  theme-sakura-dark: "#ff9db7"
-  theme-matcha: "#50743f"
-  theme-matcha-dark: "#a8cf8e"
-  theme-ocean: "#0a6e9e"
-  theme-ocean-dark: "#5ec4f0"
-  theme-indigo: "#3a5bd9"
-  theme-indigo-dark: "#8fa8ff"
-  theme-wisteria: "#745ab9"
-  theme-wisteria-dark: "#b9a3f5"
-  theme-amber: "#916019"
-  theme-amber-dark: "#f5c451"
+  theme-hayaki: "#2e4266"
+  theme-hayaki-dark: "#eceef2"
+  theme-sakura: "#80183c"
+  theme-sakura-dark: "#ffe8ed"
+  theme-matcha: "#254713"
+  theme-matcha-dark: "#dbf0ce"
+  theme-ocean: "#015379"
+  theme-ocean-dark: "#d4f0ff"
+  theme-indigo: "#1a2ba8"
+  theme-indigo-dark: "#e4ebff"
+  theme-wisteria: "#4e318c"
+  theme-wisteria-dark: "#ece7ff"
+  theme-amber: "#593701"
+  theme-amber-dark: "#feedc9"
   theme-sumi: "#4a4a4f"
-  theme-sumi-dark: "#c7c7cc"
-  theme-paper: "#8a5a2b"
-  theme-paper-dark: "#d9a86c"
+  theme-sumi-dark: "#e6e6f6"
+  theme-paper: "#5e3401"
+  theme-paper-dark: "#ffebd4"
   theme-paper-canvas: "#f6f1e7"
   theme-paper-canvas-dark: "#1e1a15"
-  theme-midnight: "#1a757f"
-  theme-midnight-dark: "#5ee6ee"
+  theme-midnight: "#024f56"
+  theme-midnight-dark: "#c2f3f5"
   theme-midnight-canvas: "#eef3fa"
   theme-midnight-canvas-dark: "#0b1426"
 typography:
@@ -178,7 +184,12 @@ spacing:
   sidebar-min: "200px"
   sidebar-max: "380px"
   toolbar: "52px"
+  traffic-inset: "78px"
+  inspector: "300px"
+  browse-inspector: "360px"
+  scope-bar: "36px"
   study-strip: "44px"
+  settings-window: "680px"
   tool-rail: "48px"
 components:
   button-primary:
@@ -225,6 +236,19 @@ components:
     textColor: "{colors.ink-2}"
     rounded: "{rounded.control}"
     size: "32px"
+  toolbar-button:
+    textColor: "{colors.ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.control}"
+    padding: "0 10px"
+    height: "28px"
+  toolbar-button-hover:
+    backgroundColor: "{colors.selected-idle}"
+  toolbar-button-pressed:
+    backgroundColor: "{colors.selected}"
+  toolbar-button-prominent:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
   text-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -279,29 +303,66 @@ components:
   nav-item:
     textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.control-sm}"
-    padding: "0 10px"
-    height: "30px"
-  nav-item-active:
-    textColor: "{colors.accent-ink}"
-  count-pill:
-    textColor: "{colors.count-new}"
-    typography: "{typography.control}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.sm}"
     padding: "0 8px"
-    height: "22px"
+    height: "28px"
+  nav-item-active:
+    backgroundColor: "{colors.selected}"
+    textColor: "{colors.ink}"
+  outline-row:
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "36px"
+  outline-row-selected:
+    backgroundColor: "{colors.selected}"
+  inspector:
+    backgroundColor: "{colors.surface-2}"
+    padding: "16px"
+    width: "300px"
+  scope-pop-up:
+    textColor: "{colors.ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    padding: "0 8px"
+    height: "26px"
+  study-strip:
+    backgroundColor: "{colors.surface-2}"
+    height: "44px"
+  undo-chip:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "24px"
+  show-answer:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.popover}"
+    height: "44px"
   answer-button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.answer-good}"
-    typography: "{typography.body}"
-    rounded: "{rounded.group}"
-    height: "60px"
+    typography: "{typography.title}"
+    rounded: "{rounded.popover}"
+    height: "56px"
   group-container:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.group}"
   dialog-group:
     backgroundColor: "{colors.surface-2}"
     rounded: "{rounded.popover}"
+  settings-pane-tab:
+    textColor: "{colors.ink-2}"
+    typography: "{typography.micro}"
+    rounded: "{rounded.control}"
+    height: "50px"
+  settings-pane-tab-selected:
+    backgroundColor: "{colors.selected}"
+    textColor: "{colors.ink}"
   menu:
     backgroundColor: "{colors.raised}"
     rounded: "{rounded.popover}"
@@ -348,58 +409,60 @@ components:
 
 ## Overview
 
-**Creative North Star: "Native Desktop, Tinted"**
+**Creative North Star: "Ink & Signal, Windowed"**
 
-Hayaki Desktop is built to sit among the platform's own best apps (Apple Notes, Finder, Windows 11 Settings): a source-list sidebar tinted with the current Theme and, where the OS draws one, letting the window backdrop through; an opaque white or near-black work area; system UI fonts at desktop density. It is neither a phone layout stretched across a monitor nor Anki's Qt-and-web patchwork, and it refuses the grey SaaS sidebar with one blue button. The Theme accent is the only voice the frame has; everything else is a neutral role derived from it and the Appearance.
+Hayaki Desktop is built to sit among the platform's own apps (Finder, Notes, Windows 11 Settings): a menu bar holding every command, one 52px toolbar that is also the macOS title bar, a neutral source-list sidebar that lets the window backdrop through where the OS draws one, an opaque work area with an Inspector beside the selection, and separate windows for Settings and Add. It is neither a phone layout stretched across a monitor nor Anki's Qt-and-web patchwork. Neutrals carry the window, Anki's signal colours carry meaning, and the Theme accent marks the first action, focus and the caret.
 
-The study screen is where the system pays off. Starting a session collapses the sidebar and toolbar in one 200ms move into a 44px strip on the Theme canvas, with a 2px accent line draining as Cards are answered; Escape restores the shell. The Card then leads, rendered on its own origin, never restyled by the interface, and the next Card is pre-rendered so an answer lands in under 120ms. Everything around it (counts, answer buttons, menus) stays small, flat and quiet.
+The main window shows one area at a time (Decks, Browse, Statistics), or a page that replaces it for one task behind a Back button. Settings and Add open once each, work on the main window's profile and hand it navigation, sync and profile changes.
 
-Every colour is a role, never a literal, across ten Themes and three resolved Appearances (Light, Dark, Black). The tokens above are the Hayaki Theme in Light unless suffixed `-dark` or `-black`; Black reuses Dark's accents and signals over true black. The other Themes swap only the accent pair and, for Paper and Midnight, the study canvas. The window keeps the native OS caption on purpose, so Windows Snap Layouts keep working.
+The study screen is where the system pays off. Starting a session removes the sidebar and toolbar at once and leaves a 44px study strip over the Card on the Theme canvas, with a 2px line filling in `ink-3` as Cards are answered; Esc restores the window. The Card leads, rendered on its own origin and never restyled by the interface, with the next Card pre-rendered. Everything around it stays small, flat and quiet, and Show Answer is a neutral bar, not the accent.
+
+Every colour is a role, never a literal, across ten Themes and three resolved Appearances (Light, Dark, Black). The tokens above are the Hayaki Theme in Light unless suffixed `-dark` or `-black`; Black reuses Dark's accents and signals over true black. The other Themes swap only the accent pair and, for Paper and Midnight, the study canvas. Chords are written with ⌘; they are Ctrl on Windows and Linux.
 
 **Key Characteristics:**
-- Theme-tinted sidebar (accent mixed 7% into a cool neutral in Light, 6% in Dark, 5% in Black); over Mica on Windows 11 and vibrancy on macOS it becomes a translucent tint. The work area is always opaque.
-- A sidebar the person can collapse (Ctrl+\) and resize (200 to 380px).
-- One filled accent button per screen state; selection, focus rings, the progress line and pressed tools carry the accent.
+- A neutral sidebar that never takes the Theme's hue, translucent over Mica on Windows 11 and vibrancy on macOS. The work area and the secondary windows are always opaque.
+- Every command in the menu bar (behind a ⋯ button on Windows and Linux); context menus, toolbar pull-downs and confirmations are the system's.
+- One prominent accent item per area; row selection is a neutral fill that turns idle grey when the list loses focus or the window is not key.
 - Anki's blue, red and green appear only on new, learning and due counts, the Card-state charts and the four answers; flags, marked, suspended and buried keep Anki's own colours.
-- Flat at rest; one shadow (`shadow-pop`) for things that float: menus, popovers, tooltips, dialogs, the command palette, the shortcuts sheet, toasts.
-- Grouped containers with 12px corners on screens and 10px inset groups in dialogs; controls at 7 to 10px corners.
-- Hierarchy by size and weight in the system face, on an eight-step scale; tabular figures for every number.
+- Views cut: no fades, rises or springs, and nothing for the first 500ms of a load, then a small spinner.
+- Flat at rest; one shadow (`shadow-pop`) for things that float; hierarchy by size and weight in the system face; tabular figures for every number.
 
 ## Colors
 
-One Theme accent over cool, nearly hue-less neutrals, with Anki's signal and marker colours held to their meanings.
+One Theme accent for actions and focus, over cool neutrals that never take its hue, with Anki's signal and marker colours held to their meanings.
 
 ### Primary
-- **Hayaki Teal** (`accent`, `accent-dark`): the Theme accent. Fills the one primary button, the profile avatar, the Switch track when on, the study progress line and focus rings (2px outline, 2px offset). Each of the ten Themes (`theme-*`) supplies a Light accent that reaches 4.5:1 on its ground and a Dark accent that Black reuses.
-- **Accent Ink** (`accent-ink`): the accent mixed 88% with black in Light (the accent itself in Dark). Text and icons on accent-tinted ground: the active nav item, the selected Theme name, filtered Deck names, pressed tools, checkmarks, CodeMirror keywords and field references.
+- **Hayaki Slate** (`accent`, `accent-dark`): the Theme accent, a deep slate in Light and a pale paper in Dark, where `on-accent` turns dark. Fills primary buttons, the toolbar's Study, the Switch track when on and the profile avatar; draws focus rings (2px outline, 2px offset), the focused field border and the caret. Each of the ten Themes (`theme-*`) supplies a deep ink of its hue for Light and a tinted paper for Dark, which Black reuses.
+- **Accent Ink** (`accent-ink`): the accent mixed 88% with black in Light (the accent itself in Dark). Text and icons on accent-tinted ground: the chosen row in pick lists, Deck Options' current section, checkmarks, toast actions, links, CodeMirror keywords and field references.
 - **Accent Hover** (`accent-hover`): the accent with 10% ink in Light, 12% white in Dark. The primary button's hover.
-- **Accent Soft / Softer** (accent at 13% / 7% over transparent in Light, 24% / 9% in Dark): the selected nav item, highlighted menu and palette items, pressed tool-rail buttons, the 3px field focus halo; Softer marks keyboard-focused Deck rows, drop targets and the editor's active line. **Selection** is the accent at 22% (32% in Dark).
+- **Accent Soft / Softer** (accent at 13% / 7% in Light, 24% / 9% in Dark): highlighted menu and palette items, pressed editor and tool-rail buttons, the chosen row in pick lists, valid Deck drop targets, the 3px field focus halo; Softer marks the code editor's active line, masks being drawn and field drop targets. **Selection** (text) is the accent at 22% (32% in Dark).
 
 ### Secondary
-- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. Counts above zero wear their colour on a `--tint-pill` pill; the queue bar draws new, learning, due in that order.
+- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. A count above zero wears its colour; the Today bar draws new, learning, due in that order; each answer button tints its signal over `surface`.
 - **Statistics Series** (`stat-relearn`, `stat-filtered`): relearning is the learning red mixed 50% toward the surface in Light, and reviews in filtered Decks are ink at 26% over the surface. In Dark and Black both are fixed values (`stat-relearn-dark`, `stat-filtered-dark`) held at 3:1 or more on the panels, because mixing toward a dark surface drops under 3:1.
-- **Markers** (`marked` indigo, `suspended` yellow, `buried` grey): Anki's Note and Card markers. The study strip's star, Browse's row tints and the Browse filter icons. They never borrow answer or flag colours.
+- **Markers** (`marked` indigo, `suspended` yellow, `buried` grey): Anki's Note and Card markers. The study strip's star, Browse's row tints and the scope bar's Card State dots. They never borrow answer or flag colours.
 - **Flags** (`flag-red` to `flag-purple`, with Dark values): Anki's seven flags, as `--flag-1` to `--flag-7`. Flag icons, and on Browse rows a `--tint-row` tint plus a 3px stripe.
 
 ### Neutral
-- **Ground** (`bg`, `surface`, `raised`): white in Light; a `bg-dark` work area with `surface-dark` groups and `raised-dark` popovers in Dark; true black in Black.
-- **Recessed** (`surface-2`, `surface-3`): table header rows, the toolbar and sheet search fields, Kbd keys, hover fills, dialog inset groups, the Segmented track, stepper hovers and the calendar's empty cells.
-- **Hairlines** (`line`, `line-strong`, `line-soft`): every border; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides rows in the Deck table, the profile list and the shortcuts sheet.
-- **Ink** (`ink`, `ink-2`, `ink-3`): primary text, secondary text and icons, tertiary text and zero counts.
-- **Knob** (`knob`): the Switch knob, white in Light and `#f4f5f6` in Dark.
-- **Sidebar Pane** (`sidebar-pane`, the sidebar tint 60% over `bg`): Browse's filter column.
-- **Study Canvas** (`canvas`): the Card's ground. White / `#17191a` by default, warm paper or cool blue for the Paper and Midnight Themes, black in Black.
-- **Danger** (`danger`, `on-danger`): destructive menu items, the danger button and its text, field errors.
+- **Ground** (`bg`, `surface`, `raised`): one white for the window and its lists in Light; `bg-dark` with `raised-dark` popovers in Dark; true black in Black. Lists sit on the window without a container.
+- **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, settings groups, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
+- **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill.
+- **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
+- **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits and the study progress fill.
+- **Knob** (`knob`): the Switch knob.
+- **Sidebar** (`sidebar`): a cool neutral, not tinted by the Theme; translucent over a backdrop (see Elevation).
+- **Study Canvas** (`canvas`): the Card's ground. White / `#171b22` by default, warm paper or cool blue for the Paper and Midnight Themes, black in Black.
+- **Danger** (`danger`, `on-danger`): destructive menu items, the danger button and its text, field and search errors.
 
 ### Tint strengths
-One tint strength per job, as tokens: `--tint-pill` 11% (14% in Dark) for count pills, `--tint-row` 13% (16% in Dark) for marked, suspended, buried and flag rows, `--tint-halo` 18% for the danger focus halo.
+One tint strength per job, as tokens: `--tint-answer` 10% (14% in Dark and Black) for the answer buttons, mixed in sRGB over `surface`; `--tint-pill` 11% (14% in Dark) for pill badges; `--tint-row` 13% (16% in Dark) for marked, suspended, buried and flag rows; `--tint-halo` 18% for the danger focus halo.
 
 ### Named Rules
-**The One Accent Rule.** Each screen state has at most one filled accent button (Study on Decks, Study Now on a Deck, Show Answer in Study, Save in Deck Options, Add in Add, Open in the profile chooser). Dialogs carry their own single primary. The toolbar's Import and Add are secondary.
+**The One Accent Rule.** Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.
 
 **The Anki Signal Rule.** Blue, red and green mean new, learning and due; the four answer colours mean the four answers; flag and marker colours mean flags and markers. Card states never take the Theme accent, so they read the same in every Theme.
 
-**The Earned Pill Rule.** A count wears its colour, weight 600 and a tinted pill only when it is above zero. A zero is `ink-3` at weight 400 with no pill.
+**The Earned Colour Rule.** A count wears its colour and weight 600 only when it is above zero. A zero is `ink-3` at weight 400. Counts carry no pill.
 
 **The Role Not Hex Rule.** Surfaces read roles from `src/styles/app.css`; Themes change only the accent pair and canvas. A new surface writes no hex value. The only literal colours in components are content palettes the person picks from (editor text and highlight colours, Image Occlusion mask fills) and the Theme swatches, which preview other Themes.
 
@@ -413,14 +476,14 @@ One tint strength per job, as tokens: `--tint-pill` 11% (14% in Dark) for count 
 **Character:** the platform's own UI face at desktop size, with Windows 11's optical sizes riding on the scale, so the app reads as native rather than branded. The root is 14px at line-height 1.45; most controls set 13px.
 
 ### Hierarchy
-- **Display** (600, 28px, 1.2, Display optical size): the Deck Overview title only.
-- **Headline** (600, 22px, 1.3, Display optical size): the Decks summary sentence, the Finished screen and the profile chooser.
-- **Heading** (600, 18px, 1.35): empty states, the error screen, section heads in Add.
-- **Title** (600, 15px, 1.4): the toolbar screen title, dialog and sheet titles, the command palette input, Show Answer.
-- **Body** (400, 14px, 1.5): Settings row labels, Deck descriptions (max 62ch), command palette items, answer labels (600), large buttons.
-- **Control** (500, 13px, 1.45): buttons, nav items, menu items, fields, Segmented options, counts.
-- **Caption** (400 to 600, 12px, 1.45, Small optical size): hints, legends, tooltips, menu shortcuts, intervals, sidebar group labels (600 `ink-2`), dialog section labels.
-- **Micro** (500, 11px, 1.35, Small optical size): Kbd keys, the answer key row, the avatar initial.
+- **Display** (600, 28px, 1.2, Display optical size): kept in the scale; no screen uses it since the Deck Overview went.
+- **Headline** (600, 22px, 1.3, Display optical size): the Finished headline, the profile chooser and welcome, the Inspector's counts.
+- **Heading** (600, 18px, 1.35): the error screen and the Plugins empty state.
+- **Title** (15px, 1.4): dialog and sheet titles, the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2; the Inspector's Deck name is 17px / 600, the one size off the scale.
+- **Body** (400, 14px, 1.5): Deck names in the outline (500 at the top level), command palette items, the Finished "when" line, large buttons.
+- **Control** (500, 13px, 1.45): buttons, toolbar items, menu items, fields, Segmented options, counts, the study strip; sidebar rows and Settings labels at 400, Settings group headings at 600.
+- **Caption** (400 to 600, 12px, 1.45, Small optical size): hints, legends, tooltips, menu shortcuts, intervals, the toolbar subtitle, the Undo chip, dialog section labels.
+- **Micro** (500, 11px, 1.35, Small optical size): Kbd keys, answer key digits, sidebar group labels and column headers (600 `ink-3`), the Inspector's count labels and key hints, Settings pane labels.
 
 ### Named Rules
 **The Size-and-Weight Rule.** Hierarchy comes from size and weight (400, 500, 600) only. Nothing is italic, set in capitals or letter-spaced for emphasis, because Chinese and Japanese have no italics or capitals to fall back on.
@@ -431,104 +494,132 @@ One tint strength per job, as tokens: `--tint-pill` 11% (14% in Dark) for count 
 
 ## Layout
 
-A two-column window grid: the sidebar and a flexible work area (`<width>px minmax(0,1fr)`), with a 52px toolbar (sidebar toggle, screen title, a 260px search field with a `/` key hint, Import, Add) over the screen. The window opens at 1280 by 820 with a minimum of 880 by 600.
+The main window opens centred at 1280 by 820 with a minimum of 880 by 600; every window then restores its own last frame (logical pixels per window label, saved 300ms after a move or resize, ignored if it would land off every screen). The main window is a two-column grid, the sidebar and a flexible work area (`<width>px minmax(0,1fr)`), with the 52px toolbar heading the work area only.
 
-The sidebar opens at 248px and the person resizes it from 200 to 380px by a 7px separator on its edge, whose 1px line turns accent on hover, focus and drag; the arrow keys move it 8px (32px with Shift), Home and End jump to the limits, Enter or a double-click resets it. Ctrl+\ or the toolbar's panel button collapses it; the column animates to 0 over 200ms on `--ease-out` (instant while dragging) and the hidden sidebar becomes inert. In Focus (Study) the same move runs and the toolbar row goes to `0fr`.
+The sidebar opens at 248px and resizes from 200 to 380px by a 6px separator (arrow keys move it 8px, 32px with Shift; Enter or a double-click resets it). ⌘\ (also ⌃⌘S on macOS) or the toolbar's panel button hides it at once, with no animation; in Study the sidebar and toolbar go the same way. Its top 52px are an empty drag strip.
 
-Screens centre a content column: Decks at 1080px, Deck Overview at 760px, Settings at 720px, Deck Options at 1000px with a 176px section rail from a 960px container, Statistics at 1440px with two panel columns from a 1000px container. Page padding is 32px sideways, 28 to 40px on top. Browse is a three-pane workspace: a 220px filter column on `sidebar-pane`, a dense table with 32px rows and an editor pane. Add puts a 340px preview panel beside the editor. The Image Occlusion editor puts a 48px vertical tool rail beside its canvas.
+On macOS the toolbar is the title row: the title bar is an overlay with the traffic lights at 20, 26, and with the sidebar hidden the toolbar starts after the 78px `--traffic-inset`. On Windows and Linux it sits under the system caption and ends in a ⋯ menu button.
 
-Spacing follows a 4px grid: 4 and 8px inside controls, 10px sidebar insets, 12 to 16px row padding, 20px panel and dialog padding, 24px between page sections, 32px page gutters. Row heights are fixed per role: 30px sidebar rows, 44px top-level Deck rows (40px nested), 52px minimum Settings rows, 44px minimum dialog switch rows, 36px palette and shortcut rows, 32px table and menu rows. Study answer buttons sit in a 60px band at most 640px wide, with their keys 1 to 4 always laid out beneath.
+- **Decks:** a centred 960px column with the Today strip over the Deck outline, and a 300px Inspector as a trailing column, shown by default from a 1180px-wide window; ⌥⌘I pins it shown or hidden.
+- **Browse:** a 36px scope bar, then the table across the width and the Note editor as a trailing inspector (⌥⌘I), 360px by default, 260 to 720px; Anki's Auto layout moves it below the table in a window taller than wide. The app sidebar's Searches, Tags and Note Types are Browse's sources; it has no filter column.
+- **Statistics:** panels in one column up to 960px, two once the content area is 1280px wide (up to 1440px).
+- **Pages:** Deck Options at 1000px with a 176px section rail from a 960px container; Note Types, Plugins and Import at 720 to 820px. The Image Occlusion editor puts a 48px tool rail beside its canvas.
+- **Settings window** (⌘,): 680px wide, not resizable, no minimise or zoom, as tall as the pane up to 85% of the screen. A `surface-2` band holds the centred pane toolbar (General, Study, Editing, Sync, Backups, Profiles, Advanced): 50px tabs with a 20px icon over an 11px label. The title names the pane; the window reopens at the last one. The pane sits in a 632px column. ⌘W closes it, not Esc.
+- **Add window** (⌘N on macOS, A): 720 by 640, resizable. A 52px `surface-2` toolbar holds the Note Type and Deck pop-ups, Preview and History toggles and Add (⌘↩). After an Add a 30px line under it reads "Added to {Deck} · Undo" for 4 seconds; Preview and History share a 300px side panel that starts closed; Image Occlusion opens inside the window.
 
-Screens settle in over 140ms (`--dur-quick`, `--ease-out`, opacity and a 4px rise) when the route changes. Study has no route transition (it has the Focus move), and nothing moves between Cards.
+Spacing follows a 4px grid: 4 and 8px inside controls, 10px sidebar insets, 12px row padding, 16px in the Inspector, 20px panel and dialog padding, 24px gutters in Decks, Statistics and Settings, 32px on pages. Row heights are fixed per role, from 28px sidebar rows and toolbar items to 56px profile rows; the study answer band is 56px, at most 660px wide.
+
+Views cut: an area swaps its content at once and nothing rises in (`--animate-rise-in` is `none`). A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons.
 
 ### Named Rules
-**The 520 Rule.** The queue bar (new, learning, due) is drawn in one order and colours and is never wider than 520px.
+**The 520 Rule.** The Today bar (new, learning, due) is drawn in one order and colours and is never wider than 520px.
 
-**The Still Card Rule.** Nothing in the study layout changes size between question and answer; the answer band and key row are reserved from the start.
+**The Still Card Rule.** Nothing in the study layout changes size between question and answer; the answer band is reserved from the first question.
 
 ## Elevation & Depth
 
-Flat by default, with tonal layering: sidebar tint, `bg` work area, `surface` groups and `surface-2` recessed rows, separated by hairlines rather than shadows. One shadow exists for things that float above the page.
+Flat by default, with tonal layering: the sidebar, the work area, and `surface-2` for the Inspector, the study strip and grouped settings, separated by hairlines rather than shadows. One shadow exists for things that float above the page.
 
 ### Window material
-The shell asks the OS for a backdrop (`windowEffects` Mica and sidebar, a transparent window, `macOSPrivateApi` with the `macos-private-api` feature) and the interface confirms it before showing it, by marking the document `data-material`:
-- **Windows 11** (`userAgentData` platform version 13 or more): Mica. The window ground goes transparent and the sidebar surface becomes the accent mixed 7% into a translucent neutral (`rgb(242 244 245 / 0.55)` Light, `rgb(28 30 32 / 0.45)` Dark), opaque enough that `ink-2` labels keep 4.5:1 over Mica's lightest and darkest renderings.
-- **macOS**: sidebar vibrancy, the same translucent sidebar. Enabled in code but not yet verified on a Mac.
-- **Windows 10, Linux and the Black Appearance**: opaque; the sidebar is the plain `sidebar` tint.
+The main window is transparent and asks the OS for a backdrop (`windowEffects` Mica and sidebar, following the window's active state; `macOSPrivateApi`). The interface confirms it before showing it, by marking the document `data-material`:
+- **Windows 11** (`userAgentData` platform version 13 or more): Mica. The window ground goes transparent and the sidebar becomes `sidebar-material`, opaque enough that `ink-2` labels keep 4.5:1 over Mica's lightest and darkest renderings.
+- **macOS**: sidebar vibrancy, the same translucent sidebar.
+- **Windows 10, Linux and the Black Appearance**: opaque; the sidebar is the plain `sidebar` neutral.
 
-The work area is always opaque `bg`; only the sidebar shows the backdrop.
+The work area is always opaque `bg`, and so are the Settings and Add windows; only the main window's sidebar shows the backdrop.
 
 ### Shadow Vocabulary
-- **Card** (`shadow-card`): crisp micro ambient shadow in Light and top-edge specular hairline in Dark for grouped cards, Deck summary/table panels, Statistics panels and Answer Buttons (off in Black).
-- **Primary** (`shadow-primary`): subtle top specular edge and depth on the single filled accent CTA per screen.
-- **Pop** (`shadow-pop`, values in the sidecar): menus, sub-menus, popovers, tooltips, dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts.
+- **Card** (`shadow-card`): crisp micro ambient shadow in Light, top-edge specular hairline in Dark; Statistics panels only (off in Black).
+- **Primary** (`shadow-primary`): subtle top specular edge and depth on primary and danger buttons. The toolbar's Study and the Add window's Add are flat.
+- **Pop** (`shadow-pop`, values in the sidecar): page menus and popovers, tooltips, page dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts.
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
-- **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger.
-- **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows and list items, where an outline would be clipped.
-- **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`, `backdrop-blur-[2px]`): behind dialogs and sheets.
+- **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.
+- **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets.
+- **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs and the shortcuts sheet with a 2px backdrop blur, and behind the command palette without.
 
 ### Named Rules
-**The Two-Tier Surface Rule.** Content groups lift softly from the recessed gallery ground (`bg` → `surface` + `shadow-card`); floating overlays rise above them with `shadow-pop`.
+**The Two-Tier Surface Rule.** Content sits on the window or in hairline groups with no shadow; floating overlays rise above it with `shadow-pop`. Statistics panels alone keep `shadow-card`.
 
-**The Opaque Work Area Rule.** The OS backdrop shows through the sidebar and nowhere else. The work area, the study canvas and every floating layer are opaque.
+**The Opaque Work Area Rule.** The OS backdrop shows through the main window's sidebar and nowhere else. The work area, the study canvas, the secondary windows and every floating layer are opaque.
 
 ## Shapes
 
-Gently rounded and consistent by scale: 5px for Kbd keys and the Deck-tree chevron, 6px for menu items, tooltips, NumberField steppers and the focus ring, 7px for small buttons, nav and sidebar rows, palette items and Segmented options, 8px for standard buttons, fields, tool-rail buttons and Theme swatches, 9px for the Segmented track, 10px for large buttons, menus, popovers, dialog inset groups, the code editor and toasts, 12px for grouped containers, Statistics panels, the Card preview frame and the answer buttons, 14px for dialogs, the command palette and the shortcuts sheet. Counts, the queue bar, the progress dots, the Switch, colour swatches and the avatar are fully round. Borders are 1px hairlines everywhere; there are no outlines thicker than the 2px focus ring.
+Gently rounded and consistent by scale: 5px for Kbd keys and the outline's disclosure button, 6px for sidebar rows, menu items, tooltips, NumberField steppers, scope bar pop-ups and the focus ring, 7px for small buttons, palette items and Segmented options, 8px for standard and toolbar buttons, fields, outline rows, Inspector actions, Settings pane tabs and tool-rail buttons, 9px for the Segmented track (8px in toolbars), 10px for large buttons, menus, popovers, settings and dialog groups, Show Answer, the answer buttons, the code editor and toasts, 12px for grouped containers on pages, Statistics panels, the Card preview frame and Add's chooser lists, 14px for dialogs, the command palette and the shortcuts sheet. Chips, the Today bar's segments, the Switch, swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
 
 ## Components
 
 ### Buttons
 Quiet and compact, native in proportion.
 - **Shape:** 8px corners at the standard 32px height (7px at 28px small, 10px at 40px large; large sets 14px text).
-- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding; hover goes to `accent-hover`.
+- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding, `shadow-primary`; hover goes to `accent-hover`.
 - **Secondary (default):** `surface` with a `line` border; hover goes to `surface-2` and `line-strong`.
 - **Ghost:** `ink-2` text, no border; hover fills with the sidebar hover tint and turns `ink`.
 - **Danger:** `danger` fill with `on-danger` text; hover drops to 90% opacity.
-- **Press / disabled:** every button scales to 0.98 on press over 90ms (`--ease-standard`); disabled is 45% opacity.
+- **Press / disabled:** colours change over 90ms (`--ease-standard`); nothing scales. Disabled is 45% opacity.
+- **Toolbar Button:** 28px, 8px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only); plain until hovered (`selected-idle`), `selected` while pressed or open. The prominent style is an accent fill with `on-accent` text at 600.
 - **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action and its shortcut.
 - **Kbd:** an 18px `surface-2` key with a hairline and 11px `ink-3` text; inside a primary button it becomes `on-accent` at 18% with no border.
 
-### Chips (Count Pills)
-- **Style:** 22px tall, at least 30px wide, fully round, 13px tabular. Above zero: weight 600, Anki colour text on the same colour at `--tint-pill`. Zero: `ink-3`, weight 400, no fill.
-- **State:** in the study strip the queue the current Card came from takes the `--tint-pill` fill; counts change in place, without motion.
+### Chips and Counts
+- **Counts:** plain 13px tabular numbers, weight 600 in the Anki colour above zero, `ink-3` at 400 at zero. A Deck done for today shows one neutral ✓ in `ink-3` in place of its counts, read as "Done".
+- **Chips:** 24px, fully round, a hairline on `bg`, 12px `ink-2`: the Undo chip and the Auto Advance badge. Hover `selected-idle`, press `selected`.
 
 ### Cards / Containers
-- **Corner Style:** 12px on screens; 10px for inset groups inside dialogs.
-- **Background:** `surface` on `bg`; dialog groups are `surface-2` on `raised`.
-- **Shadow Strategy:** none (see Elevation).
-- **Border:** 1px `line`; rows inside divided by `line` (Settings, dialogs) or `line-soft` (Decks, profiles).
-- **Internal Padding:** 16px rows in Settings-style lists (labels at 14px), 14px rows in dialog groups (labels at 13px), 20px in panels. Group headings sit outside the container: 13px / 600 `ink-2` on screens, 12px / 600 `ink-2` in dialogs.
+- **Corner Style:** lists (the outline, the Browse table) take no container; grouped containers on pages and Statistics panels take 12px; settings groups in the Settings window and dialogs take 10px.
+- **Background:** `surface` with a `line` border on pages; settings groups are `surface-2`.
+- **Shadow Strategy:** none, except Statistics panels (see Elevation).
+- **Border:** 1px `line`; rows inside divided by `line` (settings, pages) or `line-soft` (profiles, the shortcuts sheet).
+- **Internal Padding:** Settings rows 12px sideways and at least 44px tall, a 13px label with a 12px `ink-2` hint under it and the control at the end; dialog rows 14px; Statistics panels 20px. Group headings sit outside the container: 13px / 600 `ink` in the Settings window, 12px / 600 `ink-2` in dialogs.
 
 ### Inputs / Fields
-- **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar and sheet searches sit on `surface-2` with a transparent border.
+- **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar's search is a 28px, 220px field on `surface-2` with a ⌘F key hint, and opens Browse with the query; Browse's own is 28px and 240px.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
 - **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, 124px wide (136px for percentages, with a `%` suffix), and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
-- **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px `knob` with the Knob shadow sliding over 200ms.
-- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` makes the options share the full width. The selected option lifts to `raised` with the Thumb shadow.
+- **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px `knob` with the Knob shadow sliding over 140ms.
+- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option lifts to `raised` with the Thumb shadow and moves without travel.
+- **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
 
 ### Navigation
-- **Sidebar:** Theme tint (or the material surface), 10px inset. Library items (Decks, Browse, Statistics) are 30px rows with 16px icons, 13px / 500; hover takes the sidebar hover tint, the current item `accent-soft` with `accent-ink` text. Group labels are 12px / 600 `ink-2`, sentence case. The Deck tree indents 14px per level, rotates its chevron over 200ms, opens and closes children by height, and shows the due total in 12px tabular `ink-2`. A hairline footer holds the profile menu (24px accent avatar, name, up-down chevron), Sync and Settings.
-- **Toolbar:** 52px, hairline bottom, the sidebar toggle, a 15px / 600 title, the search field (hidden on Browse), Import and Add; hidden in Study.
-- **Menus:** `raised`, 10px corners, 4px inset, Pop shadow, 140ms pop-in (scale 0.97, rise 2px); items 32px with `accent-soft` highlight and right-aligned 12px shortcuts.
+- **Sidebar:** a source list, 10px insets. The areas first: Decks (with the day's due total in 12px tabular `ink-3`), Browse, Statistics. Then groups under 11px / 600 `ink-3` labels: Searches (four fixed, then Anki's saved searches), Tags and Note Types (closed by default) and Plugins. Rows are 28px with 16px `ink-2` icons and 13px text; hover `sidebar-hover`, the selected row `selected`. A row below the areas opens Browse with its search and stays selected while Browse shows exactly that search. No Deck tree, and nothing at the bottom.
+- **Toolbar:** 52px on `bg` with a hairline bottom: the sidebar toggle, Back (⌘[) on pages, the 15px / 600 title and an optional 12px `ink-2` subtitle, then the area's items. Decks: Sync, + Add, New ▾, the search field and Study {Deck}, the prominent item ("Nothing due" and disabled when the selection has none). Browse: its search field, Cards | Notes, the selection's actions and the inspector toggle, with the shown count as the subtitle. Statistics: the scope pop-up and the period.
+- **Menu bar:** `shell/menubar.tsx` builds Hayaki, File, Edit, View, Study, Card, Deck, Tools, Window and Help with Tauri's menu API in Anki's own words and rebuilds them as the area, the undo step and the current Deck change; Edit ▸ Undo names the action Anki would undo. Items that do not apply stay visible and disabled. Study and Card items send the screen its own key, so each key has one handler. Windows and Linux open the same menus from the toolbar's ⋯.
+- **Native menus:** `popupMenu()` (`shell/native-menu.ts`) has the system draw context menus (the outline, the sidebar, Browse's rows) and the toolbar's New ▾ and ⋯.
+- **Page menus:** some pop-ups are still Radix menus drawn by the page: Browse's scope bar, Flag ▾ and More ▾, the Statistics scope, the study strip's Flag and More, the profile row menu. `raised`, 10px corners, 4px inset, Pop, 140ms pop-in; 32px items with `accent-soft` highlight and 12px shortcuts.
 
 ### Dialogs
-440px by default, 14px corners, `raised` with a hairline and Pop, a 200ms scale-in from 0.96 over the scrim. 15px / 600 title, 13px `ink-2` description, a small close button, right-aligned footer buttons with one primary. Settings inside follow one pattern: a 12px / 600 section label over a 10px `surface-2` inset group with divided rows, Switch rows at least 44px, and groups that expand by height (200ms, opacity 140ms) when a Switch opens them.
-- **Initial focus:** an explicit `autoFocus` or `data-autofocus` wins, then the first field, then the footer's last (primary) button; content that is still loading holds focus on the dialog itself. Never the close button. Confirmations put `data-autofocus` on the safe choice.
+- **Confirmations** go through `confirm()` (`components/confirm.tsx`), which shows the system alert (the dialog plugin's `ask`): the title as the message, the message as its detail, a warning when the action destroys something, and the button named after the action ("Delete", "Discard") beside Cancel. Outside Tauri, when the caller can withdraw the question (`signal`), or when the alert fails, the page draws it as a Dialog with Cancel focused. Deleting a Deck asks nothing; its notice offers Undo, as in Anki.
+- **Page dialogs** hold text entry and forms (New Deck, Rename, Filtered Deck, Custom Study): 440px by default, 14px corners, `raised` with a hairline and Pop, a 200ms scale-in from 0.96 over the scrim; 15px / 600 title, 13px `ink-2` description, a small close button, right-aligned footer buttons with one primary. Groups inside open by height (200ms) when a Switch opens them.
+- **Initial focus:** an explicit `autoFocus` or `data-autofocus` wins, then the first field, then the footer's last (primary) button; content that is still loading holds focus on the dialog itself. Never the close button.
 
-### Command Palette (Ctrl+K)
+### Command Palette (⌘K)
 Every destination, Deck and tool, reachable by typing. 600px wide, 14vh from the top, 14px corners, `raised` with Pop over the scrim. A 48px input at 15px under a search icon, a hairline, then 36px items (7px corners, 14px text, 16px `ink-2` icons, `accent-soft` when selected, shortcuts in 12px `ink-3`) grouped under 12px / 600 `ink-3` headings.
 
 ### Shortcuts Sheet (? or F1)
-760px by up to 680px, 14px corners, a header with the 15px title and a 240px filter field, then sections in two columns: 12px / 600 `ink-2` headings over `line-soft`-divided 36px rows, the action in 13px `ink` and its keys as 20px Kbd.
+Also Help ▸ Keyboard Shortcuts, and where Anki's single keys are listed. 760px by up to 680px, 14px corners, a header with the 15px title and a 240px filter field, then sections in two columns: 12px / 600 `ink-2` headings over `line-soft`-divided 36px rows, the action in 13px `ink` and its keys as 20px Kbd.
 
 ### Profile Chooser
-A full-window `bg` screen with a centred 440px column that rises in over 320ms: a 48px mark, a 22px headline, a 12px group container of profiles divided by `line-soft` (the selected name in `accent-ink`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
+A full-window `bg` screen with a centred 440px column and no entrance motion: a 48px mark, a 22px headline, a 12px group container of 56px profiles divided by `line-soft` (the selected one `accent-soft` with its name in `accent-ink`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
+
+### Deck Outline and Inspector
+- **Today strip:** one 13px line, "29 Cards left · 40 studied today", over a 6px bar in rounded segments with 2px gaps and a legend of dots, words and numbers.
+- **Outline:** a tree grid under a sticky 28px header (Deck, New, Learning, Due) with count columns of 64, 80 and 64px; 18px indent per level, a 14px `ink-3` chevron that turns without animation, a filter glyph before Filtered Decks. The selected row is `selected` while the outline has focus, `selected-idle` otherwise. A click selects the Deck and makes it current; Return or a double-click studies; arrows, type-ahead, Delete and Anki's overview keys (S, C, O, B, T, R, E, U) act on the selection, and F makes a Filtered Deck. Dragging reparents.
+- **Inspector:** the path in 12px `ink-3`, the name, three counts over 11px labels, Study Now with its S key, then 32px plain actions with their key at the trailing edge (Custom Study… C or Rebuild R and Empty E, Options… O, Browse B, Statistics T, Unbury U when something is buried), and the description with Edit Description.
+- **Empty collection:** three 260px buttons under one sentence: Sync with AnkiWeb (primary), Import a Package, Create a Deck.
 
 ### Study Strip (Signature)
-The Focus transition's result: a 44px strip on the canvas with Back, the Deck path (ancestors `ink-2`, leaf 600 `ink`), the three counts with a spring-animated active queue pill, flag and marked indicators, Replay, Undo and the More menu. A 2.5px rounded progress line runs along its bottom edge: an accent fill over a 14% accent track, scaling on the GPU compositor over 200ms. Card side transitions crossfade with a subtle 3px settle over 85–110ms (instant under reduced motion). Below the Card, Show Answer is one sculpted primary button filling the 62px band with 12px corners, 15px text and a Space key; after reveal it gives way to four equal semantic-tinted answer buttons (12px corners, `shadow-card`, Good gently anchored) that rise in 140ms, staggered 15ms, each carrying its integrated corner Kbd (`1`–`4`), interval in 12px `ink-3`, and label in 14px / 600 answer colour. They press to 0.965 on a short spring.
+The Focus layout's one row of chrome: 44px on `surface-2` with a hairline bottom (52px on macOS outside full screen, so the traffic lights fit). Leading: Close (Esc) and the Deck path in 13px `ink-2`. Centre: "New 8 · Learning 1 · Due 12", the numbers as counts, the active queue underlined. Trailing: the Undo chip, the Auto Advance badge, the answer timer, Flag (wearing the Card's flag), Mark (a star filled in `marked`), Replay and More. A 2px `line` track along the bottom fills in `ink-3` from the leading edge, without a transition. The card page changes sides with a crossfade and a 3px settle over 85 to 110ms.
+
+### Undo Chip
+After each Rating: "↶ Good · 3d", the Rating word at 600 in its signal colour. It fades in over 180ms and out over 220ms, and stays while that answer is the last step Anki could undo. A click undoes, as ⌘Z and U do; screen readers hear "Answered Good, next in 3 days".
+
+### Answer Area
+- **Show Answer:** a 44px bar across the band, 10px corners, `surface-2` with a hairline, 15px / 500 `ink` with a Space Kbd; hover `selected-idle`, press `selected`. It does not dim between Cards.
+- **Answer buttons:** four equal 56px buttons, 8px apart, 10px corners, each its signal at `--tint-answer` over `surface`, 2% stronger on hover and 3% on press. The interval in 12px / 500 `ink-2` on top, the label in 15px / 600 in the signal colour, the key digit in 11px / 500 `ink-3` at the trailing top corner. Good carries a 1.5px inset border in its colour. Nothing scales.
+
+### Finished
+Under the study strip, a centred 420px column: a 40px round `surface-2` check, the 22px headline ("{Deck} is done for today", or "You're caught up"), a 14px `ink-2` line of when the next Card or the next day comes, and a 12px session line. Then one large primary, **Continue with {Deck} · n** when another Deck has Cards, otherwise **Back to Decks**, with its Return key (ignored for the first 500ms), and plain actions with their key: Custom Study… C, Unbury U, Options… O. Esc returns to Decks.
 
 ### Card Frame
 Card Content renders in a sandboxed iframe at the media origin. The interface hands it only the canvas, a foreground ink and the accent for its frame; it never restyles Card Content.
@@ -542,24 +633,26 @@ CodeMirror in the Card Template editor, themed entirely from app tokens: `surfac
 ## Do's and Don'ts
 
 ### Do:
-- **Do** read colours from the role tokens (`accent`, `surface`, `line`, `ink-2`, `count-due`, `marked`, `flag-1`) and let Themes swap only the accent pair and canvas.
+- **Do** read colours from the role tokens (`accent`, `surface`, `selected`, `line`, `ink-2`, `count-due`, `marked`, `flag-1`) and let Themes swap only the accent pair and canvas.
 - **Do** set text on the scale (`text-micro` 11, `text-caption` 12, `text-control` 13, `text-body` 14, `text-title` 15, `text-heading` 18, `text-headline` 22, `text-display` 28) so the optical sizes follow.
-- **Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-pill`, `--tint-row`, `--tint-halo`).
-- **Do** keep one filled accent button per screen state and make everything else secondary, ghost or icon.
+- **Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-answer`, `--tint-pill`, `--tint-row`, `--tint-halo`).
+- **Do** keep one prominent accent item per area and make everything else plain, ghost or icon.
+- **Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.
 - **Do** draw today's queue as new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.
-- **Do** use tabular figures for every number and fixed row heights (30, 32, 36, 44px) so columns hold.
-- **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus, fades and route settles, `--dur` (200ms) for layout moves and dialogs, `--dur-slow` (320ms) for screen entrances and bars, `--ease-out` for entrances and `--ease-standard` for state changes; read them in Motion through `motionTokens()`, and let reduced motion make every motion instant.
-- **Do** use the shared `NumberField`, `Switch`, `Segmented` and `Dialog` from `components/ui.tsx`.
-- **Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in confirmations.
+- **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`; read them in Motion through `motionTokens()`, and let reduced motion make every motion instant.
+- **Do** use the shared controls in `components/ui.tsx` and the `SettingsSection` and `SettingsRow` of `components/settings.tsx`.
+- **Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.
 - **Do** keep base element rules (html, body, selection, focus ring, caret, scrollbars) inside `@layer base` so Tailwind utilities override them.
-- **Do** show every action's Anki shortcut, in tooltips, menus and Kbd keys.
+- **Do** show every action's Anki shortcut, in tooltips, menus, Kbd keys and the shortcuts sheet.
 
 ### Don't:
 - **Don't** restyle Card Content or move it into the interface's origin; it lives in the card page.
 - **Don't** give Card states, counts or answers the Theme accent, or use Anki's signal, flag or marker colours to decorate.
-- **Don't** add a second filled primary to a screen, or a shadow to a flat surface; only floating layers take Pop.
-- **Don't** let the OS backdrop show through the work area, the canvas or a floating layer.
-- **Don't** replace the native window caption with a custom title bar; it would lose Windows Snap Layouts.
+- **Don't** add a second filled primary to an area, or a shadow to a flat surface; only floating layers take Pop.
+- **Don't** let the OS backdrop show through the work area, the canvas, a secondary window or a floating layer.
+- **Don't** draw a custom title bar: Windows keeps its system caption and Snap Layouts, and on macOS the toolbar leaves the traffic lights their 78px.
+- **Don't** fade or rise between views, spring a selection, or show a skeleton for data that arrives in milliseconds.
+- **Don't** give a bare key (Anki's D, B, T, Y, Space, 1 to 4) a menu accelerator; it would fire before text fields and input methods see it.
 - **Don't** use native number spin arrows.
 - **Don't** put a dialog's initial focus on its close button.
 - **Don't** make hierarchy with italics, capitals or letter-spacing; use size and weight.

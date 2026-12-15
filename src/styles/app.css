@@ -10,12 +10,14 @@
    ------------------------------------------------------------------ */
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The window is not key: selections turn to their idle grey, as in AppKit. */
+@custom-variant inactive (&:where(:root[data-inactive] *));
 
 :root {
-  --accent-light: #2c776e;
-  --accent-dark: #7ed6ca;
+  --accent-light: #2e4266;
+  --accent-dark: #eceef2;
   --canvas-light: #ffffff;
-  --canvas-dark: #17191a;
+  --canvas-dark: #171b22;
 
   /* Type. The platform's own UI face, with its optical sizes on Windows 11
      (Small for captions, Text for reading and controls, Display for the two
@@ -43,27 +45,35 @@
   --dur: 200ms;
   --dur-slow: 320ms;
 
-  /* One tint strength per job. */
+  /* One tint strength per job. Answer buttons blend their signal over
+     `surface` in sRGB at this strength (10% Light, 14% Dark and Black), the
+     figures contrast_desktop.py verifies. */
+  --tint-answer: 10%;
   --tint-pill: 11%;
   --tint-row: 13%;
   --tint-halo: 18%;
 
-  /* Light appearance: subtle gallery ground so white cards lift cleanly */
+  /* Light appearance (REDESIGN-DESKTOP.md §5.2). Lists sit on the plain
+     window; neutrals never take the Theme's hue. Every text pair is checked
+     by redesign-2026-12/desktop/tools/contrast_desktop.py. */
   --accent: var(--accent-light);
   --on-accent: #ffffff;
-  --bg: #f6f7f9;
+  --bg: #ffffff;
   --canvas: var(--canvas-light);
-  --sidebar: color-mix(in oklab, var(--accent) 7%, #edf0f3);
+  --sidebar: #e8edf3;
   --sidebar-hover: color-mix(in oklab, var(--ink) 6%, transparent);
   --surface: #ffffff;
-  --surface-2: #f0f2f5;
-  --surface-3: #e7eaee;
+  --surface-2: #f3f5f8;
+  --surface-3: #e9edf2;
   --raised: #ffffff;
-  --line: #e2e6eb;
-  --line-strong: #cdd3da;
-  --ink: #1b1e20;
-  --ink-2: #555c62;
-  --ink-3: #6f777d;
+  --line: #dce1e8;
+  --line-strong: #c5ccd6;
+  /* Row selection: neutral, with ink text. Idle is the inactive window's. */
+  --selected: #e3e8f1;
+  --selected-idle: #eceff3;
+  --ink: #141922;
+  --ink-2: #4a5262;
+  --ink-3: #5f6777;
   --knob: #ffffff;
   --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 7%, transparent);
@@ -109,7 +119,6 @@
 
   /* Derived roles */
   --line-soft: color-mix(in oklab, var(--line) 60%, transparent);
-  --sidebar-pane: color-mix(in oklab, var(--sidebar) 60%, var(--bg));
   --ring: 0 0 0 3px var(--accent-soft);
   --ring-danger: 0 0 0 3px color-mix(in oklab, var(--danger) var(--tint-halo), transparent);
   /* The focus ring drawn inside rows and list items, where an outline would be clipped. */
@@ -125,20 +134,22 @@
 
 :root.dark {
   --accent: var(--accent-dark);
-  --on-accent: #0f1414;
-  --bg: #111315;
+  --on-accent: #172033;
+  --bg: #171b22;
   --canvas: var(--canvas-dark);
-  --sidebar: color-mix(in oklab, var(--accent) 6%, #181a1d);
+  --sidebar: #1b1f27;
   --sidebar-hover: color-mix(in oklab, white 5.5%, transparent);
-  --surface: #171a1d;
-  --surface-2: #1e2125;
-  --surface-3: #262a2f;
-  --raised: #212529;
-  --line: #282c31;
-  --line-strong: #373c42;
-  --ink: #ebedef;
-  --ink-2: #b2b8bc;
-  --ink-3: #92999f;
+  --surface: #171b22;
+  --surface-2: #1f242d;
+  --surface-3: #272d38;
+  --raised: #222833;
+  --line: #2c323d;
+  --line-strong: #3a414d;
+  --selected: #2a3242;
+  --selected-idle: #232934;
+  --ink: #eceff4;
+  --ink-2: #b4bbc7;
+  --ink-3: #9aa2af;
   --knob: #f4f5f6;
   --accent-soft: color-mix(in oklab, var(--accent) 24%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 9%, transparent);
@@ -180,6 +191,7 @@
 
   --tint-row: 16%;
   --tint-pill: 14%;
+  --tint-answer: 14%;
 
   color-scheme: dark;
 }
@@ -188,13 +200,15 @@
 :root[data-appearance="black"] {
   --bg: #000000;
   --canvas: #000000;
-  --sidebar: color-mix(in oklab, var(--accent) 5%, #0b0c0d);
-  --surface: #0a0b0c;
-  --surface-2: #121315;
-  --surface-3: #1a1c1e;
-  --raised: #141517;
-  --line: #222426;
-  --line-strong: #2e3134;
+  --sidebar: #0b0d10;
+  --surface: #000000;
+  --surface-2: #0e1014;
+  --surface-3: #171a20;
+  --raised: #12151a;
+  --line: #23272e;
+  --line-strong: #30353d;
+  --selected: #20252f;
+  --selected-idle: #16191f;
   --shadow-card: none;
   /* 6.7:1 and 5.4:1 on black. */
   --stat-relearn: #cf7a74;
@@ -202,17 +216,28 @@
 }
 
 /* An OS backdrop shows through the sidebar only; the work area stays opaque.
-   The sidebar is an opaque Theme tint over a translucent neutral, so both the
-   Theme and the backdrop read through (premultiplied: about 12% accent at 58%
-   cover in Light, 14% at 49% in Dark). The neutral stays opaque enough that
-   ink-2 labels keep 4.5:1 over Mica's lightest and darkest renderings of
-   near-black and near-white wallpapers (#c8c8c8 Light, #3a3a3a Dark). */
+   The sidebar is the icon's mist (Light) or a slate (Dark) over the backdrop,
+   never the Theme's hue: the accent marks actions and selection only. The
+   cover stays opaque enough that ink-2 labels keep 4.5:1 over Mica's
+   lightest and darkest renderings of near-black and near-white wallpapers
+   (#c8c8c8 Light, #3a3a3a Dark). */
 :root[data-material]:not([data-appearance="black"]) {
   --window: transparent;
-  --sidebar-surface: color-mix(in oklab, var(--accent) 7%, rgb(242 244 245 / 0.55));
+  --sidebar-surface: rgb(232 237 243 / 0.62);
 }
 :root.dark[data-material]:not([data-appearance="black"]) {
-  --sidebar-surface: color-mix(in oklab, var(--accent) 7%, rgb(28 30 32 / 0.45));
+  --sidebar-surface: rgb(27 31 39 / 0.55);
+}
+
+/* The macOS traffic lights sit over the window's top-left corner (the title
+   bar is an overlay, REDESIGN-DESKTOP.md §10.1). Chrome that starts there —
+   the toolbar with the sidebar hidden, the study strip, a secondary window's
+   toolbar — leaves them this much room. Full screen hides them. */
+:root {
+  --traffic-inset: 0px;
+}
+:root[data-platform="mac"]:not([data-fullscreen]) {
+  --traffic-inset: 78px;
 }
 
 /* CJK faces per interface language. */
@@ -240,21 +265,23 @@
   --font-weight-semibold: 660;
 }
 
-/* The ten Themes. Paper and Midnight also set the study canvas. */
-:root[data-theme="hayaki"] { --accent-light: #2c776e; --accent-dark: #7ed6ca; }
-:root[data-theme="sakura"] { --accent-light: #b04663; --accent-dark: #ff9db7; }
-:root[data-theme="matcha"] { --accent-light: #50743f; --accent-dark: #a8cf8e; }
-:root[data-theme="ocean"] { --accent-light: #0a6e9e; --accent-dark: #5ec4f0; }
-:root[data-theme="indigo"] { --accent-light: #3a5bd9; --accent-dark: #8fa8ff; }
-:root[data-theme="wisteria"] { --accent-light: #745ab9; --accent-dark: #b9a3f5; }
-:root[data-theme="amber"] { --accent-light: #916019; --accent-dark: #f5c451; }
-:root[data-theme="sumi"] { --accent-light: #4a4a4f; --accent-dark: #c7c7cc; }
+/* The ten Themes, re-banded so no accent sits near a signal (REDESIGN.md
+   §4.5): a deep ink of the Theme's hue in Light, a tinted paper in Dark.
+   Paper and Midnight also set the study canvas. */
+:root[data-theme="hayaki"] { --accent-light: #2e4266; --accent-dark: #eceef2; }
+:root[data-theme="sakura"] { --accent-light: #80183c; --accent-dark: #ffe8ed; }
+:root[data-theme="matcha"] { --accent-light: #254713; --accent-dark: #dbf0ce; }
+:root[data-theme="ocean"] { --accent-light: #015379; --accent-dark: #d4f0ff; }
+:root[data-theme="indigo"] { --accent-light: #1a2ba8; --accent-dark: #e4ebff; }
+:root[data-theme="wisteria"] { --accent-light: #4e318c; --accent-dark: #ece7ff; }
+:root[data-theme="amber"] { --accent-light: #593701; --accent-dark: #feedc9; }
+:root[data-theme="sumi"] { --accent-light: #4a4a4f; --accent-dark: #e6e6f6; }
 :root[data-theme="paper"] {
-  --accent-light: #8a5a2b; --accent-dark: #d9a86c;
+  --accent-light: #5e3401; --accent-dark: #ffebd4;
   --canvas-light: #f6f1e7; --canvas-dark: #1e1a15;
 }
 :root[data-theme="midnight"] {
-  --accent-light: #1a757f; --accent-dark: #5ee6ee;
+  --accent-light: #024f56; --accent-dark: #c2f3f5;
   --canvas-light: #eef3fa; --canvas-dark: #0b1426;
 }
 
@@ -270,8 +297,9 @@
   --color-canvas: var(--canvas);
   --color-sidebar: var(--sidebar);
   --color-sidebar-surface: var(--sidebar-surface);
-  --color-sidebar-pane: var(--sidebar-pane);
   --color-sidebar-hover: var(--sidebar-hover);
+  --color-selected: var(--selected);
+  --color-selected-idle: var(--selected-idle);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -339,8 +367,9 @@
   --animate-fade-in: fade-in var(--dur-quick) var(--ease-out);
   --animate-pop-in: pop-in var(--dur-quick) var(--ease-out);
   --animate-dialog-in: dialog-in var(--dur) var(--ease-out);
-  --animate-rise-in: rise-in var(--dur-slow) var(--ease-out) both;
-  --animate-rise-quick: rise-in var(--dur-quick) var(--ease-out) both;
+  /* Views cut on the desktop (native-feel 06 › Motion): no rising entrances. */
+  --animate-rise-in: none;
+  --animate-rise-quick: none;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -353,10 +382,6 @@
   }
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(6px); }
-  }
-  @keyframes hayaki-shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
   }
 }
 
@@ -479,17 +504,6 @@
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;
-  }
-
-  .hayaki-shimmer {
-    background-image: linear-gradient(
-      110deg,
-      var(--surface-2) 30%,
-      color-mix(in oklab, var(--ink) 5%, var(--surface-2)) 50%,
-      var(--surface-2) 70%
-    );
-    background-size: 200% 100%;
-    animation: hayaki-shimmer 1.6s linear infinite;
   }
 
   /* Optical sizes ride on the scale; `:where` keeps any font-* class in charge. */

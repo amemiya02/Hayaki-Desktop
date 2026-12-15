@@ -17,6 +17,7 @@ import { BuryOrSuspendCardsRequest_Mode, ScheduleCardsAsNewRequest_Context } fro
 import { SortOrderSchema } from "@/lib/anki/proto/anki/search_pb";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
+import { queryClient } from "@/lib/queries";
 import { tb } from "@/lib/strings/browse";
 import { openAddCopy } from "@/screens/add/prefill";
 import type { MessageInitShape } from "@bufbuild/protobuf";
@@ -85,13 +86,20 @@ async function loadCurrent(mode: Mode, id: bigint): Promise<CurrentState> {
   return { card, noteId: card.noteId, marked: note.tags.some((t) => t.toLowerCase() === MARKED) };
 }
 
+const currentKey = (mode: Mode, current: bigint | null) => ["browse", "current", mode, current === null ? "" : String(current)];
+
 /** The current row's Card and Note state, refreshed after every change. */
 export function useCurrentState(mode: Mode, current: bigint | null) {
   return useQuery({
-    queryKey: ["browse", "current", mode, current === null ? "" : String(current)],
+    queryKey: currentKey(mode, current),
     queryFn: () => loadCurrent(mode, current!),
     enabled: current !== null,
   });
+}
+
+/** A row's state now, from the same cache: a native menu is built once, before it opens. */
+export function fetchCurrentState(mode: Mode, id: bigint): Promise<CurrentState> {
+  return queryClient.fetchQuery({ queryKey: currentKey(mode, id), queryFn: () => loadCurrent(mode, id) });
 }
 
 export function isSuspended(card: Card | null | undefined): boolean {

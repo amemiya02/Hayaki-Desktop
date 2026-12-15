@@ -3,7 +3,8 @@
 
 // The ten Hayaki Themes, shared with Hayaki for iOS and Android. Source of
 // truth: Hayaki-iOS Packages/HayakiAppearance/Sources/HayakiAppearance/Theme.swift.
-// Light accents reach 4.5:1 on the tinted ground; Black reuses the dark accent.
+// Re-banded in the Ink & Signal redesign (redesign-2026-12/REDESIGN.md §4.5):
+// a deep ink of each hue in Light, a tinted paper in Dark; Black reuses Dark.
 
 export type ThemeId =
   | "hayaki"
@@ -28,16 +29,16 @@ export interface ThemePalette {
 }
 
 export const themes: Record<ThemeId, ThemePalette> = {
-  hayaki: { light: "#2C776E", dark: "#7ED6CA" },
-  sakura: { light: "#B04663", dark: "#FF9DB7" },
-  matcha: { light: "#50743F", dark: "#A8CF8E" },
-  ocean: { light: "#0A6E9E", dark: "#5EC4F0" },
-  indigo: { light: "#3A5BD9", dark: "#8FA8FF" },
-  wisteria: { light: "#745AB9", dark: "#B9A3F5" },
-  amber: { light: "#916019", dark: "#F5C451" },
-  sumi: { light: "#4A4A4F", dark: "#C7C7CC" },
-  paper: { light: "#8A5A2B", dark: "#D9A86C", lightCanvas: "#F6F1E7", darkCanvas: "#1E1A15" },
-  midnight: { light: "#1A757F", dark: "#5EE6EE", lightCanvas: "#EEF3FA", darkCanvas: "#0B1426" },
+  hayaki: { light: "#2E4266", dark: "#ECEEF2" },
+  sakura: { light: "#80183C", dark: "#FFE8ED" },
+  matcha: { light: "#254713", dark: "#DBF0CE" },
+  ocean: { light: "#015379", dark: "#D4F0FF" },
+  indigo: { light: "#1A2BA8", dark: "#E4EBFF" },
+  wisteria: { light: "#4E318C", dark: "#ECE7FF" },
+  amber: { light: "#593701", dark: "#FEEDC9" },
+  sumi: { light: "#4A4A4F", dark: "#E6E6F6" },
+  paper: { light: "#5E3401", dark: "#FFEBD4", lightCanvas: "#F6F1E7", darkCanvas: "#1E1A15" },
+  midnight: { light: "#024F56", dark: "#C2F3F5", lightCanvas: "#EEF3FA", darkCanvas: "#0B1426" },
 };
 
 export const themeOrder: ThemeId[] = [
@@ -72,9 +73,9 @@ export const themeNames: Record<ThemeId, { en: string; zh: string; ja: string }>
  * `--canvas-*`, `--ink` and `--on-accent` in `src/styles/app.css`.
  */
 export const appearanceTokens: Record<ResolvedAppearance, { canvas: string; ink: string; onAccent: string }> = {
-  light: { canvas: "#FFFFFF", ink: "#1B1E20", onAccent: "#FFFFFF" },
-  dark: { canvas: "#17191A", ink: "#E8EAEB", onAccent: "#0F1414" },
-  black: { canvas: "#000000", ink: "#E8EAEB", onAccent: "#0F1414" },
+  light: { canvas: "#FFFFFF", ink: "#141922", onAccent: "#FFFFFF" },
+  dark: { canvas: "#171B22", ink: "#ECEFF4", onAccent: "#172033" },
+  black: { canvas: "#000000", ink: "#ECEFF4", onAccent: "#172033" },
 };
 
 /** The study canvas, accent and ink for a Theme in a resolved Appearance. */

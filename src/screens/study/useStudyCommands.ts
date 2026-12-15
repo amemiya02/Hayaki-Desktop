@@ -86,6 +86,29 @@ async function editNote(noteId: bigint, openDialog: (dialog: StudyDialog) => voi
   openDialog({ kind: "edit", noteId });
 }
 
+/**
+ * Esc and Close. During a session they go back where Study was opened from;
+ * once the session is finished they return to Decks (REDESIGN-DESKTOP.md §6.8).
+ */
+export function leaveStudy(): void {
+  const nav = useNav.getState();
+  if (useSession.getState().phase !== "finished") {
+    nav.back();
+    return;
+  }
+  const previous = nav.history[nav.history.length - 1];
+  if (!previous || previous.name === "decks" || previous.name === "deck") nav.back();
+  else nav.go({ name: "decks" });
+}
+
+/**
+ * Finished's Continue: studies `deckId` in place of the finished Deck, so Esc
+ * from the next session still returns where the first one began.
+ */
+export function continueStudy(deckId: bigint): void {
+  useNav.getState().replace({ name: "study", deckId });
+}
+
 export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
   const run = useCallback(
     (command: StudyCommand): void => {
@@ -93,7 +116,7 @@ export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
       const card = st.queued?.card;
       switch (command.id) {
         case "leave":
-          useNav.getState().back();
+          leaveStudy();
           return;
         case "menu":
           openMenu();

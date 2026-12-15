@@ -3,11 +3,12 @@
 
 /**
  * Anki's preferences stored in the collection (upstream qt/aqt/preferences.py,
- * `Preferences` in config.proto), shown as Settings sections. Every change is
- * saved at once.
+ * `Preferences` in config.proto), shown in the Settings window's panes: Study
+ * (Scheduler, Review), Editing (Editing, Browsing) and Backups. Every change
+ * is saved at once.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
@@ -27,7 +28,7 @@ function Amount({ id, label, unit, value, min, max, onChange }: { id: string; la
   return (
     <div className="flex shrink-0 items-center gap-2">
       <NumberField id={id} label={label} value={value} min={min} max={max} onChange={onChange} />
-      {unit && <span className="w-[120px] text-caption text-ink-3">{unit}</span>}
+      {unit && <span className="w-[120px] text-caption text-ink-2">{unit}</span>}
     </div>
   );
 }
@@ -56,12 +57,21 @@ function SearchText({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-/** Anki's collection preferences (scheduling, review, editing, backups), as Settings sections. */
-export function AnkiPreferencesSections() {
+/** Changes one preference and saves the whole set at once. */
+type SetPreference = <G extends keyof Groups, K extends keyof Fields<Groups[G]>>(group: G, key: K, value: Groups[G][K]) => void;
+
+type Loaded = { ready: true; prefs: Preferences; set: SetPreference } | { ready: false; placeholder: ReactNode };
+
+/**
+ * Anki's preferences, or what to show while they load or when they cannot be
+ * read (in a section titled `title`). Each Settings pane shows its own part;
+ * they share one query, so the collection is read once.
+ */
+function usePreferences(title: string): Loaded {
   const client = useQueryClient();
   const { data: prefs, isPending, isError, refetch } = useQuery({ queryKey: KEY, queryFn: () => core.getPreferences() });
 
-  const set = <G extends keyof Groups, K extends keyof Fields<Groups[G]>>(group: G, key: K, value: Groups[G][K]) => {
+  const set: SetPreference = (group, key, value) => {
     const current = client.getQueryData<Preferences>(KEY);
     if (!current) return;
     const next = withPreference(current, group, key, value);
@@ -73,30 +83,42 @@ export function AnkiPreferencesSections() {
   };
 
   if (isPending) {
-    return (
-      <SettingsSection title={tr("preferences-scheduler")}>
-        <div className="grid h-[104px] place-items-center">
-          <Spinner />
-        </div>
-      </SettingsSection>
-    );
+    return {
+      ready: false,
+      placeholder: (
+        <SettingsSection title={title}>
+          <div className="grid h-[88px] place-items-center">
+            <Spinner />
+          </div>
+        </SettingsSection>
+      ),
+    };
   }
   if (isError || !prefs) {
-    return (
-      <SettingsSection title={tr("preferences-scheduler")}>
-        <SettingsRow label={tp("loadError")}>
-          <Button size="sm" onClick={() => void refetch()}>
-            {tp("retry")}
-          </Button>
-        </SettingsRow>
-      </SettingsSection>
-    );
+    return {
+      ready: false,
+      placeholder: (
+        <SettingsSection title={title}>
+          <SettingsRow label={tp("loadError")}>
+            <Button size="sm" onClick={() => void refetch()}>
+              {tp("retry")}
+            </Button>
+          </SettingsRow>
+        </SettingsSection>
+      ),
+    };
   }
+  return { ready: true, prefs, set };
+}
 
+/** Settings ▸ Study: Anki's Scheduler and Review groups. */
+export function StudyPreferencesSections() {
+  const loaded = usePreferences(tr("preferences-scheduler"));
+  if (!loaded.ready) return loaded.placeholder;
+  const { prefs, set } = loaded;
   const scheduling = prefs.scheduling;
   const reviewing = prefs.reviewing;
   const editing = prefs.editing;
-  const backups = prefs.backups;
 
   return (
     <>
@@ -173,7 +195,19 @@ export function AnkiPreferencesSections() {
           />
         </SettingsRow>
       </SettingsSection>
+    </>
+  );
+}
 
+/** Settings ▸ Editing: Anki's Editing and Browsing groups. */
+export function EditingPreferencesSections() {
+  const loaded = usePreferences(tr("preferences-editing"));
+  if (!loaded.ready) return loaded.placeholder;
+  const { prefs, set } = loaded;
+  const editing = prefs.editing;
+
+  return (
+    <>
       <SettingsSection title={tr("preferences-editing")}>
         <SettingsRow label={tr("preferences-default-deck")} htmlFor="pref-default-deck">
           <SelectField
@@ -215,7 +249,19 @@ export function AnkiPreferencesSections() {
           />
         </SettingsRow>
       </SettingsSection>
+    </>
+  );
+}
 
+/** Settings ▸ Backups: how often Anki backs up, and how many backups it keeps. */
+export function BackupPreferencesSection() {
+  const loaded = usePreferences(tr("preferences-backups"));
+  if (!loaded.ready) return loaded.placeholder;
+  const { prefs, set } = loaded;
+  const backups = prefs.backups;
+
+  return (
+    <>
       <SettingsSection title={tr("preferences-backups")}>
         <SettingsNote>{tr("preferences-backup-explanation").replace(/\s*\n\s*/g, " ")}</SettingsNote>
         <SettingsRow label={stripColon(tr("preferences-minutes-between-backups"))} htmlFor="pref-backup-mins">

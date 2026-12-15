@@ -102,7 +102,16 @@ export function findDeck(root: DeckTreeNode | undefined, id: bigint): DeckTreeNo
   return undefined;
 }
 
-/** Re-runs every query after a collection is opened or replaced. */
+const resetListeners = new Set<() => void>();
+
+/** Re-runs every query after a collection is opened or replaced, here and (through the listeners) in the other windows. */
 export function resetQueries(): void {
   queryClient.clear();
+  for (const listener of resetListeners) listener();
+}
+
+/** Called after `resetQueries`; returns the unsubscribe function. */
+export function onQueriesReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => resetListeners.delete(listener);
 }

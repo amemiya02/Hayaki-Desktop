@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the main window's interface may do.",
-  "windows": ["main"],
+  "description": "What Hayaki's windows may do: the main window, and the Settings and Add windows it opens (REDESIGN-DESKTOP.md §10.4).",
+  "windows": ["main", "settings", "add"],
   "permissions": [
     "core:default",
     "core:window:allow-show",
@@ -12,6 +12,14 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-maximize",
+    "core:window:allow-unminimize",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:webview:allow-create-webview-window",
     "core:webview:allow-set-webview-zoom",
     "dialog:default",
     "opener:default"

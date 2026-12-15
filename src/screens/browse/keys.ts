@@ -1,7 +1,11 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** The browser's shortcuts, as in Anki's `aqt/forms/browser.ui`. */
+/**
+ * The browser's shortcuts, as in Anki's `aqt/forms/browser.ui`, plus the
+ * window's Show/Hide Inspector (⌥⌘I, Ctrl+Alt+I elsewhere), which in Browse
+ * shows or hides the Note editor (REDESIGN-DESKTOP.md §3.1, §7.4).
+ */
 
 export type ActionId =
   | "changeDeck"
@@ -22,6 +26,7 @@ export type ActionId =
   | "undo"
   | "redo"
   | "toggleFilters"
+  | "toggleInspector"
   | "focusSearch"
   | "focusTable"
   | "focusEditor"
@@ -62,6 +67,7 @@ export const SHORTCUTS: Partial<Record<ActionId, string>> = {
   undo: "Ctrl+Z",
   redo: "Ctrl+Shift+Z",
   toggleFilters: "Ctrl+Shift+R",
+  toggleInspector: "Ctrl+Alt+I",
   focusSearch: "Ctrl+F",
   focusTable: "Ctrl+Shift+L",
   focusEditor: "Ctrl+Shift+N",
@@ -124,4 +130,15 @@ export function chordOf(e: KeyLike): string {
 
 export function actionForKey(e: KeyLike): ActionId | null {
   return BY_CHORD.get(chordOf(e)) ?? null;
+}
+
+/**
+ * An action's shortcut as a native menu accelerator (`Ctrl+Del` is
+ * `CmdOrCtrl+Delete`), or nothing for a key without a modifier, which a
+ * native menu would take from text fields (REDESIGN-DESKTOP.md §4).
+ */
+export function accelerator(id: ActionId): string | undefined {
+  const chord = SHORTCUTS[id];
+  if (!chord || !/^Ctrl\+./.test(chord)) return undefined;
+  return chord.replace(/^Ctrl\+/, "CmdOrCtrl+").replace(/\+Del$/, "+Delete");
 }

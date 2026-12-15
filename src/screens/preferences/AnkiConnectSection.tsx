@@ -20,10 +20,10 @@ function StatusLine({ status }: { status: AnkiConnectStatus }) {
   const port = (n: number) => String(n);
   const [tone, text] =
     status.state === "listening"
-      ? ["bg-accent", tac("listening", { port: port(status.port) })]
+      ? ["bg-ink-2", tac("listening", { port: port(status.port) })]
       : status.state === "failed"
         ? ["bg-danger", status.inUse ? tac("portInUse", { port: port(status.port) }) : tac("failed", { port: port(status.port), message: status.message })]
-        : ["bg-ink-3", tac("off")];
+        : ["border border-ink-3", tac("off")];
   return (
     <div role="status" className={cn("mt-1.5 flex items-start gap-2 text-caption", status.state === "failed" ? "text-danger" : "text-ink-2")}>
       <span aria-hidden className={cn("mt-[5px] size-1.5 shrink-0 rounded-full", tone)} />
@@ -46,15 +46,15 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
     setProblem(null);
   };
   return (
-    <div className="px-4 py-3">
-      <label htmlFor="ankiconnect-origin" className="text-body text-ink">
+    <div className="px-3 py-2.5">
+      <label htmlFor="ankiconnect-origin" className="text-control text-ink">
         {tac("origins")}
       </label>
-      <div className="mt-0.5 text-pretty text-caption text-ink-3">{tac("originsHint")}</div>
+      <div className="mt-0.5 text-pretty text-caption text-ink-2">{tac("originsHint")}</div>
       {origins.length === 0 ? (
-        <div className="mt-3 text-pretty rounded-[8px] border border-dashed border-line px-3 py-2.5 text-caption text-ink-3">{tac("originsEmpty")}</div>
+        <div className="mt-2.5 text-pretty rounded-[8px] border border-dashed border-line-strong px-3 py-2 text-caption text-ink-2">{tac("originsEmpty")}</div>
       ) : (
-        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[8px] border border-line">
+        <ul className="mt-2.5 divide-y divide-line overflow-hidden rounded-[8px] border border-line bg-surface">
           {origins.map((origin) => (
             <li key={origin} className="flex h-9 items-center gap-2 ps-3 pe-1">
               <span className="selectable min-w-0 flex-1 truncate font-mono text-caption text-ink">{origin}</span>

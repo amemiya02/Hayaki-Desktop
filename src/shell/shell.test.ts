@@ -146,6 +146,12 @@ describe("web view accelerators", () => {
     expect(isWebViewAccelerator(key("ArrowLeft", { ctrlKey: true, altKey: true }), false)).toBe(false);
     expect(isWebViewAccelerator(key("z", { ctrlKey: true }), false)).toBe(false);
   });
+
+  it("cancels nothing on macOS, where the menu bar owns key equivalents and ⌥← moves by word", () => {
+    expect(isWebViewAccelerator(key("p", { metaKey: true, shiftKey: true }), false, true)).toBe(false);
+    expect(isWebViewAccelerator(key("ArrowLeft", { altKey: true }), false, true)).toBe(false);
+    expect(isWebViewAccelerator(key("F5"), false, true)).toBe(false);
+  });
 });
 
 describe("displayChord", () => {

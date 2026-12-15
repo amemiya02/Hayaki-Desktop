@@ -63,7 +63,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger asChild>
-        <IconButton label={withChord(t("study.more"), STUDY_KEYS.menu)}>
+        <IconButton size="sm" label={withChord(t("study.more"), STUDY_KEYS.menu)}>
           <MoreHorizontal />
         </IconButton>
       </MenuTrigger>

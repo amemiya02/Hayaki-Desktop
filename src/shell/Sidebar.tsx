@@ -1,204 +1,144 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { BarChart3, ChevronRight, ChevronsUpDown, Filter, ImageMinus, ImagePlus, Layers, MoreHorizontal, RefreshCw, Search, Settings, Users } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+/**
+ * The window's source list (REDESIGN-DESKTOP.md §3.4): the three areas, then
+ * searches, Tags, Note Types and plugin panels. It holds places, not Decks:
+ * the Deck outline lives once, in the Decks area. Every row below the areas
+ * opens Browse with its search. Nothing critical sits at the bottom
+ * (sidebars.md › Desktop).
+ */
+import { useQuery } from "@tanstack/react-query";
+import { BarChart3, Bookmark, ChevronRight, Clock, Flag, Layers, PauseCircle, PlusCircle, Search, Shapes, Tag } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Avatar, chooseAvatar } from "@/components/Avatar";
-import { cn, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, motionTokens } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { confirm } from "@/components/confirm";
+import { cn, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
-import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
-import { SetDeckCollapsedRequest_Scope } from "@/lib/anki/proto/anki/decks_pb";
-import { t, tr, trLabel } from "@/lib/i18n";
+import { errorMessage } from "@/lib/dom";
+import { t, tr, localizedNumber } from "@/lib/i18n";
 import { useNav, type Route } from "@/lib/nav";
-import { getDeckTree, leafName, useDeckTree } from "@/lib/queries";
-import { useApp } from "@/lib/session-store";
-import { td } from "@/lib/strings/decks";
-import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
-import { CtxContent, CtxItem, CtxRoot, CtxSeparator, CtxTrigger } from "@/screens/browse/menus";
-import { DeckMenuItems, removeDeck, useDeckDialogs } from "@/screens/decks/actions";
+import { totals, useDeckTree } from "@/lib/queries";
 import { runnable, usePlugins } from "@/lib/plugins/host";
 import { tp } from "@/lib/strings/plugins";
+import { ts } from "@/lib/strings/shell";
+import { deleteSavedSearch, renameSavedSearch, useSavedSearches } from "@/screens/browse/saved-searches";
 import { panelIcon } from "@/screens/plugins/meta";
-import { TOP_LEVEL } from "@/screens/decks/model";
 
-function NavItem({
+import { popupMenu } from "./native-menu";
+import { FIXED_SEARCHES, searchTerm } from "./sidebar-model";
+
+const GROUPS_KEY = "hayaki.sidebar.open";
+
+function readGroups(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "{}") as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+function useOpenGroups() {
+  const [open, setOpen] = useState<Record<string, boolean>>(readGroups);
+  const toggle = (id: string, fallback: boolean) => {
+    // Read what is stored now: every group keeps its own state in the one entry.
+    const stored = readGroups();
+    const next = { ...stored, [id]: !(open[id] ?? fallback) };
+    try {
+      localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+    } catch {
+      // Without storage the groups open as before next time.
+    }
+    setOpen((current) => ({ ...current, [id]: next[id] }));
+  };
+  return { isOpen: (id: string, fallback: boolean) => open[id] ?? fallback, toggle };
+}
+
+function Row({
   icon,
   label,
-  active,
-  onClick,
-  shortcut,
+  count,
+  selected,
+  onSelect,
+  onContextMenu,
+  hint,
+  indent,
 }: {
   icon: ReactNode;
   label: string;
-  active: boolean;
-  onClick: () => void;
-  shortcut?: string;
+  count?: string;
+  selected: boolean;
+  onSelect: () => void;
+  onContextMenu?: () => void;
+  hint?: string;
+  indent?: boolean;
 }) {
   return (
     <button
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      title={shortcut ? `${label} (${shortcut})` : undefined}
+      type="button"
+      onClick={onSelect}
+      onContextMenu={
+        onContextMenu &&
+        ((e) => {
+          e.preventDefault();
+          onContextMenu();
+        })
+      }
+      aria-current={selected ? "page" : undefined}
+      title={hint}
       className={cn(
-        "group relative flex h-[32px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-start text-control font-medium",
-        "transition-colors duration-[var(--dur-fast)] [&>svg]:relative [&>svg]:z-10 [&>svg]:size-4 [&>svg]:shrink-0",
-        active ? "text-accent-ink" : "text-ink hover:bg-sidebar-hover [&>svg]:text-ink-2",
+        "flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-start text-control text-ink outline-none",
+        "focus-visible:shadow-ring-inset [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2",
+        indent && "ps-3",
+        selected ? "bg-selected inactive:bg-selected-idle" : "hover:bg-sidebar-hover",
       )}
     >
-      {active && (
-        <motion.span
-          layoutId="sidebar-nav-active"
-          transition={{ type: "spring", stiffness: 580, damping: 42, mass: 0.7 }}
-          className="pointer-events-none absolute inset-0 rounded-[8px] bg-accent-soft"
-        />
-      )}
       {icon}
-      <span className="relative z-10 min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {count && <span className="tabular shrink-0 text-caption text-ink-3">{count}</span>}
     </button>
   );
 }
 
-function GroupLabel({ children }: { children: ReactNode }) {
-  return <div className="px-2.5 pb-1 pt-4 text-caption font-semibold text-ink-2">{children}</div>;
-}
-
-/** A Deck tree's children open and close by height; reduced motion makes it instant. */
-export function Expand({ open, children, className }: { open: boolean; children: ReactNode; className?: string }) {
-  const m = motionTokens();
+function Group({ id, label, defaultOpen, children, empty }: { id: string; label: string; defaultOpen: boolean; children: ReactNode; empty?: boolean }) {
+  const { isOpen, toggle } = useOpenGroups();
+  const open = isOpen(id, defaultOpen);
+  if (empty) return null;
   return (
-    <AnimatePresence initial={false}>
-      {open && (
-        <motion.div
-          key="children"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ height: { duration: m.base, ease: m.easeOut }, opacity: { duration: m.quick, ease: m.easeOut } }}
-          className={cn("overflow-hidden", className)}
-        >
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-/** Shown while a Deck is dragged, so it can be dropped back at the top level. */
-function TopLevelDrop() {
-  const dragging = useDeckDrag((s) => s.source !== null);
-  const drop = useDropTarget(TOP_LEVEL);
-  if (!dragging) return null;
-  return (
-    <div
-      data-deck-drop="0"
-      className={cn(
-        "mb-1 grid h-[30px] place-items-center rounded-[7px] border border-dashed border-line-strong text-caption text-ink-3",
-        drop.valid && "border-transparent bg-accent-soft text-accent-ink shadow-ring-inset",
-      )}
-    >
-      {td("topLevel")}
+    <div className="mt-3 flex flex-col gap-px">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggle(id, defaultOpen)}
+        className="group flex h-6 items-center gap-1 rounded-[6px] px-2 text-start text-micro font-semibold text-ink-3 outline-none focus-visible:shadow-ring-inset"
+      >
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <ChevronRight
+          aria-hidden
+          className={cn("size-3 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100", open && "rotate-90")}
+        />
+      </button>
+      {open && children}
     </div>
   );
 }
 
-function DeckBranch({ node, depth, route }: { node: DeckTreeNode; depth: number; route: Route }) {
-  const go = useNav((s) => s.go);
-  const onMove = useDeckDialogs((s) => s.move);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const drop = useDropTarget(node.deckId);
-  const due = node.newCount + node.learnCount + node.reviewCount;
-  const active = route.name === "deck" && route.deckId === node.deckId;
-  const hasChildren = node.children.length > 0;
+function useTags() {
+  return useQuery({
+    queryKey: ["sidebar", "tags"],
+    queryFn: async () => {
+      const tree = await core.tagTree();
+      return tree.children.map((child) => child.name);
+    },
+  });
+}
 
-  const toggle = () =>
-    void core.setDeckCollapsed(
-      { deckId: node.deckId, collapsed: !node.collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER },
-      { origin: "sidebar" },
-    );
-
-  return (
-    <li>
-      <CtxRoot>
-        <CtxTrigger asChild>
-          <div
-            data-deck-drop={String(node.deckId)}
-            {...deckDragHandlers(node, getDeckTree)}
-            className={cn(
-              "group flex h-[30px] items-center rounded-[7px] pe-2 text-control transition-colors duration-[var(--dur-fast)]",
-              active ? "bg-accent-soft text-accent-ink" : "text-ink hover:bg-sidebar-hover",
-              drop.isSource && "opacity-45",
-              drop.valid && "bg-accent-soft shadow-ring-inset",
-              drop.over && !drop.valid && "cursor-not-allowed",
-            )}
-            style={{ paddingInlineStart: 4 + depth * 14 }}
-          >
-            {hasChildren ? (
-              <button
-                data-no-drag
-                aria-label={node.collapsed ? "Expand" : "Collapse"}
-                aria-expanded={!node.collapsed}
-                onClick={toggle}
-                className="grid size-5 shrink-0 place-items-center rounded-[5px] text-ink-3 hover:text-ink"
-              >
-                <ChevronRight
-                  className={cn("size-3.5 transition-transform duration-[var(--dur)] ease-out rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")}
-                />
-              </button>
-            ) : (
-              <span className="size-5 shrink-0" />
-            )}
-            <button
-              onClick={() => go({ name: "deck", deckId: node.deckId })}
-              onKeyDown={(e) => {
-                if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey) onMove(node);
-                if (e.key === "Delete") void removeDeck(node, "sidebar");
-              }}
-              className="flex h-full min-w-0 flex-1 items-center gap-2 ps-1 text-start"
-              title={node.name}
-            >
-              <span className={cn("min-w-0 flex-1 truncate", depth === 0 && "font-medium", node.filtered && "text-accent-ink")}>
-                {leafName(node.name)}
-              </span>
-              {due > 0 && (
-                <span className={cn("tabular text-caption group-hover:hidden group-focus-within:hidden", menuOpen && "hidden", active ? "text-accent-ink" : "text-ink-2")}>{due}</span>
-              )}
-            </button>
-            <Menu onOpenChange={setMenuOpen}>
-              <MenuTrigger asChild>
-                <IconButton
-                  data-no-drag
-                  label={t("study.more")}
-                  size="sm"
-                  className="-me-1 hidden size-6 group-hover:inline-flex group-focus-within:inline-flex data-[state=open]:inline-flex"
-                >
-                  <MoreHorizontal />
-                </IconButton>
-              </MenuTrigger>
-              <MenuContent align="start">
-                <DeckMenuItems node={node} origin="sidebar" Item={MenuItem} Separator={MenuSeparator} study />
-              </MenuContent>
-            </Menu>
-          </div>
-        </CtxTrigger>
-        <CtxContent>
-          <DeckMenuItems node={node} origin="sidebar" Item={CtxItem} Separator={CtxSeparator} study />
-        </CtxContent>
-      </CtxRoot>
-      {hasChildren && (
-        <Expand open={!node.collapsed}>
-          <ul>
-            {node.children.map((child) => (
-              <DeckBranch key={String(child.deckId)} node={child} depth={depth + 1} route={route} />
-            ))}
-          </ul>
-        </Expand>
-      )}
-    </li>
-  );
+function useNotetypes() {
+  return useQuery({
+    queryKey: ["sidebar", "notetypes"],
+    queryFn: async () => (await core.getNotetypeNames()).entries.map((entry) => entry.name),
+  });
 }
 
 /** Panels of running plugins, as pages of their own (ADR 0004). */
@@ -209,136 +149,199 @@ function PluginPanels({ route }: { route: Route }) {
   const panels = runnable(installed, paused).flatMap((p) =>
     p.manifest!.permissions.includes("ui") ? p.manifest!.panels.map((panel) => ({ pluginId: p.id, panel })) : [],
   );
-  if (panels.length === 0) return null;
   return (
-    <>
-      <GroupLabel>{tp("title")}</GroupLabel>
+    <Group id="plugins" label={tp("title")} defaultOpen empty={panels.length === 0}>
       {panels.map(({ pluginId, panel }) => {
         const Icon = panelIcon(panel.icon);
         return (
-          <NavItem
+          <Row
             key={`${pluginId}:${panel.id}`}
             icon={<Icon />}
             label={panel.title}
-            active={route.name === "plugin" && route.pluginId === pluginId && route.panelId === panel.id}
-            onClick={() => go({ name: "plugin", pluginId, panelId: panel.id })}
+            selected={route.name === "plugin" && route.pluginId === pluginId && route.panelId === panel.id}
+            onSelect={() => go({ name: "plugin", pluginId, panelId: panel.id })}
           />
         );
       })}
-    </>
+    </Group>
   );
 }
 
-export function Sidebar({ onSync, syncing }: { onSync: () => void; syncing: boolean }) {
+/**
+ * Browse shows a search the way the core writes it, so each row's search is
+ * compared in that form too (quoting and escaping differ from ours).
+ */
+function useNormalized(searches: string[]) {
+  return useQuery({
+    queryKey: ["sidebar", "normalized", searches],
+    queryFn: async () => {
+      const out = new Map<string, string>();
+      await Promise.all(
+        searches.map(async (value) => {
+          try {
+            out.set(value, (await core.buildSearchString({ filter: { case: "parsableText", value } })).val);
+          } catch {
+            out.set(value, value);
+          }
+        }),
+      );
+      return out;
+    },
+    staleTime: Infinity,
+  });
+}
+
+type Prompt = { kind: "rename-tag"; tag: string } | { kind: "rename-search"; name: string };
+
+export function Sidebar() {
   const route = useNav((s) => s.route);
   const go = useNav((s) => s.go);
   const { data: tree } = useDeckTree();
-  const profile = useApp((s) => s.profile);
-  const switchProfile = useApp((s) => s.switchProfile);
-  const decks = tree?.children ?? [];
-  const regular = decks.filter((d) => !d.filtered);
-  const filtered = decks.filter((d) => d.filtered);
-  const name = profile?.name ?? "";
-  const avatar = useApp((s) => s.profiles.find((p) => p.id === s.profile?.id)?.avatar);
-  const setAvatar = useApp((s) => s.setAvatar);
+  const { data: saved } = useSavedSearches();
+  const { data: tags } = useTags();
+  const { data: notetypes } = useNotetypes();
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
 
-  const changeAvatar = async () => {
-    if (!profile) return;
-    try {
-      const picked = await chooseAvatar();
-      if (picked) await setAvatar(profile.id, picked);
-    } catch (error) {
-      toast.error(t("profile.avatarFailed"), { description: error instanceof Error ? error.message : String(error) });
-    }
+  const due = totals(tree).total;
+  const search = route.name === "browse" ? (route.search ?? "") : null;
+  const browse = (value: string) => go({ name: "browse", search: value });
+  const candidates = [
+    ...Object.values(FIXED_SEARCHES),
+    ...(saved ?? []).map((item) => item.search),
+    ...(tags ?? []).map((tag) => searchTerm("tag", tag)),
+    ...(notetypes ?? []).map((name) => searchTerm("note", name)),
+  ];
+  const { data: normalized } = useNormalized(candidates);
+  const isSearch = (value: string) => {
+    if (search === null) return false;
+    const shown = search.trim();
+    return shown === value || normalized?.get(value) === shown;
   };
+  const knownSearch =
+    search !== null &&
+    (Object.values(FIXED_SEARCHES).some(isSearch) ||
+      (saved ?? []).some((s) => isSearch(s.search)) ||
+      (tags ?? []).some((tag) => isSearch(searchTerm("tag", tag))) ||
+      (notetypes ?? []).some((name) => isSearch(searchTerm("note", name))));
+
+  const fail = (error: unknown) => toast.error(errorMessage(error));
+
+  const tagMenu = (tag: string) =>
+    void popupMenu([
+      { label: t("nav.browse"), run: () => browse(searchTerm("tag", tag)) },
+      "-",
+      { label: ts("rename"), run: () => setPrompt({ kind: "rename-tag", tag }) },
+      {
+        label: `${ts("deleteTag")}…`,
+        run: () =>
+          void confirm({ title: ts("deleteTag"), message: ts("deleteTagMessage", { tag }), confirm: tr("actions-delete"), danger: true })
+            .then((ok) => (ok ? core.removeTags({ val: tag }) : undefined))
+            .catch(fail),
+      },
+    ]);
+
+  const searchMenu = (name: string, value: string) =>
+    void popupMenu([
+      { label: t("nav.browse"), run: () => browse(value) },
+      "-",
+      { label: ts("rename"), run: () => setPrompt({ kind: "rename-search", name }) },
+      {
+        label: `${ts("deleteSearch")}…`,
+        run: () =>
+          void confirm({ title: ts("deleteSearch"), message: name, confirm: tr("actions-delete"), danger: true })
+            .then((ok) => (ok ? deleteSavedSearch(name) : undefined))
+            .catch(fail),
+      },
+    ]);
 
   return (
     <nav aria-label="Hayaki" className="flex h-full flex-col bg-sidebar-surface">
-      <div className="flex h-[52px] shrink-0 items-center gap-2.5 px-4">
-        <img src="/hayaki-mark.svg" alt="" className="size-5 shrink-0" />
-        <span className="text-title font-semibold tracking-[-0.015em] text-ink">Hayaki</span>
-      </div>
-      <div data-drag-scroll className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-1">
-        <NavItem icon={<Layers />} label={t("nav.decks")} shortcut="D" active={route.name === "decks"} onClick={() => go({ name: "decks" })} />
-        <NavItem icon={<Search />} label={t("nav.browse")} shortcut="B" active={route.name === "browse"} onClick={() => go({ name: "browse" })} />
-        <NavItem icon={<BarChart3 />} label={t("nav.stats")} shortcut="T" active={route.name === "stats"} onClick={() => go({ name: "stats" })} />
-        {/* Above the Deck tree, which can run to hundreds of rows. */}
+      {/* The traffic lights and the window's drag area. */}
+      <div data-tauri-drag-region className="h-[52px] shrink-0" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+        <div className="flex flex-col gap-px">
+          <Row
+            icon={<Layers />}
+            label={t("nav.decks")}
+            hint={`${t("nav.decks")} (D)`}
+            count={due > 0 ? localizedNumber(due) : undefined}
+            selected={route.name === "decks" || route.name === "deck"}
+            onSelect={() => go({ name: "decks" })}
+          />
+          <Row
+            icon={<Search />}
+            label={t("nav.browse")}
+            hint={`${t("nav.browse")} (B)`}
+            selected={route.name === "browse" && !knownSearch}
+            onSelect={() => go({ name: "browse" })}
+          />
+          <Row
+            icon={<BarChart3 />}
+            label={t("nav.stats")}
+            hint={`${t("nav.stats")} (T)`}
+            selected={route.name === "stats"}
+            onSelect={() => go({ name: "stats" })}
+          />
+        </div>
+
+        <Group id="searches" label={ts("searches")} defaultOpen>
+          <Row icon={<Clock />} label={ts("dueToday")} selected={isSearch(FIXED_SEARCHES.dueToday)} onSelect={() => browse(FIXED_SEARCHES.dueToday)} />
+          <Row icon={<PlusCircle />} label={ts("addedToday")} selected={isSearch(FIXED_SEARCHES.addedToday)} onSelect={() => browse(FIXED_SEARCHES.addedToday)} />
+          <Row icon={<Flag />} label={ts("flagged")} selected={isSearch(FIXED_SEARCHES.flagged)} onSelect={() => browse(FIXED_SEARCHES.flagged)} />
+          <Row icon={<PauseCircle />} label={tr("browsing-suspended")} selected={isSearch(FIXED_SEARCHES.suspended)} onSelect={() => browse(FIXED_SEARCHES.suspended)} />
+          {(saved ?? []).map((item) => (
+            <Row
+              key={item.name}
+              icon={<Bookmark />}
+              label={item.name}
+              hint={item.search}
+              selected={isSearch(item.search)}
+              onSelect={() => browse(item.search)}
+              onContextMenu={() => searchMenu(item.name, item.search)}
+            />
+          ))}
+        </Group>
+
+        <Group id="tags" label={tr("browsing-sidebar-tags")} defaultOpen={false} empty={(tags ?? []).length === 0}>
+          {(tags ?? []).map((tag) => (
+            <Row
+              key={tag}
+              icon={<Tag />}
+              label={tag}
+              selected={isSearch(searchTerm("tag", tag))}
+              onSelect={() => browse(searchTerm("tag", tag))}
+              onContextMenu={() => tagMenu(tag)}
+            />
+          ))}
+        </Group>
+
+        <Group id="notetypes" label={tr("browsing-sidebar-notetypes")} defaultOpen={false} empty={(notetypes ?? []).length === 0}>
+          {(notetypes ?? []).map((name) => (
+            <Row
+              key={name}
+              icon={<Shapes />}
+              label={name}
+              selected={isSearch(searchTerm("note", name))}
+              onSelect={() => browse(searchTerm("note", name))}
+            />
+          ))}
+        </Group>
+
         <PluginPanels route={route} />
-
-        {regular.length > 0 && (
-          <>
-            <GroupLabel>{t("nav.decks")}</GroupLabel>
-            <TopLevelDrop />
-            <ul>
-              {regular.map((node) => (
-                <DeckBranch key={String(node.deckId)} node={node} depth={0} route={route} />
-              ))}
-            </ul>
-          </>
-        )}
-        {filtered.length > 0 && (
-          <>
-            <GroupLabel>
-              <span className="inline-flex items-center gap-1.5">
-                <Filter className="size-3" />
-                {t("nav.filtered")}
-              </span>
-            </GroupLabel>
-            <ul>
-              {filtered.map((node) => (
-                <DeckBranch key={String(node.deckId)} node={node} depth={0} route={route} />
-              ))}
-            </ul>
-          </>
-        )}
       </div>
 
-      <div className="flex items-center gap-1 border-t border-line px-2.5 py-2">
-        <Menu>
-          <MenuTrigger asChild>
-            <button
-              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[7px] px-1.5 text-start transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover data-[state=open]:bg-sidebar-hover"
-              aria-label={`${tr("profiles-profiles")}: ${name}`}
-            >
-              <Avatar name={name} src={avatar} className="size-6 text-micro" />
-              <span className="min-w-0 flex-1 truncate text-control font-medium text-ink">{name}</span>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-ink-3" />
-            </button>
-          </MenuTrigger>
-          <MenuContent align="start" side="top">
-            <MenuItem shortcut="Ctrl+Shift+P" onSelect={() => void switchProfile()}>
-              <Users />
-              {trLabel("qt-accel-switch-profile")}
-            </MenuItem>
-            <MenuItem onSelect={() => void changeAvatar()}>
-              <ImagePlus />
-              {t("profile.setAvatar")}
-            </MenuItem>
-            {avatar && profile && (
-              <MenuItem onSelect={() => void setAvatar(profile.id, null).catch((error) => toast.error(String(error)))}>
-                <ImageMinus />
-                {t("profile.removeAvatar")}
-              </MenuItem>
-            )}
-            <MenuSeparator />
-            <MenuItem shortcut="Ctrl+P" onSelect={() => go({ name: "settings" })}>
-              <Settings />
-              {t("nav.settings")}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-        <IconButton label={withChord(t("nav.sync"), "Y")} size="sm" onClick={onSync} disabled={syncing}>
-          <RefreshCw className={cn(syncing && "animate-spin")} />
-        </IconButton>
-        <IconButton
-          label={withChord(t("nav.settings"), "Ctrl+P")}
-          size="sm"
-          onClick={() => go({ name: "settings" })}
-          className={cn(route.name === "settings" && "bg-accent-soft text-accent-ink")}
-        >
-          <Settings />
-        </IconButton>
-      </div>
+      <PromptDialog
+        open={prompt !== null}
+        title={prompt?.kind === "rename-tag" ? ts("renameTag") : ts("renameSearch")}
+        label={prompt?.kind === "rename-tag" ? tr("browsing-sidebar-tags") : tr("browsing-sidebar-saved-searches")}
+        initial={prompt?.kind === "rename-tag" ? prompt.tag : (prompt?.name ?? "")}
+        confirm={tr("actions-rename")}
+        onClose={() => setPrompt(null)}
+        onSubmit={async (next) => {
+          if (prompt?.kind === "rename-tag") await core.renameTags({ currentPrefix: prompt.tag, newPrefix: next });
+          else if (prompt?.kind === "rename-search") await renameSavedSearch(prompt.name, next);
+        }}
+      />
     </nav>
   );
 }

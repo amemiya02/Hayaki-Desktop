@@ -26,7 +26,7 @@ export function Panel({
       aria-label={title}
       className={cn(
         "flex min-w-0 flex-col rounded-[12px] border border-line bg-surface p-5 shadow-card",
-        wide && "@min-[1000px]:col-span-2",
+        wide && "@min-[1280px]:col-span-2",
         className,
       )}
     >
@@ -39,19 +39,6 @@ export function Panel({
       </header>
       {children}
     </section>
-  );
-}
-
-export function PanelSkeleton({ wide, height = 200 }: { wide?: boolean; height?: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn("rounded-[12px] border border-line bg-surface p-5 shadow-card", wide && "@min-[1000px]:col-span-2")}
-    >
-      <div className="hayaki-shimmer h-4 w-32 rounded-[5px] bg-surface-3" />
-      <div className="hayaki-shimmer mt-2 h-3 w-56 rounded-[5px] bg-surface-2" />
-      <div className="hayaki-shimmer mt-5 rounded-[8px] bg-surface-2" style={{ height }} />
-    </div>
   );
 }
 

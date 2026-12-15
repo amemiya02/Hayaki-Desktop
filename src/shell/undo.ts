@@ -6,7 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import * as core from "@/lib/anki/generated/core";
+import { BackendError_Kind } from "@/lib/anki/proto/anki/backend_pb";
 import type { UndoStatus } from "@/lib/anki/proto/anki/collection_pb";
+import { CoreError } from "@/lib/anki/transport";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { useSession } from "@/lib/study/session";
@@ -36,11 +38,20 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function isUndoEmpty(error: unknown): boolean {
+  return error instanceof CoreError && error.kind === BackendError_Kind.UNDO_EMPTY;
+}
+
 export async function runUndo(): Promise<void> {
+  // In Study the session undoes, so an undone answer leaves its count and time too
+  // (it says itself when there is nothing to undo).
+  if (useNav.getState().route.name === "study") {
+    const operation = await useSession.getState().undo();
+    if (operation !== null) toast(tr("undo-action-undone", { action: operation }));
+    return;
+  }
   try {
     const out = await core.undo();
-    // The review queue was built before the step came back.
-    if (useNav.getState().route.name === "study") await useSession.getState().reload();
     toast(tr("undo-action-undone", { action: out.operation }));
   } catch {
     toast(tr("actions-nothing-to-undo"));
@@ -48,12 +59,14 @@ export async function runUndo(): Promise<void> {
 }
 
 export async function runRedo(): Promise<void> {
+  let operation: string;
   try {
-    const out = await core.redo();
-    // The review queue was built before the step came back.
-    if (useNav.getState().route.name === "study") await useSession.getState().reload();
-    toast(tr("undo-action-redone", { action: out.operation }));
+    operation = (await core.redo()).operation;
   } catch (error) {
-    toast(message(error) || tr("actions-nothing-to-undo"));
+    toast(isUndoEmpty(error) ? tr("actions-nothing-to-redo") : message(error) || tr("actions-nothing-to-redo"));
+    return;
   }
+  // The review queue was built before the step came back; a redone answer counts again.
+  if (useNav.getState().route.name === "study") await useSession.getState().redone(operation);
+  toast(tr("undo-action-redone", { action: operation }));
 }
