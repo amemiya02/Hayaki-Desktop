@@ -9,11 +9,11 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog } from "@/components/ui";
+import { Button, cn, Dialog, SelectField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { ExportLimitSchema } from "@/lib/anki/proto/anki/import_export_pb";
 import { t, tr } from "@/lib/i18n";
-import { resetQueries } from "@/lib/queries";
+import { refreshEverything } from "@/lib/queries";
 
 type Format = "apkg" | "colpkg" | "notes" | "cards";
 
@@ -61,8 +61,6 @@ function Check({ label, checked, onChange, disabled }: { label: string; checked:
     </label>
   );
 }
-
-const selectClass = "h-8 rounded-[8px] border border-line bg-surface px-2 text-control text-ink outline-none focus:border-accent";
 
 const exportLabel = () => tr("exporting-export").replace(/\.\.\.$|…$/, "");
 
@@ -122,7 +120,8 @@ export function ExportDialog() {
     try {
       if (isCollection) {
         await invoke("collection_export_colpkg", { outPath: path, includeMedia: media, legacy });
-        resetQueries();
+        // The core closed the collection to copy it; what was asked for meanwhile failed.
+        refreshEverything(false);
         toast.success(tr("exporting-collection-exported"), { id, description: path });
       } else if (format === "notes") {
         const count = await core.exportNoteCsv({ outPath: path, withHtml: html, withTags: tags, withDeck, withNotetype, withGuid: guid, limit: limit() });
@@ -170,13 +169,13 @@ export function ExportDialog() {
         <div className="flex flex-col gap-4 pb-1">
           <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
             {t("export.format")}
-            <select value={format} onChange={(e) => setFormat(e.target.value as Format)} className={selectClass}>
+            <SelectField value={format} onChange={(e) => setFormat(e.target.value as Format)}>
               {formats.map((f) => (
                 <option key={f.format} value={f.format}>
                   {`${tr(f.key)} (.${f.ext})`}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           {(format === "apkg" || isCollection) && (
             <p className="text-caption leading-relaxed text-ink-2">{format === "apkg" ? t("export.apkgMeans") : t("export.colpkgMeans")}</p>
@@ -184,7 +183,7 @@ export function ExportDialog() {
           {!isCollection && (
             <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
               {tr("decks-deck")}
-              <select value={deck} onChange={(e) => setDeck(e.target.value)} className={selectClass}>
+              <SelectField value={deck} onChange={(e) => setDeck(e.target.value)}>
                 {noteIds ? (
                   <option value="selected">{tr("exporting-selected-notes")}</option>
                 ) : (
@@ -197,7 +196,7 @@ export function ExportDialog() {
                     ))}
                   </>
                 )}
-              </select>
+              </SelectField>
             </label>
           )}
           <div className="flex flex-col">

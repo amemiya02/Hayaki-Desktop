@@ -46,13 +46,3 @@ export function deckDragHandlers(node: DeckTreeNode, getRoot: () => DeckTreeNode
 export function useDropTarget(id: bigint) {
   return drag.useTarget(String(id));
 }
-
-/** A drop target (and, with `getRoot`, drag source) binding for hosts that build their own rows. */
-export function deckDnd(id: bigint, source?: { node: DeckTreeNode; getRoot: () => DeckTreeNode | undefined }) {
-  return {
-    attribute: "data-deck-drop",
-    key: String(id),
-    state: drag.useTarget,
-    handlers: source ? drag.handlers(source, String(id)) : undefined,
-  };
-}

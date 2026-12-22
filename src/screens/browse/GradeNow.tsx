@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button, cn, Dialog, Kbd, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { CardAnswer_Rating } from "@/lib/anki/proto/anki/scheduler_pb";
+import { dialogCovered } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
@@ -38,7 +39,7 @@ export function GradeNowDialog({ cardIds, onClose }: { cardIds: bigint[]; onClos
   // Anki answers with 1 to 4 here, as in the reviewer.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || dialogCovered()) return;
       const hit = GRADES.find((g) => g.key === e.key);
       if (!hit) return;
       e.preventDefault();
@@ -53,7 +54,7 @@ export function GradeNowDialog({ cardIds, onClose }: { cardIds: bigint[]; onClos
       open
       onOpenChange={(open) => !open && onClose()}
       title={tr("actions-grade-now")}
-      description={tb("gradeNowLead", { count: cardIds.length })}
+      description={tb(cardIds.length === 1 ? "gradeNowLeadOne" : "gradeNowLead", { count: cardIds.length })}
       width={460}
       footer={<Button onClick={onClose}>{tr("actions-cancel")}</Button>}
     >

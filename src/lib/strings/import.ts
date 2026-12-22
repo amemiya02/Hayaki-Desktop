@@ -8,7 +8,6 @@ import { makeStrings } from "@/lib/i18n";
 export const ti = makeStrings({
   en: {
     loadError: "This file could not be read.",
-    retry: "Try again",
     fromColumn: "From column {column}",
     preview: "First rows of the file",
     noPreview: "The file has no rows.",
@@ -20,7 +19,6 @@ export const ti = makeStrings({
   },
   zh: {
     loadError: "无法读取这个文件。",
-    retry: "重试",
     fromColumn: "来自列 {column}",
     preview: "文件的前几行",
     noPreview: "文件中没有内容。",
@@ -32,7 +30,6 @@ export const ti = makeStrings({
   },
   ja: {
     loadError: "このファイルを読み込めませんでした。",
-    retry: "再試行",
     fromColumn: "列から：{column}",
     preview: "ファイルの先頭の行",
     noPreview: "ファイルに行がありません。",

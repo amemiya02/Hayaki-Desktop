@@ -11,7 +11,7 @@ import { Eye, EyeOff, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SettingsRow, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, cn, IconButton, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import { checkOrigin, getAnkiConnect, queryKey, setAnkiConnect, type AnkiConnectConfig, type AnkiConnectSnapshot, type AnkiConnectStatus } from "@/lib/ankiconnect";
 import { tac } from "@/lib/strings/ankiconnect";
@@ -162,11 +162,7 @@ export function AnkiConnectSection() {
   if (isError || !data) {
     return (
       <SettingsSection title={tac("title")}>
-        <SettingsRow label={tac("loadError")}>
-          <Button size="sm" onClick={() => void refetch()}>
-            {tac("retry")}
-          </Button>
-        </SettingsRow>
+        <SettingsLoadError label={tac("loadError")} onRetry={() => void refetch()} />
       </SettingsSection>
     );
   }

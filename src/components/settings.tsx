@@ -3,6 +3,10 @@
 
 import type { ReactNode } from "react";
 
+import { t } from "@/lib/i18n";
+
+import { Button } from "./ui";
+
 /** A titled group of rows in a Settings pane (the grouped form style). Every section reads the same. */
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -39,6 +43,17 @@ export function SettingsRow({
       </div>
       {children}
     </div>
+  );
+}
+
+/** A section whose settings could not be read. */
+export function SettingsLoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <SettingsRow label={label}>
+      <Button size="sm" onClick={onRetry}>
+        {t("common.retry")}
+      </Button>
+    </SettingsRow>
   );
 }
 

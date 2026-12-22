@@ -83,7 +83,7 @@ export function MathjaxPopover({ chip, onChange, onRemove, onClose }: MathjaxPop
           <textarea
             value={source}
             aria-label={te("mathSource")}
-            placeholder={tr("editing-mathjax-placeholder", { accept: "Enter", newline: displayChord("Shift+Enter") })}
+            placeholder={tr("editing-mathjax-placeholder", { accept: displayChord("Enter"), newline: displayChord("Shift+Enter") })}
             spellCheck={false}
             rows={3}
             dir="ltr"

@@ -7,9 +7,9 @@
  * when pressed or open. Browse and Statistics put them in with `<ToolbarItems>`.
  */
 import { ChevronDown } from "lucide-react";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from "react";
 
-import { cn, IconButton, Spinner } from "@/components/ui";
+import { cn, IconButton } from "@/components/ui";
 
 const toolState =
   "rounded-[8px] text-ink-2 hover:bg-selected-idle hover:text-ink " +
@@ -35,6 +35,8 @@ export const PopUpButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
           "transition-colors duration-[var(--dur-fast)] disabled:opacity-45",
           toolState,
           height === "toolbar" ? "h-7" : "h-[26px] rounded-[6px]",
+          // In the bar the choices give way first, down to a few letters; the labels stay whole.
+          height === "bar" && value !== undefined && "min-w-[96px] shrink",
           className,
         )}
         {...props}
@@ -49,22 +51,3 @@ export const PopUpButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
 
 /** The segmented control's look at toolbar height. */
 export const toolSegmented = "rounded-[8px] p-[2px]";
-
-/** True once `active` has held for `ms`: work faster than that shows nothing (native-feel 06). */
-export function useAfter(active: boolean, ms = 500): boolean {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (!active) {
-      setLate(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setLate(true), ms);
-    return () => window.clearTimeout(timer);
-  }, [active, ms]);
-  return active && late;
-}
-
-/** Nothing for half a second, then a small spinner in place. */
-export function LateSpinner({ active = true, className }: { active?: boolean; className?: string }) {
-  return useAfter(active) ? <Spinner className={className} /> : null;
-}

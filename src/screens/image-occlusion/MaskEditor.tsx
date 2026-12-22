@@ -39,7 +39,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { Popover } from "radix-ui";
 
 import { cn, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { displayChord, withChord } from "@/lib/chord";
 import { tr } from "@/lib/i18n";
 import { maskCount, tio } from "@/lib/strings/image-occlusion";
 
@@ -908,7 +908,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
               ? "pointer"
               : "crosshair";
 
-  const hint = polygon ? tio("polygonHint") : textEdit ? tio("textHint") : tio("panHint");
+  const hint = polygon ? tio("polygonHint") : textEdit ? tio("textHint") : tio("panHint", { mod: displayChord("Ctrl") });
 
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-1", className)}>
@@ -941,66 +941,68 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Command bar */}
-        <div className="flex h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-surface px-2">
-          <BarButton label={tr("undo-undo")} shortcut="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
-            <Undo2 />
-          </BarButton>
-          <BarButton label={tr("undo-redo")} shortcut="Ctrl+Y" disabled={!canRedo} onClick={onRedo}>
-            <Redo2 />
-          </BarButton>
-          <BarDivider />
-          <BarButton label={tr("editing-image-occlusion-zoom-out")} shortcut="[" onClick={() => zoomAt(1 / 1.25)}>
-            <ZoomOut />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-zoom-in")} shortcut="]" onClick={() => zoomAt(1.25)}>
-            <ZoomIn />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-zoom-reset")} shortcut="F" onClick={zoomReset}>
-            <Maximize2 />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-toggle-translucent")} shortcut="L" pressed={translucent} onClick={() => setTranslucent((t) => !t)}>
-            <Blend />
-          </BarButton>
-          <BarDivider />
-          <BarButton label={tr("editing-image-occlusion-delete")} shortcut="Delete" disabled={!selection.length} onClick={removeSelected}>
-            <Trash />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-duplicate")} shortcut="D" disabled={!selection.length} onClick={duplicate}>
-            <Copy />
-          </BarButton>
-          <BarDivider />
-          <BarButton label={tr("editing-image-occlusion-group")} shortcut="G" disabled={!canGroup} onClick={group}>
-            <Group />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-ungroup")} shortcut="U" disabled={!canUngroup} onClick={ungroup}>
-            <Ungroup />
-          </BarButton>
-          <BarButton label={tr("editing-image-occlusion-select-all")} shortcut="A" disabled={!value.length} onClick={selectAll}>
-            <SquareDashedMousePointer />
-          </BarButton>
-          <Menu>
-            <Tooltip content={tr("editing-image-occlusion-alignment")}>
-              <MenuTrigger asChild disabled={!selection.length}>
-                <button
-                  type="button"
-                  aria-label={tr("editing-image-occlusion-alignment")}
-                  className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-[17px]"
-                >
-                  <AlignStartVertical />
-                  <ChevronDown className="!size-3" />
-                </button>
-              </MenuTrigger>
-            </Tooltip>
-            <MenuContent align="start">
-              {ALIGNMENTS.map((a) => (
-                <MenuItem key={a.id} shortcut={a.key} onSelect={() => align(a.id)}>
-                  {a.icon}
-                  {tr(a.label)}
-                </MenuItem>
-              ))}
-            </MenuContent>
-          </Menu>
-          {toolbarEnd && <div className="ms-auto flex shrink-0 items-center gap-2 ps-3">{toolbarEnd}</div>}
+        <div className="@container flex h-11 shrink-0 items-center border-b border-line bg-surface">
+          <div className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-2">
+            <BarButton label={tr("undo-undo")} shortcut="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
+              <Undo2 />
+            </BarButton>
+            <BarButton label={tr("undo-redo")} shortcut="Ctrl+Y" disabled={!canRedo} onClick={onRedo}>
+              <Redo2 />
+            </BarButton>
+            <BarDivider />
+            <BarButton label={tr("editing-image-occlusion-zoom-out")} shortcut="[" onClick={() => zoomAt(1 / 1.25)}>
+              <ZoomOut />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-zoom-in")} shortcut="]" onClick={() => zoomAt(1.25)}>
+              <ZoomIn />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-zoom-reset")} shortcut="F" onClick={zoomReset}>
+              <Maximize2 />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-toggle-translucent")} shortcut="L" pressed={translucent} onClick={() => setTranslucent((t) => !t)}>
+              <Blend />
+            </BarButton>
+            <BarDivider />
+            <BarButton label={tr("editing-image-occlusion-delete")} shortcut="Delete" disabled={!selection.length} onClick={removeSelected}>
+              <Trash />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-duplicate")} shortcut="D" disabled={!selection.length} onClick={duplicate}>
+              <Copy />
+            </BarButton>
+            <BarDivider />
+            <BarButton label={tr("editing-image-occlusion-group")} shortcut="G" disabled={!canGroup} onClick={group}>
+              <Group />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-ungroup")} shortcut="U" disabled={!canUngroup} onClick={ungroup}>
+              <Ungroup />
+            </BarButton>
+            <BarButton label={tr("editing-image-occlusion-select-all")} shortcut="A" disabled={!value.length} onClick={selectAll}>
+              <SquareDashedMousePointer />
+            </BarButton>
+            <Menu>
+              <Tooltip content={tr("editing-image-occlusion-alignment")}>
+                <MenuTrigger asChild disabled={!selection.length}>
+                  <button
+                    type="button"
+                    aria-label={tr("editing-image-occlusion-alignment")}
+                    className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-[17px]"
+                  >
+                    <AlignStartVertical />
+                    <ChevronDown className="!size-3" />
+                  </button>
+                </MenuTrigger>
+              </Tooltip>
+              <MenuContent align="start">
+                {ALIGNMENTS.map((a) => (
+                  <MenuItem key={a.id} shortcut={a.key} onSelect={() => align(a.id)}>
+                    {a.icon}
+                    {tr(a.label)}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
+          </div>
+          {toolbarEnd && <div className="shrink-0 pe-2">{toolbarEnd}</div>}
         </div>
 
         {/* Canvas */}
@@ -1135,7 +1137,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
           )}
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-3 pb-2.5">
-            <p id="io-editor-hint" className="truncate rounded-[6px] bg-raised/90 px-2 py-0.5 text-[12px] text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
+            <p id="io-editor-hint" className="rounded-[6px] bg-raised/90 px-2 py-0.5 text-[12px] text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
               {hint}
             </p>
             <p className="tabular shrink-0 rounded-[6px] bg-raised/90 px-2 py-0.5 text-[12px] text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]" aria-live="polite">

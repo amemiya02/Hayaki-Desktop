@@ -41,7 +41,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Kbd } from "@/components/ui";
-import { firstLanguage, t, tr, trLabel } from "@/lib/i18n";
+import { firstLanguage, leftToRight, plainText, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
 import { usePrefs } from "@/lib/prefs";
@@ -60,6 +60,7 @@ import { openManual } from "./help";
 import { openStudyDeck } from "./StudyDeck";
 import { redoLabel, runRedo, runUndo, undoLabel, useUndoStatus } from "./undo";
 import { toggleFullscreen } from "./WindowHost";
+import { togglesPalette } from "./window-keys";
 import { zoom } from "./zoom";
 import { useExport } from "./ExportDialog";
 import { GLOBAL_KEYS, displayKeys } from "./shortcuts";
@@ -81,7 +82,7 @@ function flatten(node: DeckTreeNode | undefined, out: DeckTreeNode[] = []): Deck
 function Item({ icon, label, keys, onSelect, value }: { icon: ReactNode; label: string; keys?: readonly string[]; onSelect: () => void; value?: string }) {
   return (
     <Command.Item
-      value={value ?? label}
+      value={plainText(value ?? label)}
       onSelect={onSelect}
       className="flex h-9 cursor-default items-center gap-3 rounded-[7px] px-2.5 text-body text-ink data-[selected=true]:bg-accent-soft [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2"
     >
@@ -92,7 +93,7 @@ function Item({ icon, label, keys, onSelect, value }: { icon: ReactNode; label: 
           {keys.map((chord, k) => (
             <Fragment key={chord}>
               {k > 0 && <span aria-hidden>/</span>}
-              <Kbd>{displayKeys(chord).join(" ")}</Kbd>
+              <Kbd>{leftToRight(displayKeys(chord).join(" "))}</Kbd>
             </Fragment>
           ))}
         </span>
@@ -117,15 +118,13 @@ export function CommandPalette({ onSync }: { onSync: () => void }) {
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      // Ctrl+K; Ctrl+Shift+P stays Anki's Switch Profile.
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((o) => !o);
-      }
+      if (!togglesPalette(e, open, !!document.querySelector("[role=dialog]"))) return;
+      e.preventDefault();
+      setOpen(!open);
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, []);
+  }, [open]);
 
   if (!open) return null;
   return <CommandPaletteDialog onSync={onSync} onClose={() => setOpen(false)} />;

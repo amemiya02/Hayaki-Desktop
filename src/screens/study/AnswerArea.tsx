@@ -20,6 +20,7 @@ export function AnswerArea({ onReveal, pressedKey }: { onReveal: () => void; pre
   const phase = useSession((s) => s.phase);
   const intervals = useSession((s) => s.intervals);
   const showIntervals = useSession((s) => s.prefs.showIntervals);
+  const hasCard = useSession((s) => s.rendered !== null);
 
   return (
     <footer className="shrink-0 px-6 pb-5 pt-3">
@@ -56,7 +57,7 @@ export function AnswerArea({ onReveal, pressedKey }: { onReveal: () => void; pre
               );
             })}
           </div>
-        ) : (
+        ) : !hasCard ? null : (
           <button
             type="button"
             // Between Cards the bar stays as it is instead of dimming, so nothing flickers.

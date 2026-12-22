@@ -2,9 +2,10 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** Shared reads from the core, refreshed whenever the collection changes. */
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, useQuery, type QueryKey } from "@tanstack/react-query";
 
 import * as core from "./anki/generated/core";
+import type { OpChanges } from "./anki/proto/anki/collection_pb";
 import type { DeckTreeNode } from "./anki/proto/anki/decks_pb";
 import { useNav } from "./nav";
 import { readDueDeckTree } from "./rwkv";
@@ -20,29 +21,66 @@ export const queryClient = new QueryClient({
   },
 });
 
-// While Study is active, the Sidebar is hidden; refreshing `deckTree` on every
-// card answer triggers an unnecessary RWKV `deck_tree` lock/scan mid-study.
-// Defer non-study query invalidations until leaving the study screen.
-let deferredWhileStudying = false;
-onCollectionChange(({ origin }) => {
-  if (origin === "study" && useNav.getState().route.name === "study") {
-    deferredWhileStudying = true;
-    return;
-  }
-  deferredWhileStudying = false;
-  void queryClient.invalidateQueries();
+type DependsOn = (changes: OpChanges) => boolean;
+const counts: DependsOn = (c) => c.studyQueues || c.deck || c.config;
+const sources: DependsOn = (c) => c.browserSidebar;
+const never: DependsOn = () => false;
+
+/**
+ * What the costly reads, and those always on screen, depend on, in the flags
+ * the core sets on every change (rslib `ops.rs`), which Anki Desktop's own
+ * screens follow. A read that is not listed refreshes after every change, so
+ * leaving one out costs time but never shows something old.
+ */
+const DEPENDS_ON: [prefix: readonly string[], dependsOn: DependsOn][] = [
+  [["deckTree"], counts],
+  [["congrats"], counts],
+  [["studiedCount"], (c) => c.card],
+  [["sidebar", "tags"], sources],
+  [["sidebar", "notetypes"], sources],
+  [["sidebar", "shown"], never],
+  [["browse", "row"], (c) => c.browserTable],
+  [["browse", "allColumns"], never],
+];
+
+function affects(changes: OpChanges, queryKey: QueryKey): boolean {
+  const dependsOn = DEPENDS_ON.find(([prefix]) => prefix.every((part, i) => queryKey[i] === part))?.[1];
+  if (!dependsOn) return true;
+  // A change that names nothing may have touched anything.
+  const named = Object.values(changes).some((flag) => flag === true);
+  return named ? dependsOn(changes) : dependsOn !== never;
+}
+
+/**
+ * Marks reads as old, and reads again those on screen. With `later` they are
+ * read once Study is left: nothing on the study screen shows them, and
+ * counting Decks holds the core while the next Card is waiting for it.
+ */
+function refresh(predicate: (queryKey: QueryKey) => boolean, later: boolean): void {
+  void queryClient.invalidateQueries({ predicate: ({ queryKey }) => predicate(queryKey), refetchType: later ? "none" : "active" });
+}
+
+onCollectionChange(({ changes, origin }) => {
+  refresh((queryKey) => affects(changes, queryKey), origin === "study" && useNav.getState().route.name === "study");
 });
 useNav.subscribe((state, prev) => {
-  if (deferredWhileStudying && prev.route.name === "study" && state.route.name !== "study") {
-    deferredWhileStudying = false;
-    void queryClient.invalidateQueries();
+  if (prev.route.name === "study" && state.route.name !== "study") {
+    void queryClient.refetchQueries({ type: "active", predicate: ({ state }) => state.isInvalidated });
   }
 });
 
+/** What is due changed with the clock, not with the collection (see due-clock.ts). */
+export function refreshCounts(later: boolean): void {
+  refresh(([first]) => first === "deckTree" || first === "congrats", later);
+}
+
+/** Anki's next day began: due dates, statistics and "today" all moved. */
+export function refreshEverything(later: boolean): void {
+  refresh(() => true, later);
+}
+
 export const keys = {
   deckTree: ["deckTree"] as const,
-  studiedToday: ["studiedToday"] as const,
-  congrats: ["congrats"] as const,
   currentDeck: ["currentDeck"] as const,
 };
 
@@ -56,17 +94,6 @@ export function useDeckTree() {
 /** The cached Deck tree, for handlers that must read the latest one (a drag that ends after a refresh). */
 export function getDeckTree(): DeckTreeNode | undefined {
   return queryClient.getQueryData<DeckTreeNode>(keys.deckTree);
-}
-
-export function useStudiedToday() {
-  return useQuery({
-    queryKey: keys.studiedToday,
-    queryFn: async () => (await core.studiedToday()).val,
-  });
-}
-
-export function useCongrats(enabled: boolean) {
-  return useQuery({ queryKey: keys.congrats, queryFn: () => core.congratsInfo(), enabled });
 }
 
 export function useCurrentDeck() {
@@ -104,9 +131,15 @@ export function findDeck(root: DeckTreeNode | undefined, id: bigint): DeckTreeNo
 
 const resetListeners = new Set<() => void>();
 
-/** Re-runs every query after a collection is opened or replaced, here and (through the listeners) in the other windows. */
+/** Forgets everything read, and reads what is on screen from the collection that is open now. */
+export function rereadCollection(): void {
+  queryClient.removeQueries({ type: "inactive" });
+  void queryClient.resetQueries({ type: "active" });
+}
+
+/** The collection was replaced (another profile, a full download, a .colpkg import, a restore): nothing read before holds, in any window. */
 export function resetQueries(): void {
-  queryClient.clear();
+  rereadCollection();
   for (const listener of resetListeners) listener();
 }
 

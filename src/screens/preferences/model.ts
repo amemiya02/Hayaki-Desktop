@@ -26,19 +26,19 @@ export interface Groups {
 
 export type Fields<T> = Omit<T, "$typeName" | "$unknown">;
 
+/** One field and its new value. */
+export type PreferenceChange = {
+  [G in keyof Groups]: { [K in keyof Fields<Groups[G]>]: { group: G; key: K; value: Groups[G][K] } }[keyof Fields<Groups[G]>];
+}[keyof Groups];
+
 /** Returns a copy of `prefs` with one field of one group changed; groups missing from the core are filled with defaults. */
-export function withPreference<G extends keyof Groups, K extends keyof Fields<Groups[G]>>(
-  prefs: Preferences,
-  group: G,
-  key: K,
-  value: Groups[G][K],
-): Preferences {
+export function withPreference(prefs: Preferences, { group, key, value }: PreferenceChange): Preferences {
   const next = clone(PreferencesSchema, prefs);
   next.scheduling ??= create(Preferences_SchedulingSchema);
   next.reviewing ??= create(Preferences_ReviewingSchema);
   next.editing ??= create(Preferences_EditingSchema);
   next.backups ??= create(Preferences_BackupLimitsSchema);
-  (next[group] as Groups[G])[key] = value;
+  Object.assign(next[group] as object, { [key]: value });
   return next;
 }
 

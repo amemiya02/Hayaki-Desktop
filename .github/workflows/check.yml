@@ -1,0 +1,63 @@
+# Types, tests and the build, on every push and pull request.
+name: Check
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The shell's tests need WebKit on Linux; macOS has everything it needs.
+    runs-on: macos-latest
+    env:
+      DESCRIPTORS_BIN: ${{ github.workspace }}/build/core/descriptors.bin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Anki's translations
+        run: git -C vendor/anki submodule update --init --depth 1 ftl/core-repo ftl/qt-repo
+
+      - name: Name the build in sync requests
+        run: mkdir -p vendor/anki/out && printf 'hayaki-%s' "$(git -C vendor/anki rev-parse --short=8 HEAD)" > vendor/anki/out/buildhash
+
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: "29.x"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Core descriptors and typed calls
+        run: |
+          (cd src-tauri && cargo build --package anki_proto)
+          npm run core:gen
+
+      - run: npm run build
+      - run: npm test
+      - run: cargo test --lib
+        working-directory: src-tauri
+      # The app without its tests: code that only tests call is unused here.
+      - run: cargo rustc --lib --profile check -- -D warnings
+        working-directory: src-tauri

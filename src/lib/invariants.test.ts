@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { displayToField, fieldToDisplay } from "@/components/editor/media-src";
 import { sanitizeHtml } from "@/components/editor/sanitize";
-import { deckSearch, isTyping, parseLeadingInteger } from "@/lib/dom";
+import { deckSearch, isTyping } from "@/lib/dom";
 import { clickRow, emptySelection, moveCursor } from "@/screens/browse/selection";
 import { renameSaved } from "@/screens/browse/sidebar-ops";
 import { buildCardCounts, buildIntervals, buildIntervalsFromMap, gatherIntervals, type IntervalRange } from "@/screens/stats/data";
@@ -185,14 +185,5 @@ describe("Property & counterexample invariants (Desktop TS)", () => {
     expect(isTyping({ tagName: "DIV", isContentEditable: true } as unknown as EventTarget)).toBe(true);
     expect(isTyping({ tagName: "DIV", isContentEditable: false } as unknown as EventTarget, { isComposing: true } as KeyboardEvent)).toBe(true);
     expect(isTyping({ tagName: "DIV", isContentEditable: false } as unknown as EventTarget)).toBe(false);
-  });
-
-  it("P11 [property]: parseLeadingInteger handles localized counts, thousands separators, and Bidi marks", () => {
-    expect(parseLeadingInteger("Studied 42 cards in 3.5 minutes today")).toBe(42);
-    expect(parseLeadingInteger("Studied 1,234 cards in 12 minutes today")).toBe(1234);
-    expect(parseLeadingInteger("Étudié \u202a1\u202f250\u202c cartes aujourd'hui")).toBe(1250);
-    expect(parseLeadingInteger("今日已学习 0 张卡片")).toBe(0);
-    expect(parseLeadingInteger("")).toBeNull();
-    expect(parseLeadingInteger(undefined)).toBeNull();
   });
 });

@@ -29,6 +29,7 @@ import { flagColors, flagNames, StudyMenu } from "./StudyMenu";
 function QueueCounts() {
   const counts = useSession((s) => s.counts);
   const queue = useSession((s) => s.queued?.queue);
+  if (!counts) return null;
   const items = [
     { label: t("decks.newCount"), value: counts.newCount, color: "text-new", active: queue === QueuedCards_Queue.NEW },
     { label: t("decks.learnCount"), value: counts.learningCount, color: "text-learn", active: queue === QueuedCards_Queue.LEARNING },
@@ -182,12 +183,13 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
   const marked = useSession((s) => s.marked);
   const answered = useSession((s) => s.answered);
   const counts = useSession((s) => s.counts);
+  const failed = useSession((s) => s.error !== null);
 
   // The Card's own Deck while one is shown (a subdeck when studying its parent), else the session's.
   const deckName = (studying ? cardDeck || sessionDeck : sessionDeck || cardDeck) ?? "";
-  const remaining = counts.newCount + counts.learningCount + counts.reviewCount;
+  const remaining = counts ? counts.newCount + counts.learningCount + counts.reviewCount : 0;
   // Fills from the leading edge as Cards are answered; the Finished screen shows it full.
-  const progress = !studying ? 1 : answered + remaining > 0 ? answered / (answered + remaining) : 0;
+  const progress = !studying && !failed ? 1 : answered + remaining > 0 ? answered / (answered + remaining) : 0;
   const command = (c: StudyCommand) => run?.(c);
 
   let trailing: ReactNode = null;

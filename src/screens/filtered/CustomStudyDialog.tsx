@@ -5,7 +5,7 @@
 import { Check as CheckIcon, Minus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, cn, Dialog, NumberField, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, LoadError, NumberField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CustomStudyDefaultsResponse } from "@/lib/anki/proto/anki/scheduler_pb";
 import { localeCompare, t, tr } from "@/lib/i18n";
@@ -218,12 +218,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
       }
     >
       {loadError ? (
-        <div className="flex flex-col items-start gap-3 py-4">
-          <InlineError text={`${tf("customLoadError")}\n${loadError}`} />
-          <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>
-            {tf("retry")}
-          </Button>
-        </div>
+        <LoadError title={tf("customLoadError")} error={loadError} onRetry={() => setAttempt((a) => a + 1)} />
       ) : !defaults || !spinner ? (
         <div className="grid h-[260px] place-items-center">
           <Spinner className="size-5" />

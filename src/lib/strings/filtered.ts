@@ -9,7 +9,6 @@ export const tf = makeStrings({
   en: {
     loadError: "This filtered Deck could not be opened.",
     customLoadError: "Custom Study could not be opened for this Deck.",
-    retry: "Try again",
     limit: "Number of Cards",
     order: "Order",
     cardState: "Cards",
@@ -20,7 +19,6 @@ export const tf = makeStrings({
   zh: {
     loadError: "无法打开这个筛选牌组。",
     customLoadError: "无法为这个牌组打开自定义学习。",
-    retry: "重试",
     limit: "卡片数量",
     order: "顺序",
     cardState: "卡片",
@@ -31,7 +29,6 @@ export const tf = makeStrings({
   ja: {
     loadError: "このフィルターデッキを開けませんでした。",
     customLoadError: "このデッキのカスタム学習を開けませんでした。",
-    retry: "再試行",
     limit: "カード数",
     order: "順序",
     cardState: "カード",

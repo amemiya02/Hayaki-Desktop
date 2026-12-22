@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Dialog, IconButton, Spinner, Switch } from "@/components/ui";
+import { Button, Dialog, IconButton, LoadError, Spinner, Switch } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { cancelPlugin, commitPlugin, stagePlugin } from "@/lib/plugins/api";
 import { FROZE, refreshPlugins, setEnabled, uninstall, usePlugins } from "@/lib/plugins/host";
@@ -215,13 +215,7 @@ export function PluginsScreen() {
     );
   } else if (status === "error") {
     body = (
-      <div className="rounded-[12px] border border-line bg-surface px-5 py-6 text-center">
-        <p className="text-body text-ink">{tp("loadError")}</p>
-        <p className="selectable mt-1 text-caption text-ink-3">{error}</p>
-        <Button className="mt-4" onClick={() => void refreshPlugins()}>
-          {t("common.retry")}
-        </Button>
-      </div>
+      <LoadError className="rounded-[12px] border border-line bg-surface" title={tp("loadError")} error={error} onRetry={() => void refreshPlugins()} />
     );
   } else if (installed.length === 0) {
     body = (

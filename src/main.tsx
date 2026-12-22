@@ -8,7 +8,7 @@ import { useNav } from "./lib/nav";
 import { queryClient } from "./lib/queries";
 import { windowKind } from "./shell/window-bridge";
 
-// Development builds expose navigation to the visual test driver (scripts/drive.mjs).
+// Development builds expose navigation to the visual test driver (scripts/preview.mjs, attached to the running app).
 if (import.meta.env.DEV) (window as unknown as { __hayakiNav: typeof useNav }).__hayakiNav = useNav;
 
 /**

@@ -18,7 +18,7 @@ import {
   BackendErrorSchema,
   type BackendError,
 } from "./proto/anki/backend_pb";
-import type { OpChanges } from "./proto/anki/collection_pb";
+import { OpChangesSchema, type OpChanges } from "./proto/anki/collection_pb";
 
 export interface CallOptions {
   /** Do not announce the call's changes (for example while a screen applies them itself). */
@@ -41,6 +41,11 @@ export class CoreError extends Error {
   get isInterrupted(): boolean {
     return this.kind === BackendError_Kind.INTERRUPTED;
   }
+}
+
+/** Whether what a call was about is not in the collection. */
+export function isGone(error: unknown): boolean {
+  return error instanceof CoreError && error.kind === BackendError_Kind.NOT_FOUND_ERROR;
 }
 
 export interface ChangeEvent {
@@ -68,6 +73,12 @@ export function setChangeBroadcaster(next: Broadcaster | null): void {
 export function announceChanges(changes: OpChanges, origin?: string): void {
   for (const listener of listeners) listener({ changes, origin });
   broadcaster?.(changes, origin);
+}
+
+/** After a sync merged: the engine does not say what came in, so every part may have changed, in every window. */
+export function announceMerge(): void {
+  const flags = OpChangesSchema.fields.map((field) => [field.localName, true]);
+  announceChanges(create(OpChangesSchema, Object.fromEntries(flags)), "sync");
 }
 
 /** Runs this window's listeners for a change another window made, without announcing it again. */

@@ -1,9 +1,16 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
+import { create } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
 
+const core = vi.hoisted(() => ({ updateNotes: vi.fn() }));
+vi.mock("./anki/generated/core", () => core);
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+
+import { NoteSchema } from "./anki/proto/anki/notes_pb";
 import { appendLog, backupDate, beforeProfileClose, beforeProfileCloseFirst, canAutoSync, formatSize, onProfileClose } from "./lifecycle";
+import { openDraft } from "./note-draft";
 
 describe("backupDate", () => {
   it("reads the local date and time of a backup", () => {
@@ -90,5 +97,29 @@ describe("beforeProfileClose", () => {
     expect(order).toEqual(["windows", "sync"]);
     offStep();
     offSync();
+  });
+
+  it("tells when every question is answered, before the sync on close", async () => {
+    const order: string[] = [];
+    const offSync = onProfileClose(async () => void order.push("sync"));
+    let agrees = false;
+    const offStep = beforeProfileCloseFirst(async () => agrees);
+    const answered = () => void order.push("answered");
+    await beforeProfileClose(answered);
+    expect(order).toEqual([]);
+    agrees = true;
+    await beforeProfileClose(answered);
+    expect(order).toEqual(["answered", "sync"]);
+    offStep();
+    offSync();
+  });
+
+  it("saves what was typed during the sync on close", async () => {
+    const draft = openDraft(create(NoteSchema, { id: 1n, fields: ["old"] }));
+    const offSync = onProfileClose(async () => draft.edit({ fields: ["typed"] }));
+    core.updateNotes.mockResolvedValue({});
+    await beforeProfileClose();
+    offSync();
+    expect(core.updateNotes.mock.calls.map(([request]) => request.notes[0].fields)).toEqual([["typed"]]);
   });
 });

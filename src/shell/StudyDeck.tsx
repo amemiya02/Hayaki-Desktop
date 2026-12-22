@@ -12,8 +12,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 
-import { Button, cn, Dialog, Kbd, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, Kbd, LoadError, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
+import { makeCurrent } from "@/lib/current-deck";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { displayChord } from "./shortcuts";
 import { useNav } from "@/lib/nav";
@@ -73,7 +74,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
     }
     setBusy(true);
     try {
-      await core.setCurrentDeck({ did: entry.id });
+      await makeCurrent(entry.id);
       onClose();
       go({ name: "deck", deckId: entry.id });
     } catch (error) {
@@ -90,7 +91,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
       const deck = await core.newDeck();
       deck.name = name;
       const out = await core.addDeck(deck, { origin: "decks" });
-      await core.setCurrentDeck({ did: out.id });
+      await makeCurrent(out.id);
       onClose();
       go({ name: "deck", deckId: out.id });
     } catch (error) {
@@ -194,12 +195,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
             <Spinner />
           </div>
         ) : decks.isError ? (
-          <div className="grid h-[220px] place-items-center gap-2 text-center text-control text-ink-2">
-            <p>{decks.error instanceof Error ? decks.error.message : String(decks.error)}</p>
-            <Button size="sm" onClick={() => void decks.refetch()}>
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError className="h-[220px]" error={decks.error} onRetry={() => void decks.refetch()} />
         ) : shown.length === 0 ? (
           <p className="grid h-[220px] place-items-center text-control text-ink-3">{ts("studyDeckNone")}</p>
         ) : (

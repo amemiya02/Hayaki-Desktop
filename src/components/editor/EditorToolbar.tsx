@@ -100,8 +100,13 @@ function ToolButton({
   );
 }
 
-function Divider() {
-  return <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />;
+/** Tools that wrap together, behind a divider. The toolbar clips the divider of a row's first group. */
+function ToolGroup({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex items-center ps-[9px] before:absolute before:start-1 before:top-1/2 before:h-4 before:w-px before:-translate-y-1/2 before:bg-line">
+      {children}
+    </div>
+  );
 }
 
 const popoverSurface =
@@ -258,103 +263,110 @@ export function EditorToolbar({
 }: ToolbarProps) {
   const off = !richTarget;
   return (
-    <div role="toolbar" aria-label={te("format")} className="flex flex-wrap items-center gap-y-1">
-      <ToolButton label={tr("editing-bold-text")} shortcut="Ctrl+B" pressed={active.has("bold")} disabled={off} onClick={() => onCommand("bold")}>
-        <Bold />
-      </ToolButton>
-      <ToolButton label={tr("editing-italic-text")} shortcut="Ctrl+I" pressed={active.has("italic")} disabled={off} onClick={() => onCommand("italic")}>
-        <Italic />
-      </ToolButton>
-      <ToolButton label={tr("editing-underline-text")} shortcut="Ctrl+U" pressed={active.has("underline")} disabled={off} onClick={() => onCommand("underline")}>
-        <Underline />
-      </ToolButton>
-      <ToolButton label={tr("editing-superscript")} shortcut="Ctrl+Shift+=" pressed={active.has("superscript")} disabled={off} onClick={() => onCommand("superscript")}>
-        <Superscript />
-      </ToolButton>
-      <ToolButton label={tr("editing-subscript")} shortcut="Ctrl+=" pressed={active.has("subscript")} disabled={off} onClick={() => onCommand("subscript")}>
-        <Subscript />
-      </ToolButton>
-      <Divider />
-      <ColourControl
-        kind="text"
-        colour={colours.text}
-        open={colourOpen === "text"}
-        onOpen={(open) => onColourOpen(open ? "text" : null)}
-        onColour={(c) => onColour("text", c)}
-        disabled={off}
-      />
-      <ColourControl
-        kind="highlight"
-        colour={colours.highlight}
-        open={colourOpen === "highlight"}
-        onOpen={(open) => onColourOpen(open ? "highlight" : null)}
-        onColour={(c) => onColour("highlight", c)}
-        disabled={off}
-      />
-      <ToolButton label={tr("editing-remove-formatting")} shortcut="Ctrl+R" disabled={off} onClick={() => onCommand("removeFormat")}>
-        <RemoveFormatting />
-      </ToolButton>
-      <Divider />
-      <ToolButton label={tr("editing-unordered-list")} shortcut="Ctrl+," pressed={active.has("insertUnorderedList")} disabled={off} onClick={() => onCommand("insertUnorderedList")}>
-        <List />
-      </ToolButton>
-      <ToolButton label={tr("editing-ordered-list")} shortcut="Ctrl+." pressed={active.has("insertOrderedList")} disabled={off} onClick={() => onCommand("insertOrderedList")}>
-        <ListOrdered />
-      </ToolButton>
-      <AlignmentControl disabled={off} active={active} onCommand={onCommand} />
-      <Divider />
-      <ToolButton
-        label={tr("editing-cloze-deletion")}
-        shortcut="Ctrl+Shift+C"
-        disabled={!clozeEnabled}
-        onClick={() => onCloze(true)}
-      >
-        <Brackets />
-      </ToolButton>
-      <ToolButton
-        label={tr("editing-cloze-deletion-repeat")}
-        shortcut="Ctrl+Alt+Shift+C"
-        disabled={!clozeEnabled}
-        onClick={() => onCloze(false)}
-      >
-        <SquareDashed />
-      </ToolButton>
-      <ToolPopover
-        trigger={
-          <span className="inline-flex">
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label={tr("editing-equations")}
-                title={tr("editing-equations")}
-                onMouseDown={(e) => e.preventDefault()}
-                className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
-              >
-                <Sigma />
-              </button>
-            </Popover.Trigger>
-          </span>
-        }
-      >
-        <div className="min-w-[230px]">
-          <Popover.Close asChild>
-            <div>
-              <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
-              <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
-              <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
-              <div role="separator" className="my-1 h-px bg-line" />
-              <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
-              <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
-              <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
+    <div role="toolbar" aria-label={te("format")} className="overflow-x-clip">
+      <div className="-ms-[9px] flex flex-wrap gap-y-1">
+        <ToolGroup>
+          <ToolButton label={tr("editing-bold-text")} shortcut="Ctrl+B" pressed={active.has("bold")} disabled={off} onClick={() => onCommand("bold")}>
+            <Bold />
+          </ToolButton>
+          <ToolButton label={tr("editing-italic-text")} shortcut="Ctrl+I" pressed={active.has("italic")} disabled={off} onClick={() => onCommand("italic")}>
+            <Italic />
+          </ToolButton>
+          <ToolButton label={tr("editing-underline-text")} shortcut="Ctrl+U" pressed={active.has("underline")} disabled={off} onClick={() => onCommand("underline")}>
+            <Underline />
+          </ToolButton>
+          <ToolButton label={tr("editing-superscript")} shortcut="Ctrl+Shift+=" pressed={active.has("superscript")} disabled={off} onClick={() => onCommand("superscript")}>
+            <Superscript />
+          </ToolButton>
+          <ToolButton label={tr("editing-subscript")} shortcut="Ctrl+=" pressed={active.has("subscript")} disabled={off} onClick={() => onCommand("subscript")}>
+            <Subscript />
+          </ToolButton>
+        </ToolGroup>
+        <ToolGroup>
+          <ColourControl
+            kind="text"
+            colour={colours.text}
+            open={colourOpen === "text"}
+            onOpen={(open) => onColourOpen(open ? "text" : null)}
+            onColour={(c) => onColour("text", c)}
+            disabled={off}
+          />
+          <ColourControl
+            kind="highlight"
+            colour={colours.highlight}
+            open={colourOpen === "highlight"}
+            onOpen={(open) => onColourOpen(open ? "highlight" : null)}
+            onColour={(c) => onColour("highlight", c)}
+            disabled={off}
+          />
+          <ToolButton label={tr("editing-remove-formatting")} shortcut="Ctrl+R" disabled={off} onClick={() => onCommand("removeFormat")}>
+            <RemoveFormatting />
+          </ToolButton>
+        </ToolGroup>
+        <ToolGroup>
+          <ToolButton label={tr("editing-unordered-list")} shortcut="Ctrl+," pressed={active.has("insertUnorderedList")} disabled={off} onClick={() => onCommand("insertUnorderedList")}>
+            <List />
+          </ToolButton>
+          <ToolButton label={tr("editing-ordered-list")} shortcut="Ctrl+." pressed={active.has("insertOrderedList")} disabled={off} onClick={() => onCommand("insertOrderedList")}>
+            <ListOrdered />
+          </ToolButton>
+          <AlignmentControl disabled={off} active={active} onCommand={onCommand} />
+        </ToolGroup>
+        <ToolGroup>
+          <ToolButton
+            label={tr("editing-cloze-deletion")}
+            shortcut="Ctrl+Shift+C"
+            disabled={!clozeEnabled}
+            onClick={() => onCloze(true)}
+          >
+            <Brackets />
+          </ToolButton>
+          <ToolButton
+            label={tr("editing-cloze-deletion-repeat")}
+            shortcut="Ctrl+Alt+Shift+C"
+            disabled={!clozeEnabled}
+            onClick={() => onCloze(false)}
+          >
+            <SquareDashed />
+          </ToolButton>
+          <ToolPopover
+            trigger={
+              <span className="inline-flex">
+                <Popover.Trigger asChild>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={tr("editing-equations")}
+                    title={tr("editing-equations")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+                  >
+                    <Sigma />
+                  </button>
+                </Popover.Trigger>
+              </span>
+            }
+          >
+            <div className="min-w-[230px]">
+              <Popover.Close asChild>
+                <div>
+                  <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
+                  <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
+                  <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
+                  <div role="separator" className="my-1 h-px bg-line" />
+                  <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
+                  <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
+                  <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
+                </div>
+              </Popover.Close>
             </div>
-          </Popover.Close>
-        </div>
-      </ToolPopover>
-      <ToolButton label={tr("editing-attach-picturesaudiovideo")} shortcut="F3" onClick={onAttach}>
-        <Paperclip />
-      </ToolButton>
-      <RecordButton />
+          </ToolPopover>
+          <ToolButton label={tr("editing-attach-picturesaudiovideo")} shortcut="F3" onClick={onAttach}>
+            <Paperclip />
+          </ToolButton>
+          <RecordButton />
+        </ToolGroup>
+      </div>
     </div>
   );
 }

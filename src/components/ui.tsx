@@ -3,15 +3,16 @@
 
 /** Hayaki's base controls, built on Radix primitives with the app's tokens. */
 import { clsx, type ClassValue } from "clsx";
-import { Check, ChevronDown, ChevronRight, ChevronUp, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
 import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
 import { displayChord } from "@/lib/chord";
 import { errorMessage } from "@/lib/dom";
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
+import { reportUnhandled } from "@/lib/unhandled";
 
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
 
@@ -188,6 +189,16 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
 ) {
   return <input ref={ref} className={cn(fieldClass, className)} {...props} />;
 });
+
+/** The system's own pop-up menu behind the field look. `className` sizes it. */
+export function SelectField({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className={cn("relative flex w-full", className)}>
+      <select className={cn(fieldClass, "appearance-none truncate pe-8")} {...props} />
+      <ChevronDown aria-hidden className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
+    </span>
+  );
+}
 
 export interface NumberFieldProps {
   value: number;
@@ -527,10 +538,42 @@ export function Dialog({
   );
 }
 
+/**
+ * Says what is going on and takes all input until it is over. What is quick
+ * passes unseen: it shows only after a moment, though it takes input at once.
+ */
+export function ProgressDialog({ open, title, detail }: { open: boolean; title: string; detail?: string }) {
+  const late = useLate(open);
+  return (
+    <RadixDialog.Root open={open}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className={cn(scrimClass, !late && "opacity-0")} />
+        <RadixDialog.Content
+          onOpenAutoFocus={focusFirstControl}
+          className={cn(
+            "fixed left-1/2 top-1/2 z-50 flex w-[360px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 items-start gap-3",
+            "rounded-[14px] border border-line bg-raised px-5 py-4 shadow-pop outline-none",
+            !late && "opacity-0",
+          )}
+        >
+          <Spinner className="mt-0.5 text-accent" />
+          <div className="min-w-0 flex-1">
+            <RadixDialog.Title className="text-body font-medium text-ink">{title}</RadixDialog.Title>
+            <RadixDialog.Description className={detail ? "mt-0.5 text-caption tabular-nums text-ink-2" : "sr-only"}>
+              {detail || title}
+            </RadixDialog.Description>
+          </div>
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
+  );
+}
+
 /* ------------------------------ Toasts ------------------------------ */
 
 /** Sonner, unstyled and dressed in the app's tokens (one floating surface, Pop). */
 export function AppToaster() {
+  useEffect(() => reportUnhandled(), []);
   return (
     <Toaster
       position="bottom-center"
@@ -567,6 +610,59 @@ export function Spinner({ className }: { className?: string }) {
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
       <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/**
+ * Nothing for half a second, then a spinner: work faster than that shows
+ * nothing, so a screen that opens at once does not flicker.
+ */
+export function LateSpinner({ active = true, className }: { active?: boolean; className?: string }) {
+  return useLate(active) ? <Spinner className={className} /> : null;
+}
+
+/** True once `active` has lasted long enough to be worth showing. */
+function useLate(active: boolean): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setTimeout(() => setLate(true), 500);
+    return () => {
+      window.clearTimeout(timer);
+      setLate(false);
+    };
+  }, [active]);
+  return active && late;
+}
+
+/**
+ * What could not be shown, why, and the ways on: the same in every screen,
+ * pane and dialog. It takes the room the content would have had.
+ */
+export function LoadError({ title, error, onRetry, onClose, closeLabel, autoFocus, className, ...props }: Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
+  title?: string;
+  error?: unknown;
+  onRetry?: () => void;
+  onClose?: () => void;
+  /** "Close" unless said otherwise. */
+  closeLabel?: string;
+}) {
+  return (
+    <div role="alert" {...props} className={cn("grid h-full min-h-[200px] place-items-center px-8 py-6", className)}>
+      <div className="flex max-w-[460px] flex-col items-center text-center">
+        <CircleAlert className="size-5 text-danger" aria-hidden="true" />
+        <p className="mt-3 text-balance text-body font-medium text-ink">{title ?? t("error.title")}</p>
+        {!!error && <p className="selectable mt-1 whitespace-pre-line text-control text-ink-2">{errorMessage(error)}</p>}
+        <div className="mt-4 flex gap-2">
+          {onClose && <Button onClick={onClose}>{closeLabel ?? tr("actions-close")}</Button>}
+          {onRetry && (
+            <Button variant={onClose ? "primary" : undefined} autoFocus={autoFocus} onClick={onRetry}>
+              {t("common.retry")}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -9,12 +9,12 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Button, Dialog, Spinner, TextField } from "@/components/ui";
+import { Button, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { tr } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
-import { errorText, FieldLabel, selectClass } from "./dialogs";
+import { errorText, FieldLabel } from "./dialogs";
 import { allFieldNames, findDuplicates, type DuplicateGroup } from "./duplicates";
 import { idSearch } from "./search";
 
@@ -104,13 +104,13 @@ export function FindDuplicatesDialog({ onClose, onSearch }: { onClose: () => voi
       >
         <div>
           <FieldLabel htmlFor="browse-dupes-field">{tr("browsing-search-in")}</FieldLabel>
-          <select id="browse-dupes-field" value={field} disabled={!fields} onChange={(e) => setField(e.target.value)} className={selectClass}>
+          <SelectField id="browse-dupes-field" value={field} disabled={!fields} onChange={(e) => setField(e.target.value)}>
             {(fields ?? []).map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <FieldLabel htmlFor="browse-dupes-filter">{tr("browsing-optional-filter")}</FieldLabel>

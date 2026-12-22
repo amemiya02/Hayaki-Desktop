@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, fieldClass, Spinner, Switch } from "@/components/ui";
+import { Button, cn, Dialog, fieldClass, LoadError, Spinner, Switch } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { DeckSchema } from "@/lib/anki/proto/anki/decks_pb";
 import { t, tr } from "@/lib/i18n";
@@ -15,7 +15,7 @@ import { td } from "@/lib/strings/decks";
 /** Edits a normal Deck's description and its Markdown option, as Anki's description dialog does. */
 export function DeckDescriptionDialog({ deckId, onClose }: { deckId: bigint | null; onClose: () => void }) {
   const open = deckId !== null;
-  const { data: deck, isError, refetch } = useQuery({
+  const { data: deck, isError, error, refetch } = useQuery({
     queryKey: ["deck", String(deckId)],
     queryFn: () => core.getDeck({ did: deckId! }),
     enabled: open,
@@ -73,12 +73,7 @@ export function DeckDescriptionDialog({ deckId, onClose }: { deckId: bigint | nu
       }
     >
       {isError ? (
-        <div className="flex flex-col items-start gap-3 py-2">
-          <p className="text-control text-danger">{td("descriptionLoadError")}</p>
-          <Button size="sm" onClick={() => void refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadError title={td("descriptionLoadError")} error={error} onRetry={() => void refetch()} />
       ) : !loaded ? (
         <div className="grid h-[200px] place-items-center">
           <Spinner />

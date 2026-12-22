@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, cn, Spinner, Tooltip } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { addMediaBytes } from "@/lib/media";
+import { useReplacing } from "@/lib/note-draft";
 import { trec } from "@/lib/strings/recording";
 import { mediaUrl } from "@/lib/study/audio";
 
@@ -216,7 +217,8 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
       if (!inside && phaseRef.current === "idle") return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat && !disabled) toggleRef.current();
+      // Another collection on its way in would not have the field this belongs to.
+      if (!e.repeat && !disabled && useReplacing.getState().running === 0) toggleRef.current();
     };
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);

@@ -4,7 +4,7 @@ Hayaki Desktop rewrites Anki Desktop's interface from scratch: Tauri 2 + React 1
 
 ## Hard rules
 
-- The app runs in dev mode in another process. Do NOT start `tauri dev`, do NOT run `scripts/drive.mjs`, do NOT kill the `hayaki` process, do NOT commit. The lead verifies visually.
+- The app runs in dev mode in another process. Do NOT start `tauri dev`, do NOT kill the `hayaki` process, do NOT commit. To see your work, render it headless on a sample collection: `scripts/preview.mjs` says how.
 - Never use HTML5 drag and drop (`draggable`, `onDragStart`, `onDrop`, `dataTransfer`): `dragDropEnabled: true` in `src-tauri/tauri.conf.json` means it never fires. Drag with `src/lib/pointer-drag.ts`; `src/lib/no-html5-dnd.test.ts` fails otherwise.
 - Edit only the files your task names. Need a change elsewhere? Describe it in your report.
 - Done means: `npx tsc --noEmit -p .` passes (repo root) and `npx vitest run <your folder>` passes. Put pure logic in testable modules with vitest tests.

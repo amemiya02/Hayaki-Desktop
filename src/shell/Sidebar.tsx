@@ -8,7 +8,7 @@
  * opens Browse with its search. Nothing critical sits at the bottom
  * (sidebars.md › Desktop).
  */
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, Bookmark, ChevronRight, Clock, Flag, Layers, PauseCircle, PlusCircle, Search, Shapes, Tag } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ import { deleteSavedSearch, renameSavedSearch, useSavedSearches } from "@/screen
 import { panelIcon } from "@/screens/plugins/meta";
 
 import { popupMenu } from "./native-menu";
-import { FIXED_SEARCHES, searchTerm } from "./sidebar-model";
+import { FIXED_SEARCHES, rowShown, searchTerm } from "./sidebar-model";
 
 const GROUPS_KEY = "hayaki.sidebar.open";
 
@@ -116,7 +116,8 @@ function Group({ id, label, defaultOpen, children, empty }: { id: string; label:
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <ChevronRight
           aria-hidden
-          className={cn("size-3 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100", open && "rotate-90")}
+          // A closed group shows its chevron, or it reads as an empty one.
+          className={cn("size-3 shrink-0 rtl:rotate-180", open && "rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-90")}
         />
       </button>
       {open && children}
@@ -167,28 +168,20 @@ function PluginPanels({ route }: { route: Route }) {
   );
 }
 
-/**
- * Browse shows a search the way the core writes it, so each row's search is
- * compared in that form too (quoting and escaping differ from ours).
- */
-function useNormalized(searches: string[]) {
-  return useQuery({
-    queryKey: ["sidebar", "normalized", searches],
-    queryFn: async () => {
-      const out = new Map<string, string>();
-      await Promise.all(
-        searches.map(async (value) => {
-          try {
-            out.set(value, (await core.buildSearchString({ filter: { case: "parsableText", value } })).val);
-          } catch {
-            out.set(value, value);
-          }
-        }),
-      );
-      return out;
-    },
+const normalize = async (value: string) => (await core.buildSearchString({ filter: { case: "parsableText", value } })).val;
+
+/** The row Browse shows now. Nothing is asked of the core while Browse is closed or shows no search. */
+function useRowShown(shown: string, saved: string[], ours: string[]): string | null {
+  const { data } = useQuery({
+    queryKey: ["sidebar", "shown", shown, saved, ours],
+    queryFn: () => rowShown(shown, saved, ours, normalize),
+    enabled: shown !== "",
     staleTime: Infinity,
+    // Browse rewrites the search it was given: the row stays marked meanwhile.
+    placeholderData: keepPreviousData,
   });
+  if (shown === "") return null;
+  return ours.includes(shown) || saved.includes(shown) ? shown : (data ?? null);
 }
 
 type Prompt = { kind: "rename-tag"; tag: string } | { kind: "rename-search"; name: string };
@@ -205,24 +198,16 @@ export function Sidebar() {
   const due = totals(tree).total;
   const search = route.name === "browse" ? (route.search ?? "") : null;
   const browse = (value: string) => go({ name: "browse", search: value });
-  const candidates = [
-    ...Object.values(FIXED_SEARCHES),
-    ...(saved ?? []).map((item) => item.search),
-    ...(tags ?? []).map((tag) => searchTerm("tag", tag)),
-    ...(notetypes ?? []).map((name) => searchTerm("note", name)),
-  ];
-  const { data: normalized } = useNormalized(candidates);
-  const isSearch = (value: string) => {
-    if (search === null) return false;
-    const shown = search.trim();
-    return shown === value || normalized?.get(value) === shown;
-  };
-  const knownSearch =
-    search !== null &&
-    (Object.values(FIXED_SEARCHES).some(isSearch) ||
-      (saved ?? []).some((s) => isSearch(s.search)) ||
-      (tags ?? []).some((tag) => isSearch(searchTerm("tag", tag))) ||
-      (notetypes ?? []).some((name) => isSearch(searchTerm("note", name))));
+  const row = useRowShown(
+    search?.trim() ?? "",
+    (saved ?? []).map((item) => item.search),
+    [
+      ...Object.values(FIXED_SEARCHES),
+      ...(tags ?? []).map((tag) => searchTerm("tag", tag)),
+      ...(notetypes ?? []).map((name) => searchTerm("note", name)),
+    ],
+  );
+  const isSearch = (value: string) => row === value;
 
   const fail = (error: unknown) => toast.error(errorMessage(error));
 
@@ -272,7 +257,7 @@ export function Sidebar() {
             icon={<Search />}
             label={t("nav.browse")}
             hint={`${t("nav.browse")} (B)`}
-            selected={route.name === "browse" && !knownSearch}
+            selected={route.name === "browse" && row === null}
             onSelect={() => go({ name: "browse" })}
           />
           <Row

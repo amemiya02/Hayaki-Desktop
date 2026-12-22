@@ -7,8 +7,11 @@
  * (REDESIGN-DESKTOP.md §8, native-feel 06).
  */
 import { LogicalPosition } from "@tauri-apps/api/dpi";
-import { useZoom } from "./zoom";
 import { Menu, type MenuItemOptions, type PredefinedMenuItemOptions, type SubmenuOptions } from "@tauri-apps/api/menu";
+
+import { useReplacing } from "@/lib/note-draft";
+
+import { useZoom } from "./zoom";
 
 export type NativeItem =
   | "-"
@@ -52,7 +55,8 @@ export function toOptions(items: NativeItem[]): Option[] {
       text: item.label,
       enabled: item.enabled ?? true,
       accelerator: item.accelerator,
-      action: run ? () => run() : undefined,
+      // The menu bar is the system's: the dialog that covers the window meanwhile does not cover it.
+      action: run ? () => (useReplacing.getState().running > 0 ? undefined : run()) : undefined,
       // A `checked` value makes it a check item (Tauri's CheckMenuItem).
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
     } as MenuItemOptions);

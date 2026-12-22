@@ -5,8 +5,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, cn, Spinner, Switch } from "@/components/ui";
+import { t } from "@/lib/i18n";
 import { getRwkvDailyList, getRwkvStatus, prepareRwkv, RwkvModel, RwkvState, rwkvQueryKey, rwkvDailyListQueryKey, setRwkvDailyList, setRwkvEnabled, setRwkvModel, type RwkvStatusResponse } from "@/lib/rwkv";
 import { trw } from "@/lib/strings/rwkv";
 
@@ -34,7 +35,7 @@ function StatusLine({ status, onRetry }: { status: RwkvStatusResponse; onRetry: 
       <span className="selectable">{statusText(status)}</span>
       {failed && (
         <Button size="sm" className="ms-auto" onClick={onRetry}>
-          {trw("retry")}
+          {t("common.retry")}
         </Button>
       )}
     </div>
@@ -130,11 +131,7 @@ export function RwkvSection() {
   if (isError || !status) {
     return (
       <SettingsSection title={trw("title")}>
-        <SettingsRow label={trw("loadError")}>
-          <Button size="sm" onClick={() => void refetch()}>
-            {trw("retry")}
-          </Button>
-        </SettingsRow>
+        <SettingsLoadError label={trw("loadError")} onRetry={() => void refetch()} />
       </SettingsSection>
     );
   }

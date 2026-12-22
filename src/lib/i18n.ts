@@ -88,16 +88,32 @@ export function trLabel(key: string, args?: Record<string, FluentVariable>): str
   return cleanLabel(tr(key, args));
 }
 
+/**
+ * Text read left to right, wherever it stands. Among Arabic or Hebrew, "29 Cards
+ * left" would otherwise show its number last, and a chord its keys reversed.
+ */
+export function leftToRight(text: string): string {
+  return direction() === "rtl" ? `\u2066${text}\u2069` : text;
+}
+
+/** The text without what `leftToRight` put around it, for matching what is typed. */
+export function plainText(text: string): string {
+  return text.replace(/[\u2066\u2069]/g, "");
+}
+
+type Args = Record<string, string | number>;
+
+/** Puts the values in a string Hayaki adds. It is English in every language read right to left. */
+function fill(text: string, args: Args = {}): string {
+  let filled = text;
+  for (const [name, value] of Object.entries(args)) filled = filled.replaceAll(`{${name}}`, formatNumber(value));
+  return leftToRight(filled);
+}
+
 /** Translates a string Hayaki adds, with `{name}` placeholders. */
-export function t(key: HayakiKey, args?: Record<string, string | number>): string {
+export function t(key: HayakiKey, args?: Args): string {
   const table = hayakiStrings[hayakiLang] as Partial<Record<HayakiKey, string>>;
-  let text = table[key] ?? hayakiStrings.en[key];
-  if (args) {
-    for (const [name, value] of Object.entries(args)) {
-      text = text.replaceAll(`{${name}}`, formatNumber(value));
-    }
-  }
-  return text;
+  return fill(table[key] ?? hayakiStrings.en[key], args);
 }
 
 /**
@@ -111,16 +127,8 @@ export function makeStrings<E extends Record<string, string>>(tables: {
   en: E;
   zh: Partial<Record<keyof E, string>>;
   ja: Partial<Record<keyof E, string>>;
-}): (key: keyof E & string, args?: Record<string, string | number>) => string {
-  return (key, args) => {
-    let text = (tables[hayakiLang] as Partial<Record<string, string>>)[key] ?? tables.en[key];
-    if (args) {
-      for (const [name, value] of Object.entries(args)) {
-        text = text.replaceAll(`{${name}}`, formatNumber(value));
-      }
-    }
-    return text;
-  };
+}): (key: keyof E & string, args?: Args) => string {
+  return (key, args) => fill((tables[hayakiLang] as Partial<Record<string, string>>)[key] ?? tables.en[key], args);
 }
 
 const numberFormatters = new Map<string, Intl.NumberFormat>();

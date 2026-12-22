@@ -10,7 +10,7 @@ import { Copy } from "lucide-react";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, IconButton, Spinner } from "@/components/ui";
+import { cn, Dialog, IconButton, LoadError, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CardStatsResponse } from "@/lib/anki/proto/anki/stats_pb";
 import { t, tr } from "@/lib/i18n";
@@ -29,15 +29,7 @@ export function CardInfoDialog({ cardId, onClose }: { cardId: bigint; onClose: (
     <Dialog open onOpenChange={(open) => !open && onClose()} title={tr("actions-card-info")} width={780}>
       <div className="pb-4">
         {query.isError ? (
-          <div className="grid min-h-[240px] place-items-center text-center">
-            <div>
-              <p className="text-[13px] font-medium text-ink">{tci("loadFailed")}</p>
-              <p className="selectable mt-1 text-[12.5px] text-ink-2">{String((query.error as Error)?.message ?? query.error)}</p>
-              <Button className="mt-4" onClick={() => void query.refetch()}>
-                {t("common.retry")}
-              </Button>
-            </div>
-          </div>
+          <LoadError className="min-h-[240px]" title={tci("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
         ) : !query.data ? (
           <div className="grid min-h-[240px] place-items-center" aria-busy="true">
             <div className="flex items-center gap-2 text-[13px] text-ink-3">

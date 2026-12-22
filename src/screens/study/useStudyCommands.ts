@@ -17,6 +17,7 @@ import type { AutoAdvanceAction } from "@/lib/study/review-flow";
 import { Rating, useSession } from "@/lib/study/session";
 import { openAddCopy } from "@/screens/add/prefill";
 import { openCardInfo } from "@/screens/card-info";
+import { runUndo, undoableToast } from "@/shell/undo";
 
 import type { StudyCommand } from "./keys";
 import { reminderText } from "./useAutoAdvance";
@@ -42,7 +43,7 @@ function errorText(error: unknown): string {
 async function withToast(action: () => Promise<void>, message?: string): Promise<void> {
   try {
     await action();
-    if (message) toast(message, { action: { label: tr("undo-undo"), onClick: () => void useSession.getState().undo() } });
+    if (message) await undoableToast(message);
   } catch (error) {
     toast.error(errorText(error));
   }
@@ -128,7 +129,8 @@ export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
           void answerCard(ratings[command.ease - 1]);
           return;
         case "undo":
-          void st.undo();
+          // The chip names the answer it takes back; anything else says what it was, as Edit ▸ Undo does.
+          void (st.lastAnswer ? st.undo() : runUndo());
           return;
         case "pauseAudio":
           togglePause();

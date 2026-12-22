@@ -2,6 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** Keyboard chords as the user reads them: `Ctrl` is the primary modifier, shown as Command on macOS. */
+import { leftToRight } from "@/lib/i18n";
 import { platformOf } from "@/lib/useAppearance";
 
 /** The keys of one chord, such as `Ctrl+Shift+D` → `Ctrl`, `Shift`, `D` (a lone `+` survives). */
@@ -19,7 +20,7 @@ export function splitChord(chord: string): string[] {
 const MAC_GLYPH: Record<string, string> = { Ctrl: "\u2318", Cmd: "\u2318", Shift: "\u21E7", Alt: "\u2325", Control: "\u2303" };
 /** Apple's modifier order: Control, Option, Shift, Command. */
 const MAC_MOD_ORDER = ["Control", "Alt", "Shift", "Cmd"];
-const MAC_KEY: Record<string, string> = { Up: "\u2191", Down: "\u2193", Left: "\u2190", Right: "\u2192" };
+const MAC_KEY: Record<string, string> = { Up: "\u2191", Down: "\u2193", Left: "\u2190", Right: "\u2192", Enter: "\u21A9" };
 
 /**
  * The keys of a chord as this platform writes them. Chords are written with
@@ -38,7 +39,7 @@ export function displayKeys(chord: string, mac: boolean = isMacPlatform()): stri
 
 /** A chord as this platform writes it: `Ctrl+Shift+I` is `\u21E7\u2318I` on macOS. */
 export function displayChord(chord: string, mac: boolean = isMacPlatform()): string {
-  return mac ? displayKeys(chord, true).join("") : chord;
+  return leftToRight(mac ? displayKeys(chord, true).join("") : chord);
 }
 
 /** A label with its chord in parentheses, such as `Bold (Ctrl+B)`. */

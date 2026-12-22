@@ -6,7 +6,7 @@ import { AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button, cn, Dialog, motionTokens, NumberField, Spinner, Switch, TextField } from "@/components/ui";
+import { Button, cn, Dialog, LoadError, motionTokens, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { FilteredDeckForUpdate } from "@/lib/anki/proto/anki/decks_pb";
 import { t, tr } from "@/lib/i18n";
@@ -33,15 +33,6 @@ async function fsrsEnabled(): Promise<boolean> {
 
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-export function Check({ label, checked, onChange, id }: { label: string; checked: boolean; onChange: (v: boolean) => void; id?: string }) {
-  return (
-    <label htmlFor={id} className="flex min-h-8 items-center gap-2.5 text-[13px] text-ink">
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-[var(--accent)]" />
-      {label}
-    </label>
-  );
 }
 
 export function InlineError({ text }: { text: string | null }) {
@@ -272,12 +263,7 @@ export function FilteredDeckDialog({
       }
     >
       {loadError ? (
-        <div className="flex flex-col items-start gap-3 py-4">
-          <InlineError text={`${tf("loadError")}\n${loadError}`} />
-          <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>
-            {tf("retry")}
-          </Button>
-        </div>
+        <LoadError title={tf("loadError")} error={loadError} onRetry={() => setAttempt((a) => a + 1)} />
       ) : !form || !loaded ? (
         <div className="grid h-[320px] place-items-center">
           <Spinner className="size-5" />

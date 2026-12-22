@@ -20,6 +20,7 @@ import { useNav } from "@/lib/nav";
 import { queryClient } from "@/lib/queries";
 import { tb } from "@/lib/strings/browse";
 import { openAddCopy } from "@/screens/add/prefill";
+import { undoableToast } from "@/shell/undo";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 
 import type { Mode } from "./config";
@@ -267,9 +268,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
               ? await core.removeNotes({ noteIds: [], cardIds: rows })
               : await core.removeNotes({ noteIds: rows, cardIds: [] });
           await ctx.afterRemove();
-          toast(tr("browsing-cards-deleted", { count: out.count }), {
-            action: { label: tr("undo-undo"), onClick: () => void undo() },
-          });
+          await undoableToast(tr("browsing-cards-deleted", { count: out.count }), undo);
           break;
         }
         case "undo":

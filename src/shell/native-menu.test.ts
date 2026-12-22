@@ -1,7 +1,9 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { closeDrafts, reopenDrafts } from "@/lib/note-draft";
 
 import { toOptions } from "./native-menu";
 
@@ -15,6 +17,17 @@ describe("toOptions", () => {
     const [a, b] = toOptions([{ label: "A" }, { label: "B", enabled: false }]) as { enabled: boolean }[];
     expect(a.enabled).toBe(true);
     expect(b.enabled).toBe(false);
+  });
+
+  it("does nothing while another collection takes the open one's place", async () => {
+    const run = vi.fn();
+    const [remove] = toOptions([{ label: "Delete Deck", run }]) as unknown as { action: () => void }[];
+    await closeDrafts("Downloading");
+    remove.action();
+    expect(run).not.toHaveBeenCalled();
+    reopenDrafts();
+    remove.action();
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("builds submenus and system items", () => {

@@ -15,7 +15,7 @@ import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboar
 import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AppToaster, Button, cn, Spinner, TooltipProvider } from "@/components/ui";
+import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
 import { displayChord } from "@/lib/chord";
 import { errorMessage, isTyping } from "@/lib/dom";
@@ -26,7 +26,9 @@ import { setRouteRedirect, useNav, type Route } from "@/lib/nav";
 import { pluginPanelTitle } from "@/lib/plugins/host";
 import { setDataFolder } from "@/lib/profiles";
 import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, usePrefs } from "@/lib/prefs";
-import { useCurrentDeck } from "@/lib/queries";
+import { startDueClock } from "@/lib/due-clock";
+import { onQueriesReset, useCurrentDeck } from "@/lib/queries";
+import { askAboutOpenWork } from "@/lib/replace-collection";
 import { useApp } from "@/lib/session-store";
 import { tp } from "@/lib/strings/plugins";
 import { ts } from "@/lib/strings/shell";
@@ -37,12 +39,14 @@ import { CardInfoHost } from "@/screens/card-info";
 import { DeckDialogsHost } from "@/screens/decks/actions";
 import { DecksScreen, NewDeckHost } from "@/screens/Decks";
 import { FilteredHost } from "@/screens/filtered";
+import { preferencesSaved, savePreferenceForSettings } from "@/screens/preferences/save";
 import { StudyScreen } from "@/screens/Study";
 import { handledByPage, useWebViewAccelerators } from "@/shell/accelerators-hook";
 import { AnkiConnectHost } from "@/shell/AnkiConnectHost";
 import { openBackup, restoreBackup } from "@/shell/Backups";
 import { CommandPalette } from "@/shell/CommandPalette";
 import { ExportDialog, useExport } from "@/shell/ExportDialog";
+import { ReplacingDialog } from "@/shell/ReplacingDialog";
 import { LifecycleHost } from "@/shell/Lifecycle";
 import { MenuBar, MoreMenuButton } from "@/shell/menubar";
 import { PluginHost } from "@/shell/PluginHost";
@@ -88,6 +92,7 @@ function routeTitle(route: Route): string {
     case "stats":
       return t("nav.stats");
     case "notetypes":
+      return tr("notetypes-note-types");
     case "notetype":
       return tr("notetypes-notetype");
     case "change-notetype":
@@ -137,12 +142,13 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
         <PanelLeft />
       </ToolbarButton>
       {isSubpage(route) && <BackButton />}
-      <div data-tauri-drag-region className="me-auto flex min-w-0 flex-col justify-center ps-1.5">
-        <h1 data-tauri-drag-region className="truncate text-[15px] font-semibold leading-[1.2] text-ink">
+      {/* The title takes the room the items leave, and never less than its own width: their search field gives way first. */}
+      <div data-tauri-drag-region className="flex min-w-min flex-1 flex-col justify-center ps-1.5">
+        <h1 data-tauri-drag-region className="max-w-[240px] truncate text-[15px] font-semibold leading-[1.2] text-ink">
           {routeTitle(route)}
         </h1>
         {subtitle && (
-          <p data-tauri-drag-region className="truncate text-caption leading-[1.25] text-ink-2">
+          <p data-tauri-drag-region title={subtitle} className="w-0 min-w-[max(100%,80px)] truncate text-caption leading-[1.25] text-ink-2">
             {subtitle}
           </p>
         )}
@@ -282,10 +288,13 @@ function runMainMessage(message: MainMessage): void {
       break;
     case "language-changed":
       // Settings switched the core's language and stored it; the interface reads it at start.
-      window.location.reload();
+      void preferencesSaved().then(() => window.location.reload());
       break;
     case "profiles-changed":
       void useApp.getState().refreshProfiles().catch(fail);
+      break;
+    case "set-preference":
+      void savePreferenceForSettings(message.change);
       break;
     case "sync-prefs":
       void useSync.getState().setPrefs(message.prefs).catch(fail);
@@ -486,6 +495,9 @@ function Workspace() {
     return () => useShell.getState().setSync(null);
   }, [runSync]);
 
+  // The collection is open here: count what is due again as time passes.
+  useEffect(() => startDueClock(), []);
+
   // Y syncs, as in Anki.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -500,7 +512,10 @@ function Workspace() {
   }, [runSync]);
 
   const hidden = focus || collapsed;
-  const key = routeKey(route);
+  // A screen holds Card and Deck ids of its own: with another collection it starts over.
+  const [collection, setCollection] = useState(0);
+  useEffect(() => onQueriesReset(() => setCollection((n) => n + 1)), []);
+  const key = `${collection}:${routeKey(route)}`;
 
   return (
     <div className="relative grid h-full" style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}>
@@ -524,6 +539,7 @@ function Workspace() {
       {sync.dialogs}
       <CommandPalette onSync={() => void sync.run()} />
       <ExportDialog />
+      <ReplacingDialog />
       <ToolsHost />
       <AnkiConnectHost onSync={() => void sync.run()} />
       <Suspense fallback={null}>
@@ -545,15 +561,7 @@ function Boot() {
   if (status === "choose-profile") return <ProfileChooser />;
   if (status === "error") {
     return (
-      <div data-tauri-drag-region className="grid h-full place-items-center bg-bg px-8">
-        <div className="max-w-[460px] text-center">
-          <h1 className="text-heading font-semibold text-ink">{t("error.title")}</h1>
-          <p className="selectable mt-2 text-control text-ink-2">{error}</p>
-          <Button className="mt-5" onClick={() => void useApp.getState().boot()}>
-            {t("common.retry")}
-          </Button>
-        </div>
-      </div>
+      <LoadError data-tauri-drag-region className="bg-bg" error={error} onRetry={() => void useApp.getState().boot()} />
     );
   }
   return (
@@ -592,6 +600,8 @@ function useMainWindow(): void {
     const stopFrame = trackFrame();
     const stopFullscreen = trackFullscreen();
     const stopMessages = onMainMessage(runMainMessage);
+    // Asked first: if the person keeps the work here, no other window closes.
+    const stopWork = beforeProfileCloseFirst(askAboutOpenWork);
     // Settings and Add belong to the open profile: they close before it does.
     const stopClose = beforeProfileCloseFirst(closeSecondaryWindows);
     return () => {
@@ -599,6 +609,7 @@ function useMainWindow(): void {
       stopFullscreen();
       stopMessages();
       stopClose();
+      stopWork();
     };
   }, []);
 }

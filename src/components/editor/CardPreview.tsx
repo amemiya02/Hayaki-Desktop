@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
-import { cn, fieldClass, Segmented } from "@/components/ui";
+import { Segmented, SelectField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { AVTag, RenderedTemplateNode } from "@/lib/anki/proto/anki/card_rendering_pb";
 import { Notetype_Config_Kind, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -135,6 +135,21 @@ export function CardPreview({
     };
   }, [rendered, side, current, night, theme, resolved]);
 
+  const cardPicker = cards.length > 1 && (
+    <SelectField
+      aria-label={tr("card-stats-card-template")}
+      value={current?.ord ?? 0}
+      onChange={(e) => setOrd(Number(e.target.value))}
+      className="w-auto min-w-0 max-w-[200px]"
+    >
+      {cards.map((card) => (
+        <option key={card.ord} value={card.ord}>
+          {card.label}
+        </option>
+      ))}
+    </SelectField>
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {controlledSide === undefined ? (
@@ -148,36 +163,10 @@ export function CardPreview({
               { value: "answer", label: te("answer") },
             ]}
           />
-          {cards.length > 1 && (
-          <select
-            aria-label={tr("card-stats-card-template")}
-            value={current?.ord ?? 0}
-            onChange={(e) => setOrd(Number(e.target.value))}
-            className={cn(fieldClass, "h-7 w-auto min-w-0 max-w-[200px] pe-7 text-caption")}
-          >
-            {cards.map((card) => (
-              <option key={card.ord} value={card.ord}>
-                {card.label}
-              </option>
-            ))}
-          </select>
-        )}
+          {cardPicker}
         </div>
       ) : (
-        cards.length > 1 && <div className="flex shrink-0 items-center px-4 pb-2.5">{cards.length > 1 && (
-          <select
-            aria-label={tr("card-stats-card-template")}
-            value={current?.ord ?? 0}
-            onChange={(e) => setOrd(Number(e.target.value))}
-            className={cn(fieldClass, "h-7 w-auto min-w-0 max-w-[200px] pe-7 text-caption")}
-          >
-            {cards.map((card) => (
-              <option key={card.ord} value={card.ord}>
-                {card.label}
-              </option>
-            ))}
-          </select>
-        )}</div>
+        cardPicker && <div className="flex shrink-0 items-center px-4 pb-2.5">{cardPicker}</div>
       )}
       <div className="relative mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-line bg-canvas">
         <CardFrame

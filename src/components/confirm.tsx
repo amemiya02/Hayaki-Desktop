@@ -9,10 +9,11 @@
  * instead. Requests made while one is open wait their turn.
  */
 import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 
-import { t } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 
 import { Button, Dialog } from "./ui";
 
@@ -53,6 +54,17 @@ export function confirm({ signal, ...options }: ConfirmOptions): Promise<boolean
     return nativeConfirm(options).catch(() => pageConfirm(options));
   }
   return pageConfirm({ ...options, signal });
+}
+
+/** Asks before unsaved work is given up; `message` says what is lost. */
+export async function confirmDiscard(message: string): Promise<boolean> {
+  if (isTauri()) {
+    // Quitting may ask while the window is minimised or behind others.
+    const window = getCurrentWindow();
+    await window.unminimize().catch(() => undefined);
+    await window.setFocus().catch(() => undefined);
+  }
+  return confirm({ title: tr("card-templates-discard-changes"), message, confirm: tr("actions-discard"), danger: true });
 }
 
 function pageConfirm({ signal, ...options }: ConfirmOptions): Promise<boolean> {

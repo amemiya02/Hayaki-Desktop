@@ -6,26 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SearchNode_Flag } from "@/lib/anki/proto/anki/search_pb";
 
 import { chordOf, actionForKey } from "./keys";
-import { combineFor, idSearch, joinPath, negated, nodes, plainLabel } from "./search";
-
-const mods = (m: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }>) => ({
-  ctrlKey: false,
-  metaKey: false,
-  shiftKey: false,
-  altKey: false,
-  ...m,
-});
-
-describe("combineFor", () => {
-  it("maps modifiers like Anki's sidebar", () => {
-    expect(combineFor(mods({}))).toEqual({ combine: "set", negate: false });
-    expect(combineFor(mods({ ctrlKey: true }))).toEqual({ combine: "and", negate: false });
-    expect(combineFor(mods({ metaKey: true }))).toEqual({ combine: "and", negate: false });
-    expect(combineFor(mods({ shiftKey: true }))).toEqual({ combine: "or", negate: false });
-    expect(combineFor(mods({ ctrlKey: true, shiftKey: true }))).toEqual({ combine: "replace", negate: false });
-    expect(combineFor(mods({ altKey: true }))).toEqual({ combine: "set", negate: true });
-  });
-});
+import { idSearch, negated, nodes, plainLabel } from "./search";
 
 describe("nodes", () => {
   it("numbers flags like the core", () => {
@@ -44,11 +25,6 @@ describe("helpers", () => {
     expect(idSearch("cid", [1n, 2n, 3n])).toBe("cid:1,2,3");
   });
 
-  it("joins tree paths", () => {
-    expect(joinPath("", "Japanese")).toBe("Japanese");
-    expect(joinPath("Japanese", "Vocab")).toBe("Japanese::Vocab");
-  });
-
   it("strips accelerators, markup and ellipses from Anki labels", () => {
     expect(plainLabel("Set &Due Date...")).toBe("Set Due Date");
     expect(plainLabel("<b>Find</b>:")).toBe("Find");
@@ -57,6 +33,8 @@ describe("helpers", () => {
     expect(plainLabel("检查并替换(&P)...")).toBe("检查并替换");
     expect(plainLabel("検索と置換 (&P)...")).toBe("検索と置換");
     expect(plainLabel("查找：")).toBe("查找");
+    expect(plainLabel("导出（&E）...")).toBe("导出");
+    expect(plainLabel("ノートを書き出す (&E)…")).toBe("ノートを書き出す");
   });
 });
 

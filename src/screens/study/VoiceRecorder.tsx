@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { failureOf, levelOf, pickFormat, smoothLevel, splitLines } from "@/components/editor/recording";
 import { Button, cn, Dialog, Spinner } from "@/components/ui";
+import { dialogCovered } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { trec } from "@/lib/strings/recording";
 import { playUrl } from "@/lib/study/audio";
@@ -130,7 +131,7 @@ export function RecordVoiceDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (!recording) return;
     const listener = (e: KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || dialogCovered()) return;
       e.preventDefault();
       e.stopPropagation();
       void save();

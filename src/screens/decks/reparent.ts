@@ -5,9 +5,9 @@ import { toast } from "sonner";
 
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
-import { tr } from "@/lib/i18n";
 import { findDeck, leafName } from "@/lib/queries";
 import { td } from "@/lib/strings/decks";
+import { undoableToast } from "@/shell/undo";
 
 import { dropState, TOP_LEVEL } from "./model";
 
@@ -25,8 +25,6 @@ export async function reparentDeck(root: DeckTreeNode | undefined, source: bigin
     return false;
   }
   const parent = target === TOP_LEVEL ? "" : leafName(findDeck(root, target)?.name ?? "");
-  toast(target === TOP_LEVEL ? td("movedTop", { deck }) : td("moved", { deck, parent }), {
-    action: { label: tr("undo-undo"), onClick: () => void core.undo() },
-  });
+  await undoableToast(target === TOP_LEVEL ? td("movedTop", { deck }) : td("moved", { deck, parent }));
   return true;
 }

@@ -12,13 +12,14 @@ import { Check, ChevronRight, Download, Filter, FolderPlus, Play, Plus, RefreshC
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Kbd, onAccentKbd, PromptDialog, Spinner } from "@/components/ui";
+import { Button, cn, Kbd, LateSpinner, LoadError, onAccentKbd, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { SetDeckCollapsedRequest_Scope } from "@/lib/anki/proto/anki/decks_pb";
 import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
 import { deckSearch, errorMessage, isTyping } from "@/lib/dom";
 import { localizedNumber, t, tr, trLabel } from "@/lib/i18n";
+import { makeCurrent } from "@/lib/current-deck";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
 import { findDeck, getDeckTree, keys, leafName, queryClient, totals, useCurrentDeck, useDeckTree } from "@/lib/queries";
@@ -105,10 +106,11 @@ function TodayStrip({ tree }: { tree: DeckTreeNode }) {
     { kind: "learn" as const, value: sum.learnCount, label: t("decks.learnCount") },
     { kind: "due" as const, value: sum.reviewCount, label: t("decks.dueCount") },
   ];
+  const left = sum.total > 0 ? td(sum.total === 1 ? "cardsLeftOne" : "cardsLeft", { count: localizedNumber(sum.total) }) : td("allDone");
   return (
-    <section aria-label={t("decks.dueToday", { count: sum.total })} className="flex flex-col gap-2">
+    <section aria-label={left} className="flex flex-col gap-2">
       <p className="text-control text-ink">
-        <span className="tabular font-semibold">{sum.total > 0 ? td("cardsLeft", { count: localizedNumber(sum.total) }) : td("allDone")}</span>
+        <span className="tabular font-semibold">{left}</span>
         {!!studied && <span className="tabular text-ink-2"> · {td("studiedCount", { count: localizedNumber(studied) })}</span>}
       </p>
       {sum.total > 0 && (
@@ -191,6 +193,8 @@ function OutlineRow({
         "relative rounded-[8px] px-3",
         depth === 0 ? "h-9" : "h-8",
         selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-selected-idle/60",
+        // Keyboard focus is on the outline, and shows on the row its keys act on.
+        selected && "group-focus-visible/outline:shadow-ring-inset",
         drop.isSource && "opacity-45",
         drop.valid && "bg-accent-soft shadow-ring-inset",
         drop.over && !drop.valid && "cursor-not-allowed",
@@ -363,10 +367,10 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
 /* ------------------------------ Toolbar ------------------------------ */
 
-/** `quiet`: the Inspector shows its own Study Now, the one filled accent button on screen. */
-function DecksToolbar({ selected, quiet = false }: { selected: DeckTreeNode | undefined; quiet?: boolean }) {
+/** `study`: the Deck its Study button opens; none while the Inspector shows its own Study Now, or without Decks. */
+function DecksToolbar({ study }: { study?: DeckTreeNode }) {
   const go = useNav((s) => s.go);
-  const due = selected ? dueOf(selected) : 0;
+  const due = study ? dueOf(study) : 0;
   return (
     <ToolbarItems>
       <SyncButton />
@@ -386,16 +390,18 @@ function DecksToolbar({ selected, quiet = false }: { selected: DeckTreeNode | un
         {ts("newMenu")}
       </ToolbarMenuButton>
       <ToolbarSearch />
-      <ToolbarButton
-        prominent={!quiet}
-        disabled={!selected || due === 0}
-        label={selected && due > 0 ? `${ts("studyDeck", { deck: selected.name })} (S)` : undefined}
-        onClick={() => selected && go({ name: "study", deckId: selected.deckId })}
-        className="max-w-[240px]"
-      >
-        <Play />
-        <span className="min-w-0 truncate">{selected && due > 0 ? ts("studyDeck", { deck: leafName(selected.name) }) : ts("nothingDue")}</span>
-      </ToolbarButton>
+      {study && (
+        <ToolbarButton
+          prominent
+          disabled={due === 0}
+          label={due > 0 ? `${ts("studyDeck", { deck: study.name })} (S)` : undefined}
+          onClick={() => go({ name: "study", deckId: study.deckId })}
+          className="max-w-[240px]"
+        >
+          <Play />
+          <span className="min-w-0 truncate">{due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : ts("nothingDue")}</span>
+        </ToolbarButton>
+      )}
     </ToolbarItems>
   );
 }
@@ -425,20 +431,6 @@ function Welcome() {
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Nothing for half a second, then a small spinner: desktop data is usually there first. */
-function DelayedSpinner() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShow(true), 500);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
-      {show && <Spinner className="size-5" />}
     </div>
   );
 }
@@ -474,17 +466,22 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
   // The selection becomes the current Deck, as Anki's overview makes it. Quietly, so moving
   // through the list does not refresh every query; only what reads the current Deck refreshes.
   const commit = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The Deck this list is making current, until the core has it. */
+  const making = useRef<bigint | null>(null);
   const select = useCallback((id: bigint) => {
     setSelectedId(id);
+    making.current = id;
     clearTimeout(commit.current);
     commit.current = setTimeout(() => {
-      void core
-        .setCurrentDeck({ did: id }, { quiet: true })
+      void makeCurrent(id, { quiet: true })
         .then(() => {
-          void queryClient.invalidateQueries({ queryKey: keys.currentDeck });
           void queryClient.invalidateQueries({ queryKey: ["congrats", "decks"] });
+          return queryClient.invalidateQueries({ queryKey: keys.currentDeck });
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          if (making.current === id) making.current = null;
+        });
     }, 120);
   }, []);
   useEffect(() => () => clearTimeout(commit.current), []);
@@ -497,6 +494,16 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
     if (current && findDeck(tree, current.id)) setSelectedId(current.id);
     else if (rows[0]) select(rows[0].node.deckId);
   }, [tree, current, rows, selectedId, select]);
+
+  // Undo can change the current Deck: a deleted one comes back as current, and is selected again.
+  const known = useRef(current?.id);
+  useEffect(() => {
+    if (!tree || !current || known.current === current.id) return;
+    const first = known.current === undefined;
+    if (!first && making.current === null && !findDeck(tree, current.id)) return; // The list is still being read.
+    known.current = current.id;
+    if (!first && making.current === null) setSelectedId(current.id);
+  }, [tree, current]);
 
   // Another screen asked for a Deck (a link to its old overview): select it here.
   const pending = useShell((s) => s.pendingDeck);
@@ -523,7 +530,10 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
   }, [selectedId]);
   const hasRows = rows.length > 0;
   useEffect(() => {
-    if (hasRows && (document.activeElement === document.body || document.activeElement === null)) outline.current?.focus({ preventScroll: true });
+    if (hasRows && (document.activeElement === document.body || document.activeElement === null)) {
+      // Nobody pressed a key yet, so the focus is not drawn.
+      outline.current?.focus({ preventScroll: true, focusVisible: false });
+    }
   }, [hasRows]);
 
   const onOutlineKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -633,23 +643,18 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
     return () => window.removeEventListener("keydown", listener);
   }, [selected, go, unbury]);
 
-  if (error) {
+  if (error) return <LoadError error={error} onRetry={() => void refetch()} />;
+  if (isPending || !tree) {
     return (
-      <div className="mx-auto max-w-[640px] px-8 py-12">
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p className="text-body font-medium text-ink">{error.message}</p>
-          <Button size="sm" onClick={() => void refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+      <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+        <LateSpinner className="size-5" />
       </div>
     );
   }
-  if (isPending || !tree) return <DelayedSpinner />;
   if (isEmpty) {
     return (
       <>
-        <DecksToolbar selected={undefined} />
+        <DecksToolbar />
         <Welcome />
       </>
     );
@@ -657,7 +662,7 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
 
   return (
     <Frame inspector={showInspector && <Inspector node={selected} congrats={congrats} onUnbury={unbury.request} />}>
-      <DecksToolbar selected={selected} quiet={!!showInspector} />
+      <DecksToolbar study={showInspector ? undefined : selected} />
       <div data-drag-scroll className="min-h-0 overflow-y-auto">
         <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-6 pb-10 pt-4">
           <TodayStrip tree={tree} />
@@ -671,7 +676,7 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onMouseDown={() => outline.current?.focus({ preventScroll: true })}
-            className="rounded-[10px] outline-none focus-visible:shadow-ring"
+            className="group/outline outline-none"
           >
             <div role="row" className={cn(COLS, "sticky top-0 z-10 h-7 border-b border-line bg-bg px-3 text-micro font-semibold text-ink-3")}>
               <span role="columnheader" className="ps-6">

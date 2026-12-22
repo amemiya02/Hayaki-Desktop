@@ -67,7 +67,6 @@ export interface TextShape extends ShapeBase {
 }
 
 export type Shape = RectShape | EllipseShape | PolygonShape | TextShape;
-export type ShapeKind = Shape["kind"];
 
 /**
  * One entry on the canvas: a single shape, or a group of shapes that share a
@@ -89,10 +88,6 @@ let counter = 0;
 export function newId(prefix = "s"): string {
   counter += 1;
   return `${prefix}-${Date.now().toString(36)}-${counter}`;
-}
-
-export function isGroup(occlusion: Occlusion): boolean {
-  return occlusion.shapes.length > 1;
 }
 
 /** A single text shape: it has no cloze number of its own (c0). */

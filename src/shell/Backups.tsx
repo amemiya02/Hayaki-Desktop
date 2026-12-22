@@ -15,11 +15,11 @@ import { Archive, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsNote, SettingsSection } from "@/components/settings";
 import { Button, Spinner } from "@/components/ui";
 import { languages, tr, trLabel } from "@/lib/i18n";
 import { backupDate, beforeProfileClose, formatSize, type BackupEntry } from "@/lib/lifecycle";
-import { resetQueries } from "@/lib/queries";
+import { replaceCollection } from "@/lib/replace-collection";
 import { useApp } from "@/lib/session-store";
 import { tl } from "@/lib/strings/lifecycle";
 import { useSync } from "@/lib/sync";
@@ -51,17 +51,14 @@ export async function restoreBackup(path: string): Promise<void> {
   // Anki closes the profile first, which syncs on close. The other windows
   // close before it; an Add window holding text may keep it open.
   if (!(await beforeProfileClose())) return;
-  const id = toast.loading(tl("restoring"));
   // As the shell does, from the start of the restore and whatever its outcome:
   // quitting meanwhile must not sync a half-restored collection.
   useSync.setState({ restored: true });
   try {
-    await invoke("backup_restore", { path });
-    toast.success(tr("qt-misc-automatic-syncing-and-backups-have-been"), { id, duration: 10_000 });
+    await replaceCollection(tl("restoring"), () => invoke("backup_restore", { path }));
+    toast.success(tr("qt-misc-automatic-syncing-and-backups-have-been"), { duration: 10_000 });
   } catch (error) {
-    toast.error(tl("restoreFailed"), { id, description: errorText(error) });
-  } finally {
-    resetQueries();
+    toast.error(tl("restoreFailed"), { description: errorText(error) });
   }
 }
 
@@ -130,11 +127,7 @@ export function BackupsSection() {
     );
   } else if (isError || !data) {
     body = (
-      <SettingsRow label={tl("loadError")}>
-        <Button size="sm" onClick={() => void refetch()}>
-          {tl("retry")}
-        </Button>
-      </SettingsRow>
+      <SettingsLoadError label={tl("loadError")} onRetry={() => void refetch()} />
     );
   } else if (data.length === 0) {
     body = <SettingsNote>{tl("noBackups")}</SettingsNote>;

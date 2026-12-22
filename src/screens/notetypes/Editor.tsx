@@ -10,8 +10,8 @@ import { AlertTriangle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { confirm } from "@/components/confirm";
-import { Button, Kbd, Segmented, Spinner } from "@/components/ui";
+import { confirmDiscard } from "@/components/confirm";
+import { Button, Kbd, LoadError, onAccentKbd, Segmented, Spinner } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
@@ -77,30 +77,16 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
   const dirty = useMemo(() => !!working && !!loaded && snapshot(working) !== loaded.originalSnapshot, [working, loaded]);
   const fullSync = useMemo(() => !!working && !!loaded && requiresFullSync(loaded.original, working), [working, loaded]);
 
-  const askDiscard = useCallback(
-    () =>
-      confirm({
-        title: tr("card-templates-discard-changes"),
-        message: tn("discardLead"),
-        confirm: tr("actions-discard"),
-        danger: true,
-      }),
-    [],
-  );
-
   const removeGuard = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!dirty) return;
-    const remove = setLeaveGuard((proceed) => {
-      void askDiscard().then((ok) => ok && proceed());
-      return false;
-    });
+    const remove = setLeaveGuard(() => confirmDiscard(tn("discardLead")));
     removeGuard.current = remove;
     return () => {
       remove();
       if (removeGuard.current === remove) removeGuard.current = null;
     };
-  }, [dirty, askDiscard]);
+  }, [dirty]);
 
   const leaveNow = useCallback(() => {
     removeGuard.current?.();
@@ -135,7 +121,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
     await commitEditing();
     const current = workingRef.current;
     if (current && loaded && snapshot(current) !== loaded.originalSnapshot) {
-      if (await askDiscard()) leaveNow();
+      if (await confirmDiscard(tn("discardLead"))) leaveNow();
     } else {
       leaveNow();
     }
@@ -154,22 +140,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  if (error) {
-    return (
-      <div className="grid h-full place-items-center px-8">
-        <div className="max-w-[420px] text-center">
-          <h2 className="text-[15px] font-semibold text-ink">{tn("loadFailed")}</h2>
-          <p className="selectable mt-1.5 text-[13px] text-ink-2">{error}</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Button onClick={back}>{tr("actions-close")}</Button>
-            <Button variant="primary" onClick={() => void load()}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (error) return <LoadError title={tn("loadFailed")} error={error} onRetry={() => void load()} onClose={back} />;
 
   if (!loaded || !working) {
     return (
@@ -237,7 +208,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
         </Button>
         <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()} title={withChord(tr("actions-save"), "Ctrl+Enter")}>
           {tr("actions-save")}
-          <Kbd className="border-transparent bg-[color-mix(in_oklab,var(--on-accent)_18%,transparent)] text-on-accent">{displayChord("Ctrl+Enter")}</Kbd>
+          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
         </Button>
       </footer>
     </div>

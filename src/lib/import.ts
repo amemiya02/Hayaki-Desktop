@@ -15,7 +15,7 @@ import { confirm } from "@/components/confirm";
 
 import { t, tr } from "./i18n";
 import { useNav } from "./nav";
-import { resetQueries } from "./queries";
+import { askAboutOpenWork, replaceCollection } from "./replace-collection";
 import { ti } from "./strings/import";
 
 async function restoreCollection(file: string): Promise<void> {
@@ -25,15 +25,12 @@ async function restoreCollection(file: string): Promise<void> {
     confirm: t("import.replaceConfirm"),
     danger: true,
   });
-  if (!ok) return;
-  const id = toast.loading(tr("importing-importing-collection"));
+  if (!ok || !(await askAboutOpenWork())) return;
   try {
-    await invoke("collection_import_colpkg", { path: file });
-    resetQueries();
-    toast.success(t("import.replaced"), { id });
+    await replaceCollection(tr("importing-importing-collection"), () => invoke("collection_import_colpkg", { path: file }));
+    toast.success(t("import.replaced"));
   } catch (error) {
-    resetQueries();
-    toast.error(t("import.failed"), { id, description: error instanceof Error ? error.message : String(error) });
+    toast.error(t("import.failed"), { description: error instanceof Error ? error.message : String(error) });
   }
 }
 

@@ -12,10 +12,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { lazy, Suspense, useEffect } from "react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AppToaster, Button, Spinner, TooltipProvider } from "@/components/ui";
+import { AppToaster, LoadError, Spinner, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
 import { isMacPlatform } from "@/lib/chord";
-import { t } from "@/lib/i18n";
 import { setRouteRedirect } from "@/lib/nav";
 import { useApp } from "@/lib/session-store";
 import { useAppearanceSync, useWindowMaterial } from "@/lib/useAppearance";
@@ -70,15 +69,7 @@ function Attaching() {
   const error = useApp((s) => s.error);
   if (status === "error") {
     return (
-      <div data-tauri-drag-region className="grid h-full place-items-center bg-bg px-8">
-        <div className="max-w-[420px] text-center">
-          <h1 className="text-title font-semibold text-ink">{t("error.title")}</h1>
-          <p className="selectable mt-2 text-control text-ink-2">{error}</p>
-          <Button className="mt-5" onClick={() => void useApp.getState().attach()}>
-            {t("common.retry")}
-          </Button>
-        </div>
-      </div>
+      <LoadError data-tauri-drag-region className="bg-bg" error={error} onRetry={() => void useApp.getState().attach()} />
     );
   }
   return (

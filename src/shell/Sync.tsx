@@ -1,17 +1,17 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { ChevronRight, CloudDownload, CloudUpload, ScrollText } from "lucide-react";
+import { ChevronRight, CloudDownload, CloudUpload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { SettingsRow, SettingsSection } from "@/components/settings";
-import { Button, cn, Dialog, Spinner, Switch, TextField } from "@/components/ui";
+import { Button, cn, Dialog, TextField } from "@/components/ui";
 import { i18nLoaded, languages, t, tr } from "@/lib/i18n";
 import { canAutoSync, onProfileClose } from "@/lib/lifecycle";
 import { useApp } from "@/lib/session-store";
 import { tl } from "@/lib/strings/lifecycle";
 import { useSync, type FullSyncChoice } from "@/lib/sync";
+import { preferencesSaved } from "@/screens/preferences/save";
 
 import { syncToast } from "./sync-pill";
 
@@ -94,6 +94,9 @@ export function useSyncAction() {
       onProfileClose(async () => {
         useSync.getState().abortMedia();
         await useSync.getState().idle();
+        // What was changed in Settings may have waited for that sync; it goes with this one. Not a
+        // first step: from here on, a second request to quit quits at once.
+        await preferencesSaved();
         if (autoSyncDue()) await runRef.current();
       }),
     [],
@@ -209,49 +212,6 @@ function MediaLogDialog() {
         </ol>
       )}
     </Dialog>
-  );
-}
-
-/**
- * Anki's Syncing preferences for the open profile. Anki's "Periodically sync
- * media" is not offered: media syncs with every sync.
- */
-export function SyncPreferencesSection() {
-  const { prefs, loaded, setPrefs, showLog } = useSync();
-  const save = (change: Parameters<typeof setPrefs>[0]) =>
-    setPrefs(change).catch((error: unknown) => toast.error(String(error instanceof Error ? error.message : error)));
-
-  return (
-    <SettingsSection title={tr("preferences-network")}>
-      {!loaded ? (
-        <div className="grid h-[104px] place-items-center">
-          <Spinner />
-        </div>
-      ) : (
-        <>
-          <SettingsRow label={tr("preferences-automatically-sync-on-profile-openclose")}>
-            <Switch
-              label={tr("preferences-automatically-sync-on-profile-openclose")}
-              checked={prefs.autoSync}
-              onChange={(v) => void save({ autoSync: v })}
-            />
-          </SettingsRow>
-          <SettingsRow label={tr("preferences-synchronize-audio-and-images-too")}>
-            <Switch
-              label={tr("preferences-synchronize-audio-and-images-too")}
-              checked={prefs.syncMedia}
-              onChange={(v) => void save({ syncMedia: v })}
-            />
-          </SettingsRow>
-          <SettingsRow label={tr("sync-media-log-title")}>
-            <Button size="sm" onClick={() => showLog(true)}>
-              <ScrollText />
-              {tr("sync-media-log-button")}
-            </Button>
-          </SettingsRow>
-        </>
-      )}
-    </SettingsSection>
   );
 }
 

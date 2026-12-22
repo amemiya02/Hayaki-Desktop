@@ -18,7 +18,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { cn } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { useApp } from "@/lib/session-store";
-import { onWindowMessage, windowParam, type SettingsPane } from "@/shell/window-bridge";
+import { forgetUnanswered, preferenceAnswered } from "@/screens/preferences/change";
+import { onCollectionReset, onWindowMessage, windowParam, type SettingsPane } from "@/shell/window-bridge";
 
 import { fitHeight, initialPane, isSettingsPane, paneAfterKey, SETTINGS_WIDTH } from "./layout";
 import { PaneContent, paneLabel, PANES } from "./panes";
@@ -140,14 +141,17 @@ export function SettingsWindow() {
       .catch(() => undefined);
   }, [label]);
 
-  // The main window asks for a pane: ⌘, from a screen, Tools ▸ Backups…
+  // The main window asks for a pane (⌘, from a screen, Tools ▸ Backups…) or answers for a preference.
   useEffect(
     () =>
       onWindowMessage((message) => {
         if (message.kind === "settings-pane" && isSettingsPane(message.pane)) setPane(message.pane);
+        else if (message.kind === "preference-saved") preferenceAnswered(client, message.error);
       }),
-    [],
+    [client],
   );
+
+  useEffect(() => onCollectionReset(() => forgetUnanswered(client)), [client]);
 
   // Coming back to this window, read again what the main window may have
   // changed meanwhile: the sync account, a restored backup, profiles.

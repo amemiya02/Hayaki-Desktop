@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chordAction, chordAppliesOnRoute, type KeyLike } from "./window-keys";
+import { chordAction, chordAppliesOnRoute, togglesPalette, type KeyLike } from "./window-keys";
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...mods });
 
@@ -30,6 +30,21 @@ describe("window chords", () => {
     expect(chordAction(key("/"))).toBe("studyDeck");
     expect(chordAction(key("/", { ctrlKey: true }))).toBeNull();
     expect(chordAction(key("?", { shiftKey: true }))).toBeNull();
+  });
+});
+
+describe("the command palette's chord", () => {
+  const chord = key("k", { metaKey: true });
+
+  it("opens the palette and closes it again", () => {
+    expect(togglesPalette(chord, false, false)).toBe(true);
+    expect(togglesPalette(chord, true, true)).toBe(true);
+    expect(togglesPalette(key("k"), false, false)).toBe(false);
+    expect(togglesPalette(key("K", { ctrlKey: true, shiftKey: true }), false, false)).toBe(false);
+  });
+
+  it("does not open it over another dialog, such as an import in progress", () => {
+    expect(togglesPalette(chord, false, true)).toBe(false);
   });
 });
 

@@ -5,7 +5,7 @@
  * The main window has one unified toolbar (REDESIGN-DESKTOP.md §3.3). The
  * shell draws its leading part (sidebar toggle, title, subtitle); each area
  * puts its own trailing items into it with `<ToolbarItems>`, and may set a
- * subtitle such as Browse's "1 204 Cards shown".
+ * subtitle such as Browse's "1 204 Cards".
  */
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";

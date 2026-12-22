@@ -163,6 +163,7 @@ pub fn run() {
             lifecycle::backup_restore,
             lifecycle::backup_restored,
             lifecycle::lifecycle_close_ack,
+            lifecycle::lifecycle_close_answered,
             lifecycle::lifecycle_quit,
             lifecycle::lifecycle_close_cancel,
             plugins::plugins_list,

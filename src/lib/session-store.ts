@@ -4,7 +4,7 @@
 /** App start-up and the open profile. */
 import { create } from "zustand";
 
-import { setupI18n, t } from "./i18n";
+import { setupI18n, t, tr } from "./i18n";
 import { beforeProfileClose } from "./lifecycle";
 import {
   appInfo,
@@ -20,7 +20,10 @@ import {
   type ProfileMeta,
 } from "./profiles";
 import { useNav } from "./nav";
-import { resetQueries } from "./queries";
+import { closeDrafts, reopenDrafts } from "./note-draft";
+import { queryClient } from "./queries";
+import { replaceCollection } from "./replace-collection";
+import { tl } from "./strings/lifecycle";
 import { useSync } from "./sync";
 
 type Status = "starting" | "choose-profile" | "ready" | "error";
@@ -97,8 +100,7 @@ export const useApp = create<AppState>((set, get) => {
       }
       const switching = get().profile?.id !== id;
       try {
-        const profile = await openProfile(id);
-        resetQueries();
+        const profile = await replaceCollection(tl("opening"), () => openProfile(id));
         // Another profile starts at its Decks, not at a screen of the one before (its Deck ids mean nothing here).
         if (switching) resetNav();
         set({ profile, status: "ready", error: null, firstRun: false });
@@ -128,12 +130,16 @@ export const useApp = create<AppState>((set, get) => {
     async switchProfile() {
       if (!(await beforeProfileClose())) return;
       useSync.getState().unload();
+      await closeDrafts(tr("qt-misc-closing"));
       try {
         await closeProfile();
       } catch {
         // A profile that is already closed needs no closing.
+      } finally {
+        reopenDrafts();
       }
-      resetQueries();
+      // Nothing is open to read from until a profile is chosen.
+      queryClient.clear();
       resetNav();
       const state = await listProfiles();
       set({ status: "choose-profile", profile: null, profiles: state.profiles, firstRun: state.profiles.length === 0 });

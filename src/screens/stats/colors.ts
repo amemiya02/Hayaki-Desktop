@@ -8,8 +8,6 @@
  */
 import type { CardState } from "./data";
 
-export const STATE_ORDER: CardState[] = ["new", "learn", "relearn", "young", "mature", "suspended", "buried"];
-
 export const stateColor: Record<CardState, string> = {
   new: "var(--count-new)",
   learn: "var(--count-learn)",

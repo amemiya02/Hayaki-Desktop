@@ -113,10 +113,5 @@ export function inspectorWidthFor(bodyWidth: number, preferred: number, tableNee
   return Math.max(EDITOR_MIN, Math.min(preferred, bodyWidth - tableNeed));
 }
 
-/** `inspectorWidthFor` with the preferred width given as a share of the body. */
-export function editorWidth(bodyWidth: number, fraction: number, tableNeed: number): number {
-  return inspectorWidthFor(bodyWidth, Math.round(bodyWidth * fraction), tableNeed);
-}
-
 /** The current row's Card, for actions outside the screen (the command palette's Card Info). */
 export const useBrowseCurrent = create<{ cardId: bigint | null }>(() => ({ cardId: null }));

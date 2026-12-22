@@ -9,7 +9,6 @@ export const tp = makeStrings({
   en: {
     loadError: "The collection's preferences could not be loaded.",
     saveError: "The change could not be saved.",
-    retry: "Try again",
     advanced: "Advanced",
     zoomHint: "Scales the main window, Card Content included.",
     syncNow: "Sync Now",
@@ -19,7 +18,6 @@ export const tp = makeStrings({
   zh: {
     loadError: "无法载入集合的偏好设置。",
     saveError: "无法保存这项更改。",
-    retry: "重试",
     advanced: "高级",
     zoomHint: "缩放主窗口，包括卡片内容。",
     syncNow: "立即同步",
@@ -29,7 +27,6 @@ export const tp = makeStrings({
   ja: {
     loadError: "コレクションの設定を読み込めませんでした。",
     saveError: "変更を保存できませんでした。",
-    retry: "再試行",
     advanced: "詳細",
     zoomHint: "カードの内容を含め、メインウィンドウを拡大縮小します。",
     syncNow: "今すぐ同期",

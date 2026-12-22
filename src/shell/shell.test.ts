@@ -4,10 +4,9 @@
 import { describe, expect, it } from "vitest";
 
 import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "@/lib/prefs";
-import { menuLabel } from "@/lib/strings/shell";
 import { materialFor, platformOf } from "@/lib/useAppearance";
 import { SHORTCUTS } from "@/screens/browse/keys";
-import { EDITOR_MIN, editorWidth, gridTemplate } from "@/screens/browse/store";
+import { gridTemplate } from "@/screens/browse/store";
 
 import { isWebViewAccelerator } from "./accelerators";
 import { displayChord, displayKeys, filterSections, resolveSections, SECTIONS, splitChord, withChord, type ResolvedSection } from "./shortcuts";
@@ -49,13 +48,6 @@ describe("browse layout", () => {
     expect(gridTemplate(["deck", "question"], [160, 180])).toBe("160px minmax(180px,1fr)");
     expect(gridTemplate(["deck", "cardDue"], [160, 100])).toBe("160px minmax(100px,1fr)");
   });
-
-  it("keeps the editor's share while the table fits, then yields to its minimum", () => {
-    expect(editorWidth(1400, 0.4, 544)).toBe(560);
-    expect(editorWidth(900, 0.4, 544)).toBe(356);
-    expect(editorWidth(811, 0.4, 544)).toBe(267);
-    expect(editorWidth(700, 0.4, 544)).toBe(EDITOR_MIN);
-  });
 });
 
 describe("shortcuts sheet", () => {
@@ -95,22 +87,6 @@ describe("shortcuts sheet", () => {
     expect(filterSections(sections, "answer").map((s) => s.items.map((i) => i.label))).toEqual([["Show Answer"]]);
     expect(filterSections(sections, "1")[0].items[0].label).toBe("Again");
     expect(filterSections(sections, "zzz")).toEqual([]);
-  });
-
-  it("strips Anki's accelerators and ellipses from menu labels", () => {
-    expect(menuLabel("&Switch Profile")).toBe("Switch Profile");
-    expect(menuLabel("Create Filtered Deck...")).toBe("Create Filtered Deck");
-    expect(menuLabel("Fil&ter")).toBe("Filter");
-  });
-
-  it("strips Chinese and Japanese access-key suffixes", () => {
-    expect(menuLabel("筛选(&T)")).toBe("筛选");
-    expect(menuLabel("笔记(&O)")).toBe("笔记");
-    expect(menuLabel("切换账户(&S)")).toBe("切换账户");
-    expect(menuLabel("导出（&E）...")).toBe("导出");
-    expect(menuLabel("書き出す (&E)...")).toBe("書き出す");
-    expect(menuLabel("プロファイルを切り替える (&S)")).toBe("プロファイルを切り替える");
-    expect(menuLabel("ノートを書き出す (&E)…")).toBe("ノートを書き出す");
   });
 });
 
@@ -159,6 +135,8 @@ describe("displayChord", () => {
     expect(displayChord("Ctrl+F", true)).toBe("\u2318F");
     expect(displayChord("Ctrl+Shift+I", true)).toBe("\u21E7\u2318I");
     expect(displayChord("Ctrl+\\", true)).toBe("\u2318\\");
+    expect(displayChord("Ctrl+Enter", true)).toBe("\u2318\u21A9");
+    expect(displayChord("Enter", false)).toBe("Enter");
     expect(displayChord("Ctrl+Shift+I", false)).toBe("Ctrl+Shift+I");
   });
 });

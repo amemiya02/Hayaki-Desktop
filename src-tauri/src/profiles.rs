@@ -179,6 +179,21 @@ impl Held<'_> {
         self.set(Some(profile.clone()));
         Ok(profile)
     }
+
+    /// Opens `profile`, unloading the open one first. The profile already open
+    /// stays as it is (the window reloading after a language change opens it
+    /// again), so a restore into it keeps backups and syncs off. The current
+    /// profile is only ever one whose collection is open, so a profile whose
+    /// reopen failed opens here for real.
+    pub fn switch_to(&self, core: &Core, profile: OpenProfile) -> Result<OpenProfile, String> {
+        if let Some(current) = self.current().filter(|current| current.id == profile.id) {
+            return Ok(current);
+        }
+        self.close(core, OnClose::Unload);
+        // The close above ends a restore only when a collection was open.
+        self.end_restore();
+        self.open(core, profile)
+    }
 }
 
 fn data_root(app: &AppHandle) -> Result<PathBuf, String> {
@@ -443,22 +458,6 @@ fn profile_paths(root: &Path, meta: &ProfileMeta) -> OpenProfile {
     }
 }
 
-/// Opens `profile`, unloading the open one first. The profile already open
-/// stays as it is (the window reloading after a language change opens it
-/// again), so a restore into it keeps backups and syncs off. `current` is
-/// only ever a profile whose collection is open, so a profile whose reopen
-/// failed opens here for real.
-pub fn open_profile(core: &Core, session: &Session, profile: OpenProfile) -> Result<OpenProfile, String> {
-    let held = session.hold();
-    if let Some(current) = held.current().filter(|current| current.id == profile.id) {
-        return Ok(current);
-    }
-    held.close(core, OnClose::Unload);
-    // The close above ends a restore only when a collection was open.
-    held.end_restore();
-    held.open(core, profile)
-}
-
 /// Restarts the core in other interface languages, reopening the open
 /// collection afterwards. The core keeps its old languages if the new ones
 /// fail to start.
@@ -504,14 +503,7 @@ pub async fn profile_open(app: AppHandle, id: String) -> Result<OpenProfile, Str
             .into_iter()
             .find(|p| p.id == id)
             .ok_or("not-found")?;
-        let profile = profile_paths(&root, &meta);
-        let open = if let Some(current) = held.current().filter(|current| current.id == profile.id) {
-            current
-        } else {
-            held.close(core, OnClose::Unload);
-            held.end_restore();
-            held.open(core, profile)?
-        };
+        let open = held.switch_to(core, profile_paths(&root, &meta))?;
         set_last_opened(&root, &meta.id)?;
         Ok(open)
     })
@@ -796,7 +788,7 @@ mod tests {
         assert!(session.restored(), "backups and syncs stay off after the reopen");
         assert_eq!(session.current().map(|p| p.id), Some(profile.id.clone()));
         // The window reloads and opens the same profile: nothing changes.
-        open_profile(&core, &session, profile.clone()).unwrap();
+        session.hold().switch_to(&core, profile.clone()).unwrap();
         assert!(session.restored());
         assert_eq!(backups_in(&profile), 0);
         // The collection is really open again in the new core.
@@ -823,7 +815,7 @@ mod tests {
         second.collection_path = second.folder.join("collection.anki2");
         second.media_folder = second.folder.join("collection.media");
         second.backup_folder = second.folder.join("backups");
-        open_profile(&core, &session, second.clone()).unwrap();
+        session.hold().switch_to(&core, second.clone()).unwrap();
 
         assert_eq!(session.current().map(|p| p.id), Some("other".into()));
         assert!(!session.restored(), "the next profile backs up and syncs again");
@@ -951,7 +943,7 @@ mod tests {
         let session = Session::default();
         let a = profile_at(root.join("a"), "a");
         let b = profile_at(root.join("b"), "b");
-        open_profile(&core, &session, a.clone()).unwrap();
+        session.hold().switch_to(&core, a.clone()).unwrap();
         session.hold().mark_restored();
 
         let repair = break_collection(&a);
@@ -959,7 +951,7 @@ mod tests {
         repair();
         assert!(session.current().is_none(), "the collection is not open");
 
-        open_profile(&core, &session, b.clone()).unwrap();
+        session.hold().switch_to(&core, b.clone()).unwrap();
         assert!(!session.restored());
         close_current(&core, &session, OnClose::Unload);
         assert_eq!(backups_in(&b), 1, "the next profile backs up on close");
@@ -972,7 +964,7 @@ mod tests {
         let core = Core::new(vec!["en".into()]).unwrap();
         let session = Session::default();
         let a = profile_at(root.join("a"), "a");
-        open_profile(&core, &session, a.clone()).unwrap();
+        session.hold().switch_to(&core, a.clone()).unwrap();
 
         let repair = break_collection(&a);
         let out = root.join("export.colpkg").to_string_lossy().into_owned();
@@ -980,7 +972,7 @@ mod tests {
         repair();
         assert!(session.current().is_none(), "the collection is not open");
 
-        open_profile(&core, &session, a.clone()).unwrap();
+        session.hold().switch_to(&core, a.clone()).unwrap();
         let created = core.backend().create_backup(backup_request(&a, true));
         assert!(created.is_ok(), "the collection is open: {created:?}");
         close_current(&core, &session, OnClose::Unload);

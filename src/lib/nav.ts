@@ -21,12 +21,11 @@ export type Route =
   | { name: "image-occlusion"; mode: { kind: "add"; imagePath?: string; notetypeId?: bigint } | { kind: "edit"; noteId: bigint } };
 
 /**
- * A screen with unsaved work registers a guard. Before any navigation the guard
- * is asked: it returns true to let navigation happen now, or false after
- * taking over (for example showing a discard dialog) and calling `proceed`
- * once the person chooses to leave, or `stay` when they keep their work.
+ * A screen with unsaved work registers a guard, which is asked before any
+ * navigation: true lets it happen now, a promise once the person has answered
+ * whether to give the work up.
  */
-export type LeaveGuard = (proceed: () => void, stay: () => void) => boolean;
+export type LeaveGuard = () => true | Promise<boolean>;
 
 let leaveGuard: LeaveGuard | null = null;
 
@@ -40,11 +39,18 @@ export function setLeaveGuard(guard: LeaveGuard): () => void {
 
 function guarded(navigate: () => void, stay: () => void = () => undefined): void {
   const guard = leaveGuard;
-  const leave = () => {
+  const answer = guard?.() ?? true;
+  if (answer === true) return navigate();
+  void answer.then((leave) => {
+    if (!leave) return stay();
     if (leaveGuard === guard) leaveGuard = null;
     navigate();
-  };
-  if (!guard || guard(leave, stay)) navigate();
+  });
+}
+
+/** Asks about unsaved work on screen without leaving it, for when it would go with the collection. False: it is kept. */
+export async function askToLeave(): Promise<boolean> {
+  return (await leaveGuard?.()) ?? true;
 }
 
 /**

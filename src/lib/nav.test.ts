@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { setLeaveGuard, useNav } from "./nav";
+import { askToLeave, setLeaveGuard, useNav } from "./nav";
 
 afterEach(() => useNav.setState({ route: { name: "decks" }, history: [] }));
 
@@ -16,10 +16,7 @@ describe("backAsking", () => {
 
   it("resolves false and stays when the guard keeps the work", async () => {
     useNav.getState().go({ name: "stats" });
-    const remove = setLeaveGuard((_proceed, stay) => {
-      queueMicrotask(stay);
-      return false;
-    });
+    const remove = setLeaveGuard(() => Promise.resolve(false));
     await expect(useNav.getState().backAsking()).resolves.toBe(false);
     expect(useNav.getState().route.name).toBe("stats");
     remove();
@@ -27,13 +24,24 @@ describe("backAsking", () => {
 
   it("resolves true once the guard lets go, and the guard is gone after", async () => {
     useNav.getState().go({ name: "stats" });
-    setLeaveGuard((proceed) => {
-      queueMicrotask(proceed);
-      return false;
-    });
+    setLeaveGuard(() => Promise.resolve(true));
     await expect(useNav.getState().backAsking()).resolves.toBe(true);
     expect(useNav.getState().route.name).toBe("decks");
     useNav.getState().go({ name: "browse" });
     expect(useNav.getState().route.name).toBe("browse");
+  });
+});
+
+describe("askToLeave", () => {
+  it("asks the screen about its work without leaving it", async () => {
+    await expect(askToLeave()).resolves.toBe(true);
+    useNav.getState().go({ name: "stats" });
+    let answer = false;
+    const remove = setLeaveGuard(() => Promise.resolve(answer));
+    await expect(askToLeave()).resolves.toBe(false);
+    answer = true;
+    await expect(askToLeave()).resolves.toBe(true);
+    expect(useNav.getState().route.name).toBe("stats");
+    remove();
   });
 });

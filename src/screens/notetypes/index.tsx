@@ -26,11 +26,6 @@ export function openNotetypes(): void {
   useNav.getState().go({ name: "notetypes" });
 }
 
-/** Opens one Note Type's editor. */
-export function openNotetype(notetypeId: bigint, tab?: NotetypeTab): void {
-  useNav.getState().go({ name: "notetype", notetypeId, tab });
-}
-
 /** Manage Note Types (Anki's Tools > Manage Note Types). */
 export function NotetypesScreen() {
   return (

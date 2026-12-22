@@ -13,10 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button, Kbd, onAccentKbd, Spinner } from "@/components/ui";
+import { Button, Kbd, LateSpinner, onAccentKbd } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
-import { isMacPlatform } from "@/lib/chord";
+import { displayChord } from "@/lib/chord";
 import { isTyping } from "@/lib/dom";
 import { localizedNumber, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -60,7 +60,7 @@ function PlainAction({ label, shortcut, onClick }: { label: string; shortcut: st
   );
 }
 
-export function Finished({ error }: { error: string | null }) {
+export function Finished() {
   const deck = useSession((s) => s.deck);
   const answered = useSession((s) => s.answered);
   const studiedMs = useSession((s) => s.studiedMs);
@@ -88,17 +88,10 @@ export function Finished({ error }: { error: string | null }) {
     };
   }, []);
 
-  const ready = error !== null || (congrats.isFetched && treeFresh);
+  const ready = congrats.isFetched && treeFresh;
   const shownAt = useRef(0);
-  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (ready) {
-      shownAt.current = performance.now();
-      return;
-    }
-    // Nothing for half a second, then a small spinner in place (§8).
-    const id = window.setTimeout(() => setSlow(true), 500);
-    return () => window.clearTimeout(id);
+    if (ready) shownAt.current = performance.now();
   }, [ready]);
 
   // "Next Card in …" counts down while the screen stays open.
@@ -111,8 +104,8 @@ export function Finished({ error }: { error: string | null }) {
   const unbury = useUnbury(deck?.id, info, () => useSession.getState().reload());
   const buried = hasBuried(info);
   const filtered = !!info?.isFilteredDeck;
-  const next = error ? null : nextDeckWithCards(tree, deck?.id);
-  const caughtUp = !error && !!tree && !next && totals(tree).total === 0;
+  const next = nextDeckWithCards(tree, deck?.id);
+  const caughtUp = !!tree && !next && totals(tree).total === 0;
 
   const primary = () => (next ? continueStudy(next.id) : leaveStudy());
   const customStudy = () => {
@@ -165,18 +158,16 @@ export function Finished({ error }: { error: string | null }) {
   }, []);
 
   if (!ready) {
-    return <div className="grid h-full place-items-center">{slow && <Spinner className="size-5" />}</div>;
+    return (
+      <div className="grid h-full place-items-center">
+        <LateSpinner className="size-5" />
+      </div>
+    );
   }
 
   const name = deck ? leafName(deck.name) : "";
-  const headline = error
-    ? t("error.title")
-    : caughtUp
-      ? tstudy("caughtUp")
-      : name
-        ? tstudy("doneToday", { deck: name })
-        : tr("scheduling-congratulations-finished");
-  const when = info && !error ? whenLine(info, Math.max(0, now - congrats.dataUpdatedAt) / 1000, prefs?.scheduling?.rollover ?? 4) : null;
+  const headline = caughtUp ? tstudy("caughtUp") : name ? tstudy("doneToday", { deck: name }) : tr("scheduling-congratulations-finished");
+  const when = info ? whenLine(info, Math.max(0, now - congrats.dataUpdatedAt) / 1000, prefs?.scheduling?.rollover ?? 4) : null;
   const session =
     answered > 0
       ? tstudy(answered === 1 ? "studiedOne" : "studiedMany", { count: answered, time: spanText(splitSpan(studiedMs / 1000, true)) })
@@ -199,9 +190,8 @@ export function Finished({ error }: { error: string | null }) {
           <Check className="size-5" strokeWidth={2} />
         </span>
         <h1 className="mt-4 text-headline font-semibold text-ink text-balance">{headline}</h1>
-        {error && <p className="selectable mt-2 text-control text-danger">{error}</p>}
         {when && <p className="mt-2 text-body text-ink-2 text-pretty">{when}</p>}
-        {info?.reviewRemaining && !error && (
+        {info?.reviewRemaining && (
           <p className="mt-1.5 text-caption text-ink-2 text-pretty">{tr("scheduling-today-review-limit-reached")}</p>
         )}
         {session && <p className="tabular mt-1.5 text-caption text-ink-2">{session}</p>}
@@ -210,16 +200,14 @@ export function Finished({ error }: { error: string | null }) {
           <Button variant="primary" size="lg" className="w-full" onClick={primary} title={next?.fullName} aria-keyshortcuts="Enter">
             {primaryLabel}
             <span aria-hidden="true">
-              <Kbd className={onAccentKbd}>{isMacPlatform() ? "↩" : "Enter"}</Kbd>
+              <Kbd className={onAccentKbd}>{displayChord("Enter")}</Kbd>
             </span>
           </Button>
-          {!error && (
-            <div className="flex flex-wrap justify-center gap-1">
-              {deck && !filtered && <PlainAction label={ellipsis("actions-custom-study")} shortcut="C" onClick={customStudy} />}
-              {buried && <PlainAction label={tr("studying-unbury")} shortcut="U" onClick={unbury.request} />}
-              {deck && <PlainAction label={ellipsis("actions-options")} shortcut="O" onClick={options} />}
-            </div>
-          )}
+          <div className="flex flex-wrap justify-center gap-1">
+            {deck && !filtered && <PlainAction label={ellipsis("actions-custom-study")} shortcut="C" onClick={customStudy} />}
+            {buried && <PlainAction label={tr("studying-unbury")} shortcut="U" onClick={unbury.request} />}
+            {deck && <PlainAction label={ellipsis("actions-options")} shortcut="O" onClick={options} />}
+          </div>
         </div>
       </div>
       {unbury.dialog}

@@ -11,6 +11,7 @@
  * → loading, with `timebox` holding the next Card back while the timebox
  * notice is open, and `finished` once the queue is empty.
  */
+import { equals } from "@bufbuild/protobuf";
 import { toast } from "sonner";
 import { create } from "zustand";
 
@@ -18,10 +19,11 @@ import * as core from "../anki/generated/core";
 import { BackendError_Kind } from "../anki/proto/anki/backend_pb";
 import type { UndoStatus } from "../anki/proto/anki/collection_pb";
 import { CardAnswer_Rating } from "../anki/proto/anki/scheduler_pb";
-import type { QueuedCards_QueuedCard, SchedulingState } from "../anki/proto/anki/scheduler_pb";
-import { BuryOrSuspendCardsRequest_Mode, ScheduleCardsAsNewRequest_Context } from "../anki/proto/anki/scheduler_pb";
+import type { QueuedCards_QueuedCard, SchedulingState, SchedulingStates } from "../anki/proto/anki/scheduler_pb";
+import { BuryOrSuspendCardsRequest_Mode, ScheduleCardsAsNewRequest_Context, SchedulingStatesSchema } from "../anki/proto/anki/scheduler_pb";
 import { ConfigKey_String } from "../anki/proto/anki/config_pb";
 import { CoreError } from "../anki/transport";
+import { deckIsGone, isDeckChoice, makeCurrent } from "../current-deck";
 import { tr } from "../i18n";
 import { renderAnswer, renderCard, type RenderedCard } from "./render";
 import { intervalSecs } from "./time-text";
@@ -73,7 +75,8 @@ interface SessionState {
   answerHtml: string | null;
   /** What was typed into a type-in answer, kept so a redraw compares it again. */
   typed: string | null;
-  counts: Counts;
+  /** What is left to study; null until the queue was read. */
+  counts: Counts | null;
   /** Next intervals for Again, Hard, Good and Easy, as the core describes them. */
   intervals: string[];
   /** Cards answered in this session, for the progress line and the timebox. */
@@ -94,7 +97,6 @@ interface SessionState {
   marked: boolean;
   flag: number;
   error: string | null;
-  canUndo: boolean;
   /** The Card shown before this one, for Previous Card Info. */
   previousCardId: bigint | null;
   /** Shift+A; off whenever a session starts, as in Anki. */
@@ -117,7 +119,11 @@ interface SessionActions {
    * screen, another window, a sync) may have changed what Undo would revert.
    */
   confirmLastAnswer(): Promise<void>;
+  /** After an error: goes on in the same Deck, with what was answered so far still counted. */
+  retry(): Promise<void>;
   reload(): Promise<void>;
+  /** Takes over a change to the queue made outside Study, such as a sync. An answer sent with the old states would be refused. */
+  refresh(): Promise<void>;
   /** Renders the current Card again after its Note changed, on the side it was on. */
   redraw(): Promise<void>;
   setFlag(flag: number): Promise<void>;
@@ -138,14 +144,25 @@ interface SessionActions {
 }
 
 let nightMode = false;
-let prerendered: { rendered: RenderedCard; intervals: string[] | null } | null = null;
+/**
+ * The Card after the current one, prepared while the current one is studied.
+ * It holds the work itself, finished or not, so setting it to null is all it
+ * takes to abandon a render that would show an edited Note as it was.
+ */
+interface Ahead {
+  cardId: bigint;
+  rendered: Promise<RenderedCard>;
+  /** What the answer buttons say for `states`; other states need their own. */
+  states: SchedulingStates | undefined;
+  intervals: Promise<string[]>;
+}
+let ahead: Ahead | null = null;
 let loadGen = 0;
 let startGen = 0;
 /** Each answer's time in this session, newest last, so undoing one gives its time back. */
 let answerMs: number[] = [];
 /** The times undoing answers gave back, newest last, so redoing one counts it again. */
 let undoneMs: number[] = [];
-let prerenderGen = 0;
 const configCache = new Map<bigint, ReviewConfig>();
 
 /** The preset of the Deck a Card belongs to (its home Deck when in a filtered Deck). */
@@ -165,7 +182,10 @@ async function reviewConfig(deckId: bigint): Promise<ReviewConfig> {
   return config;
 }
 
-const emptyCounts: Counts = { newCount: 0, learningCount: 0, reviewCount: 0 };
+function describeIntervals(states: SchedulingStates | undefined): Promise<string[]> {
+  return states ? core.describeNextStates(states).then((r) => r.vals) : Promise.resolve([]);
+}
+
 const ORIGIN = { origin: "study" };
 
 export const useSession = create<SessionState & SessionActions>((set, get) => {
@@ -173,7 +193,27 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     return { hidePlayButtons: get().prefs.hidePlayButtons };
   }
 
-  async function load(): Promise<void> {
+  /** Starts preparing a Card. A failure waits here, unreported, until the Card is actually shown. */
+  function prepare({ card, states }: QueuedCards_QueuedCard): Ahead | null {
+    if (!card) return null;
+    const work = {
+      cardId: card.id,
+      rendered: renderCard(card, nightMode, renderOptions()),
+      states,
+      intervals: describeIntervals(states),
+    };
+    work.rendered.catch(() => undefined);
+    work.intervals.catch(() => undefined);
+    return work;
+  }
+
+  /** Ends the session on an error, which the Finished screen shows. */
+  function fail(error: unknown): void {
+    set({ error: error instanceof Error ? error.message : String(error), phase: "finished" });
+  }
+
+  /** Shows the queue's first Card. With `stay`, the Card on screen keeps its side if it is still that Card. */
+  async function load({ stay = false } = {}): Promise<void> {
     const gen = ++loadGen;
     try {
       const [queue, undoStatus] = await Promise.all([
@@ -186,19 +226,17 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         learningCount: queue.learningCount,
         reviewCount: queue.reviewCount,
       };
-      const canUndo = !!undoStatus.undo;
       const lastAnswer = stillLastStep(get().lastAnswer, undoStatus);
       const [first, second] = queue.cards;
       const shownId = get().queued?.card?.id ?? null;
       if (!first?.card) {
-        prerendered = null;
+        ahead = null;
         set({
           phase: "finished",
           queued: null,
           rendered: null,
           answerHtml: null,
           counts,
-          canUndo,
           // The session is over; the chip goes with it.
           lastAnswer: null,
           previousCardId: shownId ?? get().previousCardId,
@@ -206,22 +244,25 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         return;
       }
       const card = first.card;
-      const hit = prerendered && prerendered.rendered.cardId === card.id ? prerendered : null;
+      const hit = ahead?.cardId === card.id ? ahead : null;
+      const render = () => renderCard(card, nightMode, renderOptions());
+      // Answering a Card can move the next one's states (load balancing), and its buttons with them.
+      const sameStates = !!hit?.states && !!first.states && equals(SchedulingStatesSchema, hit.states, first.states);
       const [rendered, intervals, config] = await Promise.all([
-        hit ? Promise.resolve(hit.rendered) : renderCard(card, nightMode, renderOptions()),
-        hit?.intervals
-          ? Promise.resolve(hit.intervals)
-          : first.states
-            ? core.describeNextStates(first.states).then((r) => r.vals)
-            : Promise.resolve<string[]>([]),
+        hit ? hit.rendered.catch(render) : render(),
+        hit && sameStates ? hit.intervals.catch(() => describeIntervals(first.states)) : describeIntervals(first.states),
         reviewConfig(card.originalDeckId || card.deckId),
       ]);
+      const before = get();
+      const stays = stay && shownId === card.id;
+      const side = stays && before.answerHtml !== null ? "answer" : "question";
+      const answerHtml = side === "answer" ? await renderAnswer(rendered, before.typed) : null;
       if (gen !== loadGen) return;
       set({
-        phase: "question",
+        phase: side,
         queued: first,
         rendered,
-        answerHtml: null,
+        answerHtml,
         typed: null,
         counts,
         intervals,
@@ -231,33 +272,48 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         marked: false,
         flag: card.flags & 0b111,
         error: null,
-        canUndo,
         lastAnswer,
         previousCardId: shownId !== null && shownId !== card.id ? shownId : get().previousCardId,
+        ...(stays && { typed: before.typed, shownAt: before.shownAt, revealedAt: before.revealedAt, marked: before.marked }),
       });
-      emitReviewerEvent({ name: "reviewer.questionShown", cardId: card.id, noteId: card.noteId });
+      if (!stays) emitReviewerEvent({ name: "reviewer.questionShown", cardId: card.id, noteId: card.noteId });
       void markedState(card.noteId).then((marked) => {
         if (gen === loadGen && get().queued?.card?.id === card.id) set({ marked });
       });
-      // Render the following Card & its button intervals now, so answering feels instant.
-      prerendered = null;
-      const pGen = ++prerenderGen;
-      if (second?.card) {
-        const nextCard = second.card;
-        const nextStates = second.states;
-        void Promise.all([
-          renderCard(nextCard, nightMode, renderOptions()),
-          nextStates ? core.describeNextStates(nextStates).then((r) => r.vals).catch(() => null) : Promise.resolve(null),
-        ])
-          .then(([r, ivls]) => {
-            if (pGen === prerenderGen && gen === loadGen) prerendered = { rendered: r, intervals: ivls };
-          })
-          .catch(() => undefined);
-      }
+      // Prepare the following Card now, so an answer reaches it without waiting on the core.
+      ahead = second ? prepare(second) : null;
     } catch (error) {
-      if (gen !== loadGen) return;
-      set({ error: error instanceof Error ? error.message : String(error), phase: "finished" });
+      if (gen === loadGen) fail(error);
     }
+  }
+
+  /** Studies on in the Deck the core has current, under its name. */
+  function follow({ id, name }: { id: bigint; name: string }): void {
+    set({ deckId: id, deck: { id, name } });
+  }
+
+  /** Makes the session's Deck the current one and shows its first Card, unless another session starts meanwhile. */
+  async function open(gen: number): Promise<void> {
+    const { deckId } = get();
+    try {
+      // An undo may have taken the Deck away since Study was opened on it.
+      const gone = deckId !== null && (await deckIsGone(deckId));
+      if (gen !== startGen) return;
+      if (gone) set({ deckId: null });
+      else if (deckId !== null) await makeCurrent(deckId, ORIGIN);
+    } catch (error) {
+      if (gen === startGen) fail(error);
+      return;
+    }
+    if (gen !== startGen) return;
+    const named = core.getCurrentDeck().then(
+      (deck) => {
+        if (gen === startGen) set({ deck: { id: deck.id, name: deck.name } });
+      },
+      // The strip falls back to the Card's Deck.
+      () => undefined,
+    );
+    await Promise.all([named, load()]);
   }
 
   async function markedState(noteId: bigint): Promise<boolean> {
@@ -276,7 +332,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     if (!ids) return;
     await op(ids);
     set({ lastAnswer: null });
-    prerendered = null;
+    ahead = null;
     await load();
   }
 
@@ -296,7 +352,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     rendered: null,
     answerHtml: null,
     typed: null,
-    counts: emptyCounts,
+    counts: null,
     intervals: [],
     answered: 0,
     studiedMs: 0,
@@ -309,7 +365,6 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     marked: false,
     flag: 0,
     error: null,
-    canUndo: false,
     previousCardId: null,
     autoAdvance: false,
     timebox: { startedAt: Date.now(), startReps: 0 },
@@ -317,8 +372,10 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
 
     async start(deckId, night) {
       const gen = ++startGen;
+      // A queue the session before this one is still reading.
+      loadGen++;
       nightMode = night;
-      prerendered = null;
+      ahead = null;
       answerMs = [];
       undoneMs = [];
       // Presets may have changed since the last session (Options opens from here).
@@ -328,6 +385,9 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         deckId,
         deck: null,
         queued: null,
+        rendered: null,
+        answerHtml: null,
+        counts: null,
         answered: 0,
         studiedMs: 0,
         lastAnswer: null,
@@ -337,24 +397,30 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         timebox: { startedAt: Date.now(), startReps: 0 },
         timeboxNotice: null,
       });
-      try {
-        set({ prefs: reviewPrefsOf((await core.getPreferences()).reviewing) });
-      } catch {
-        // Anki's defaults apply.
-      }
-      if (deckId !== null) await core.setCurrentDeck({ did: deckId }, ORIGIN);
-      try {
-        const deck = await core.getCurrentDeck();
-        if (gen === startGen) set({ deck: { id: deck.id, name: deck.name } });
-      } catch {
-        // The strip falls back to the Card's Deck.
-      }
-      await load();
+      const prefs = await core.getPreferences().then((p) => reviewPrefsOf(p.reviewing), () => null);
+      if (gen !== startGen) return;
+      // Anki's defaults apply when the preferences cannot be read.
+      if (prefs) set({ prefs });
+      await open(gen);
+    },
+
+    async retry() {
+      ahead = null;
+      set({ phase: "loading", error: null });
+      await open(++startGen);
     },
 
     async reload() {
-      prerendered = null;
+      ahead = null;
       await load();
+    },
+
+    async refresh() {
+      const { phase } = get();
+      if (phase !== "question" && phase !== "answer") return;
+      ahead = null;
+      configCache.clear();
+      await load({ stay: true });
     },
 
     async redraw() {
@@ -366,12 +432,12 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         const answerHtml = phase === "answer" ? await renderAnswer(rendered, typed) : null;
         const marked = await markedState(card.noteId);
         if (get().queued?.card?.id !== card.id || get().phase !== phase) return;
-        prerendered = null;
+        ahead = null;
         // The Note was edited, which is now the step Undo would revert.
         set({ rendered, answerHtml, marked, flag: card.flags & 0b111, lastAnswer: null });
       } catch {
         // The Card or its Note is gone: show what the queue offers now.
-        prerendered = null;
+        ahead = null;
         await load();
       }
     },
@@ -383,7 +449,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     setNightMode(night) {
       if (night !== nightMode) {
         nightMode = night;
-        prerendered = null;
+        ahead = null;
       }
     },
 
@@ -405,6 +471,8 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       const newState = [states.again, states.hard, states.good, states.easy][rating];
       const taken = Math.min(Math.round(performance.now() - shownAt), config.capMs);
       set({ phase: "loading" });
+      // A queue still being read from before this answer would show the Card once more.
+      loadGen++;
       try {
         await core.answerCard(
           {
@@ -418,7 +486,10 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
           ORIGIN,
         );
       } catch (error) {
-        set({ phase: "answer" });
+        // Refused: the Card was buried or changed meanwhile, or the queue is another one now.
+        // Until it is read again, the next try would answer a Card that is not due.
+        ahead = null;
+        await load({ stay: true });
         throw error;
       }
       emitReviewerEvent({ name: "reviewer.answered", cardId: card.id, noteId: card.noteId, ease: rating + 1 });
@@ -439,7 +510,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         try {
           const status = await core.getUndoStatus();
           const last = get().lastAnswer;
-          if (last && last.step === null) set({ lastAnswer: stillLastStep(last, status), canUndo: !!status.undo });
+          if (last && last.step === null) set({ lastAnswer: stillLastStep(last, status) });
         } catch {
           // The next queue records it.
         }
@@ -456,18 +527,43 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
 
     async undo() {
+      const gen = startGen;
+      // The choice of this Deck is where the session began. Undoing it would leave the Deck,
+      // and choosing the Deck again would empty the redo queue.
+      const next = await core.getUndoStatus().catch(() => null);
+      if (next && isDeckChoice(next.undo)) {
+        toast(tr("actions-nothing-to-undo"));
+        return null;
+      }
       let undone;
       try {
         undone = await core.undo(ORIGIN);
       } catch (error) {
         // Whatever the chip named is gone: a sync, for one, empties the undo queue.
-        set({ lastAnswer: null, canUndo: false });
+        set({ lastAnswer: null });
         if (error instanceof CoreError && error.kind === BackendError_Kind.UNDO_EMPTY) toast(tr("actions-nothing-to-undo"));
         else toast.error(error instanceof Error ? error.message : String(error));
         return null;
       }
-      prerendered = null;
+      ahead = null;
       set({ lastAnswer: null });
+      // A Deck deleted before this session comes back as the current one, and this one is studied on.
+      const own = get().deckId ?? get().deck?.id;
+      if (own !== undefined && undone.changes?.config) {
+        try {
+          // Asked first: choosing even the current Deck again empties the redo queue.
+          const current = await core.getCurrentDeck();
+          // The step undone may have added this Deck.
+          const gone = current.id !== own && (await deckIsGone(own));
+          // Another session, started meanwhile, chooses its own Deck.
+          if (gen !== startGen) return undone.operation;
+          if (gone) follow(current);
+          else if (current.id !== own) await makeCurrent(own, ORIGIN);
+        } catch (error) {
+          if (gen === startGen) fail(error);
+          return undone.operation;
+        }
+      }
       if (undoRevertedAnswer(undone.operation, tr("actions-answer-card"))) {
         // An answer of this session gives back its count and time, kept for Redo.
         const ms = answerMs.pop();
@@ -488,6 +584,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
 
     async redone(operation) {
+      const gen = startGen;
       if (undoRevertedAnswer(operation, tr("actions-answer-card"))) {
         // The count and time its undo gave back, when that undo was this session's. The answer
         // at the top of the redo queue is the last one undone that is still there, so it is the
@@ -499,7 +596,11 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         }
         set({ timeboxNotice: null });
       }
-      prerendered = null;
+      ahead = null;
+      // A Deck the step brings back is the current one again.
+      const current = await core.getCurrentDeck().catch(() => null);
+      if (gen !== startGen) return;
+      if (current && current.id !== (get().deckId ?? get().deck?.id)) follow(current);
       await load();
     },
 
@@ -514,7 +615,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         return;
       }
       if (get().lastAnswer !== last) return;
-      set({ lastAnswer: stillLastStep(last, status), canUndo: !!status.undo });
+      set({ lastAnswer: stillLastStep(last, status) });
     },
 
     async setFlag(flag) {

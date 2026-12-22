@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("./i18n", () => ({ setupI18n: () => Promise.resolve() }));
+vi.mock("./i18n", async (original) => ({ ...(await original<typeof import("./i18n")>()), setupI18n: () => Promise.resolve() }));
 
 import type { OpenProfile, ProfilesState } from "./profiles";
 import { useApp } from "./session-store";

@@ -23,7 +23,7 @@ import { Button, cn, Dialog, Kbd, onAccentKbd, Segmented, Spinner } from "@/comp
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import { NotetypeSchema, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
-import { isMacPlatform } from "@/lib/chord";
+import { displayChord, isMacPlatform } from "@/lib/chord";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/shell";
@@ -456,6 +456,8 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         void add();
         return;
       }
+      // The Note Type and Deck lists are popovers (`data-side`): one may give way to the other.
+      if (document.querySelector("[role=dialog]:not([data-side])")) return;
       if (mod && !e.shiftKey && !e.altKey && e.code === "KeyN") {
         e.preventDefault();
         setChooser("notetype");
@@ -543,7 +545,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       run: () => void sendToMain({ kind: "navigate", route: { name: "notetypes" } }),
     },
   ];
-  const addChord = isMacPlatform() ? "⌘↩" : "Ctrl+Enter";
+  const addChord = displayChord("Ctrl+Enter");
 
   let content;
   if (startError) {

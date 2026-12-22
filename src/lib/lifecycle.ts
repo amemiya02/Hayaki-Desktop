@@ -6,6 +6,7 @@
  * backups, restoring one, the media sync log and what runs before a profile
  * closes. Pure helpers are exported for tests.
  */
+import { saveDrafts } from "./note-draft";
 
 /** A backup in the profile's backup folder, newest first from the shell. */
 export interface BackupEntry {
@@ -82,11 +83,19 @@ export function beforeProfileCloseFirst(step: FirstStep): () => void {
   return () => void firstSteps.delete(step);
 }
 
+/** Whether the person has agreed to a close that is under way: nothing asks about the same work again. */
+let agreed = false;
+
+export function closeAgreed(): boolean {
+  return agreed;
+}
+
 /**
  * Runs the registered handlers. Resolves false only when a first step was
  * refused by the person; a failure never stops the profile from closing.
+ * `answered` is called once no question can stop it any more.
  */
-export async function beforeProfileClose(): Promise<boolean> {
+export async function beforeProfileClose(answered?: () => void): Promise<boolean> {
   for (const step of firstSteps) {
     try {
       if ((await step()) === false) return false;
@@ -94,10 +103,16 @@ export async function beforeProfileClose(): Promise<boolean> {
       console.error("before profile close", error);
     }
   }
+  answered?.();
+  agreed = true;
   try {
     await closeHandler?.();
   } catch (error) {
     console.error("before profile close", error);
+  } finally {
+    agreed = false;
   }
+  // What was typed during the sync on close.
+  await saveDrafts();
   return true;
 }

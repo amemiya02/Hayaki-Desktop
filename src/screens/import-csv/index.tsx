@@ -9,7 +9,7 @@ import { AlertTriangle, FileText, Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TagEditor } from "@/components/editor/TagEditor";
-import { Button, cn, Kbd, Spinner } from "@/components/ui";
+import { Button, cn, Kbd, LoadError, onAccentKbd, Spinner } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckNameId } from "@/lib/anki/proto/anki/decks_pb";
@@ -245,7 +245,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !document.querySelector("[role=dialog]")) {
         e.preventDefault();
         // After the focused field has committed its value.
         setTimeout(() => void runRef.current(), 0);
@@ -271,7 +271,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
       {phase.name === "options" && (
         <Button variant="primary" disabled={refreshing || !meta} onClick={() => void run()} title={withChord(tr("actions-import"), "Ctrl+Enter")}>
           {tr("actions-import")}
-          <Kbd className="border-transparent bg-[color-mix(in_oklab,var(--on-accent)_18%,transparent)] text-on-accent">{displayChord("Ctrl+Enter")}</Kbd>
+          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
         </Button>
       )}
       {phase.name === "done" && (
@@ -297,18 +297,13 @@ export function ImportCsvScreen({ path }: { path: string }) {
     return (
       <div className="flex h-full flex-col">
         {header}
-        <div className="grid flex-1 place-items-center px-8">
-          <div className="max-w-[460px] text-center">
-            <h2 className="text-[15px] font-semibold text-ink">{phase.name === "failed" ? ti("failed") : ti("loadError")}</h2>
-            <p className="selectable mt-1.5 whitespace-pre-line text-[13px] text-ink-2">{phase.message}</p>
-            <div className="mt-5 flex justify-center gap-2">
-              <Button onClick={back}>{tr("actions-close")}</Button>
-              <Button variant="primary" onClick={() => (phase.name === "failed" ? setPhase({ name: "options" }) : setAttempt((a) => a + 1))}>
-                {ti("retry")}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <LoadError
+          className="min-h-0 flex-1"
+          title={phase.name === "failed" ? ti("failed") : ti("loadError")}
+          error={phase.message}
+          onClose={back}
+          onRetry={() => (phase.name === "failed" ? setPhase({ name: "options" }) : setAttempt((a) => a + 1))}
+        />
       </div>
     );
   }

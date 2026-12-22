@@ -6,17 +6,17 @@
  * from the core's GraphsResponse and is bucketed as upstream's TypeScript does.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertCircle, Layers, Library, Search } from "lucide-react";
+import { Layers, Library, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, Segmented, SubMenu } from "@/components/ui";
+import { LateSpinner, LoadError, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, Segmented, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { deckSearch, isTyping } from "@/lib/dom";
 import { trLabel, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
 import { ts } from "@/lib/strings/stats";
-import { LateSpinner, PopUpButton, toolSegmented } from "@/screens/browse/toolbar";
+import { PopUpButton, toolSegmented } from "@/screens/browse/toolbar";
 import { handledByPage } from "@/shell/accelerators-hook";
 import { ToolbarItems } from "@/shell/toolbar-slot";
 
@@ -129,14 +129,12 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
   let body;
   if (graphs.isError) {
     body = (
-      <div className="flex flex-col items-center rounded-[12px] border border-line bg-surface px-6 py-12 text-center @min-[1280px]:col-span-2">
-        <AlertCircle className="size-5 text-danger" />
-        <p className="mt-3 text-body font-medium text-ink">{ts("loadError")}</p>
-        <p className="selectable mt-1 max-w-[60ch] text-control text-ink-2">{(graphs.error as Error).message}</p>
-        <Button className="mt-4" size="sm" onClick={() => void graphs.refetch()}>
-          {ts("retry")}
-        </Button>
-      </div>
+      <LoadError
+        className="rounded-[12px] border border-line bg-surface @min-[1280px]:col-span-2"
+        title={ts("loadError")}
+        error={graphs.error}
+        onRetry={() => void graphs.refetch()}
+      />
     );
   } else if (!data || !prefs) {
     // The graphs arrive in a moment: nothing for half a second, then a spinner.
@@ -194,7 +192,8 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
     <div className="@container h-full overflow-y-auto">
       <ToolbarItems>
         <div className="flex min-w-0 items-center gap-2">
-          <LateSpinner active={graphs.isFetching} />
+          {/* The first load has its spinner in the page. */}
+          <LateSpinner active={graphs.isFetching && !!data} />
           <Menu>
             <MenuTrigger asChild>
               <PopUpButton title={search || undefined} label={scopeLabel.label} value={scopeLabel.value} />

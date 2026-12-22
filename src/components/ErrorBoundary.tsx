@@ -3,7 +3,7 @@
 
 import { Component, type ReactNode } from "react";
 
-import { Button } from "@/components/ui";
+import { LoadError } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 
@@ -30,18 +30,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: u
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div className="grid h-full place-items-center bg-bg px-8">
-        <div className="max-w-[520px] text-center">
-          <h1 className="text-heading font-semibold text-ink">{t("error.title")}</h1>
-          <p className="selectable mt-2 text-control text-ink-2">{error.message}</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Button onClick={() => useNav.getState().go({ name: "decks" })}>{t("nav.decks")}</Button>
-            <Button variant="primary" onClick={() => this.setState({ error: null })}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        </div>
-      </div>
+      <LoadError
+        className="bg-bg"
+        error={error}
+        onRetry={() => this.setState({ error: null })}
+        onClose={() => useNav.getState().go({ name: "decks" })}
+        closeLabel={t("nav.decks")}
+      />
     );
   }
 }

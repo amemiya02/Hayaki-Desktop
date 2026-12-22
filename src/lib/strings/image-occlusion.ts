@@ -32,10 +32,9 @@ export const tio = makeStrings({
     noNotetype: "No Image Occlusion Note Type could be found or added.",
     polygonHint: "Click to add points. Press Enter or click the first point to finish, Esc to cancel.",
     textHint: "Type the label. Click outside it or press Esc when done.",
-    panHint: "Hold Space and drag to move around. Ctrl and the scroll wheel zoom.",
+    panHint: "Hold Space and drag to move around. {mod} and the scroll wheel zoom.",
     changeImage: "Choose another image",
     notePanel: "Note",
-    retry: "Try again",
   },
   zh: {
     maskEditor: "遮罩编辑器",
@@ -63,10 +62,9 @@ export const tio = makeStrings({
     noNotetype: "找不到也无法添加图片遮盖笔记模板。",
     polygonHint: "点击添加顶点。按 Enter 或点击第一个顶点完成，按 Esc 取消。",
     textHint: "输入标签文字。完成后点击外部或按 Esc。",
-    panHint: "按住空格并拖动可移动画面，按住 Ctrl 滚动滚轮可缩放。",
+    panHint: "按住空格并拖动可移动画面，按住 {mod} 滚动滚轮可缩放。",
     changeImage: "选择其他图片",
     notePanel: "笔记",
-    retry: "重试",
   },
   ja: {
     maskEditor: "マスクエディタ",
@@ -94,10 +92,9 @@ export const tio = makeStrings({
     noNotetype: "画像穴埋めのノートタイプが見つからず、追加もできませんでした。",
     polygonHint: "クリックで頂点を追加します。Enter か最初の頂点のクリックで完了、Esc で取り消します。",
     textHint: "ラベルを入力します。終わったら外側をクリックするか Esc を押します。",
-    panHint: "Space を押しながらドラッグで移動、Ctrl とホイールでズームします。",
+    panHint: "Space を押しながらドラッグで移動、{mod} とホイールでズームします。",
     changeImage: "別の画像を選ぶ",
     notePanel: "ノート",
-    retry: "再試行",
   },
 });
 

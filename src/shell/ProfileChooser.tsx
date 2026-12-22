@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Avatar, chooseAvatar } from "@/components/Avatar";
 import { confirm } from "@/components/confirm";
 import { Button, cn, Dialog, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
+import { displayChord } from "@/lib/chord";
 import { localizedDate, t, tr } from "@/lib/i18n";
 import type { ProfileMeta } from "@/lib/profiles";
 import { useApp } from "@/lib/session-store";
@@ -56,7 +57,7 @@ function Welcome() {
       <Button type="submit" variant="primary" size="lg" className="mt-4 w-full" disabled={!name.trim() || busy}>
         {busy && <Spinner className="text-on-accent" />}
         {ts("getStarted")}
-        <Kbd className={onAccentKbd}>Enter</Kbd>
+        <Kbd className={onAccentKbd}>{displayChord("Enter")}</Kbd>
       </Button>
     </form>
   );
@@ -267,7 +268,7 @@ function Chooser() {
         </Button>
         <Button variant="primary" className="ms-auto min-w-[96px]" disabled={!current || !!opening} onClick={() => void openProfile(current)}>
           {tr("profiles-open")}
-          <Kbd className={onAccentKbd}>Enter</Kbd>
+          <Kbd className={onAccentKbd}>{displayChord("Enter")}</Kbd>
         </Button>
       </div>
 

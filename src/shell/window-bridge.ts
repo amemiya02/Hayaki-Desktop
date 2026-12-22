@@ -22,7 +22,8 @@ import { OpChangesSchema, type OpChanges } from "@/lib/anki/proto/anki/collectio
 import { announceRemoteChanges, setChangeBroadcaster } from "@/lib/anki/transport";
 import type { Route } from "@/lib/nav";
 import { usePrefs } from "@/lib/prefs";
-import { onQueriesReset, queryClient } from "@/lib/queries";
+import { onQueriesReset, rereadCollection } from "@/lib/queries";
+import type { PreferenceChange } from "@/screens/preferences/model";
 
 export type WindowKind = "main" | "settings" | "add";
 
@@ -185,6 +186,7 @@ export type MainMessage =
   | { kind: "zoom"; action: "in" | "out" | "reset" }
   | { kind: "language-changed" }
   | { kind: "profiles-changed" }
+  | { kind: "set-preference"; change: PreferenceChange }
   | { kind: "sync-prefs"; prefs: { autoSync?: boolean; syncMedia?: boolean } }
   | { kind: "sign-out" }
   | { kind: "media-log" }
@@ -194,6 +196,8 @@ export type MainMessage =
 /** What the main window tells a secondary window. */
 export type SecondaryMessage =
   | { kind: "settings-pane"; pane: SettingsPane }
+  // The answer to `set-preference`; `error` says why the collection did not take it.
+  | { kind: "preference-saved"; error: string | null }
   | { kind: "add-preset"; deckId?: string; notetypeId?: string }
   // The interface language changed: reload to read the new strings (the Add window only when it holds no text).
   | { kind: "language-changed" };
@@ -255,9 +259,11 @@ export function onMainMessage(handler: (message: MainMessage) => void): () => vo
   return () => void unlisten.then((stop) => stop());
 }
 
-/** Tells a secondary window something, if it is open. */
-export async function sendToWindow(label: "settings" | "add", message: SecondaryMessage): Promise<void> {
-  if (await WebviewWindow.getByLabel(label)) await emitTo(label, SECONDARY_EVENT, message);
+/** Tells a secondary window something, if it is open. Resolves whether it is. */
+export async function sendToWindow(label: "settings" | "add", message: SecondaryMessage): Promise<boolean> {
+  if (!(await WebviewWindow.getByLabel(label))) return false;
+  await emitTo(label, SECONDARY_EVENT, message);
+  return true;
 }
 
 /** In a secondary window: receives what the main window tells it. */
@@ -296,7 +302,7 @@ export function shareStateAcrossWindows(): void {
   onQueriesReset(() => void emit(RESET_EVENT, { from: self }));
   void listen<{ from: string }>(RESET_EVENT, (event) => {
     if (event.payload.from === self) return;
-    queryClient.clear();
+    rereadCollection();
     for (const handler of resetHandlers) handler();
   });
 

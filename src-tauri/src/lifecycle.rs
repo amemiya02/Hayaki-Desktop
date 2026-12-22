@@ -172,15 +172,49 @@ pub fn start_backup_timer(app: AppHandle) {
 }
 
 const RUNNING: u8 = 0;
-const CLOSING: u8 = 1;
-const QUITTING: u8 = 2;
+const ASKING: u8 = 1;
+const CLOSING: u8 = 2;
+const QUITTING: u8 = 3;
 
-/// Where quitting stands: running, waiting for the interface to sync and
-/// close, or closing the collection to exit.
+/// Where quitting stands: running, waiting while the interface asks about
+/// unsaved work, waiting for it to sync, or closing the collection to exit.
 #[derive(Default)]
 pub struct Lifecycle {
     state: AtomicU8,
     acked: AtomicBool,
+}
+
+/// What a request to close leads to.
+#[derive(Debug, PartialEq)]
+enum Request {
+    /// The interface is told: it asks about unsaved work, then syncs.
+    Tell,
+    /// It asks just now, or the app is quitting already.
+    Wait,
+    /// Asked again while the interface syncs: quit now.
+    Quit,
+}
+
+impl Lifecycle {
+    fn request(&self) -> Request {
+        match self
+            .state
+            .compare_exchange(RUNNING, ASKING, Ordering::SeqCst, Ordering::SeqCst)
+        {
+            Ok(_) => Request::Tell,
+            Err(CLOSING) => Request::Quit,
+            Err(_) => Request::Wait,
+        }
+    }
+
+    /// Goes on to `to`, but only from `from`: quitting is never taken back.
+    fn advance(&self, from: &[u8], to: u8) {
+        for &state in from {
+            let _ = self
+                .state
+                .compare_exchange(state, to, Ordering::SeqCst, Ordering::SeqCst);
+        }
+    }
 }
 
 /// Abandons a sync still running, then closes the collection with Anki's
@@ -210,11 +244,8 @@ fn quit(app: &AppHandle) {
 /// keeps the window open for now (it closes once the collection is closed).
 pub fn request_close(app: &AppHandle) -> bool {
     let lifecycle = app.state::<Lifecycle>();
-    match lifecycle
-        .state
-        .compare_exchange(RUNNING, CLOSING, Ordering::SeqCst, Ordering::SeqCst)
-    {
-        Ok(_) => {
+    match lifecycle.request() {
+        Request::Tell => {
             lifecycle.acked.store(false, Ordering::SeqCst);
             if app.emit(CLOSE_REQUESTED, ()).is_err() {
                 quit(app);
@@ -228,9 +259,8 @@ pub fn request_close(app: &AppHandle) -> bool {
                 }
             });
         }
-        // Asked again while the interface syncs: quit now.
-        Err(CLOSING) => quit(app),
-        Err(_) => {}
+        Request::Quit => quit(app),
+        Request::Wait => {}
     }
     true
 }
@@ -245,19 +275,23 @@ pub fn lifecycle_close_ack(lifecycle: State<'_, Lifecycle>) {
     lifecycle.acked.store(true, Ordering::SeqCst);
 }
 
+/// Nothing unsaved is left to ask about; the interface syncs now.
+#[tauri::command]
+pub fn lifecycle_close_answered(lifecycle: State<'_, Lifecycle>) {
+    lifecycle.advance(&[ASKING], CLOSING);
+}
+
 /// The interface is done with closing (synced, or chose not to): quit.
 #[tauri::command]
 pub fn lifecycle_quit(app: AppHandle) {
     quit(&app);
 }
 
-/// The person kept the window open after all (typed text in the Add window
-/// they chose to keep): back to running, so the next request asks again.
+/// The person kept the window open after all, for unsaved work: back to
+/// running, so the next request asks again.
 #[tauri::command]
 pub fn lifecycle_close_cancel(lifecycle: State<'_, Lifecycle>) {
-    let _ = lifecycle
-        .state
-        .compare_exchange(CLOSING, RUNNING, Ordering::SeqCst, Ordering::SeqCst);
+    lifecycle.advance(&[ASKING, CLOSING], RUNNING);
 }
 
 #[cfg(test)]
@@ -269,6 +303,30 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn asking_to_quit_again_does_not_answer_the_question_about_unsaved_work() {
+        let lifecycle = Lifecycle::default();
+        assert_eq!(lifecycle.request(), Request::Tell);
+        assert_eq!(lifecycle.request(), Request::Wait);
+
+        // Kept: the next request asks again.
+        lifecycle.advance(&[ASKING, CLOSING], RUNNING);
+        assert_eq!(lifecycle.request(), Request::Tell);
+
+        // Given up, and the interface syncs: the next request quits.
+        lifecycle.advance(&[ASKING], CLOSING);
+        assert_eq!(lifecycle.request(), Request::Quit);
+    }
+
+    #[test]
+    fn quitting_is_never_taken_back() {
+        let lifecycle = Lifecycle::default();
+        lifecycle.state.store(QUITTING, Ordering::SeqCst);
+        lifecycle.advance(&[ASKING, CLOSING], RUNNING);
+        lifecycle.advance(&[ASKING], CLOSING);
+        assert_eq!(lifecycle.request(), Request::Wait);
     }
 
     #[test]
@@ -347,7 +405,7 @@ mod tests {
         let session = Session::default();
         let a = profile_in(&dir, "a");
         let b = profile_in(&dir, "b");
-        profiles::open_profile(&core, &session, a.clone()).unwrap();
+        session.hold().switch_to(&core, a.clone()).unwrap();
 
         std::thread::scope(|scope| {
             // A profile switch is under way when the timer fires.
@@ -373,7 +431,7 @@ mod tests {
         let core = Core::new(vec!["en".into()]).unwrap();
         let session = Session::default();
         let profile = profile_in(&dir, "a");
-        profiles::open_profile(&core, &session, profile.clone()).unwrap();
+        session.hold().switch_to(&core, profile.clone()).unwrap();
         let _ = core.backend().create_backup(profiles::backup_request(&profile, true)).unwrap();
         let backup = list_backups(&profile.backup_folder).remove(0).path;
 
@@ -404,7 +462,7 @@ mod tests {
         let core = Core::new(vec!["en".into()]).unwrap();
         let session = Session::default();
         let profile = profile_in(&dir, "a");
-        profiles::open_profile(&core, &session, profile.clone()).unwrap();
+        session.hold().switch_to(&core, profile.clone()).unwrap();
         let _ = core.backend().create_backup(profiles::backup_request(&profile, true)).unwrap();
         let backup = list_backups(&profile.backup_folder).remove(0).path;
 

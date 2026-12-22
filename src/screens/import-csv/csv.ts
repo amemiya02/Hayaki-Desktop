@@ -155,13 +155,6 @@ export function forImport(meta: CsvMetadata): CsvMetadata {
   return next;
 }
 
-const TEXT_EXTENSIONS = ["csv", "tsv", "txt"];
-
-export function isTextFile(path: string): boolean {
-  const ext = path.toLowerCase().split(".").pop() ?? "";
-  return TEXT_EXTENSIONS.includes(ext);
-}
-
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }

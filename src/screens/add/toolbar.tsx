@@ -124,6 +124,10 @@ export function ToolbarChooser({
         <Popover.Content
           align="start"
           sideOffset={6}
+          onCloseAutoFocus={(e) => {
+            // The other list took this one's place: taking the focus back would close it as well.
+            if (document.querySelector("[role=dialog][data-state=open]")) e.preventDefault();
+          }}
           className="z-50 w-[340px] overflow-hidden rounded-[12px] border border-line bg-raised shadow-pop"
         >
           <Command loop label={searchLabel} className="flex max-h-[min(440px,64vh)] flex-col">

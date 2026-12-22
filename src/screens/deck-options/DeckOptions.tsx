@@ -11,7 +11,8 @@ import { DropdownMenu } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
+import { confirmDiscard } from "@/components/confirm";
+import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
@@ -64,7 +65,6 @@ interface Confirm {
   title: string;
   description: ReactNode;
   action: string;
-  cancel?: string;
   danger?: boolean;
   onConfirm: () => void;
 }
@@ -111,17 +111,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
   const removeGuard = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!dirty) return;
-    const remove = setLeaveGuard((proceed) => {
-      setConfirm({
-        title: tr("card-templates-discard-changes"),
-        description: td("discardLead"),
-        action: tr("actions-discard"),
-        cancel: td("keepEditing"),
-        danger: true,
-        onConfirm: proceed,
-      });
-      return false;
-    });
+    const remove = setLeaveGuard(() => confirmDiscard(td("discardLead")));
     removeGuard.current = remove;
     return () => {
       remove();
@@ -171,14 +161,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
     await commitEditing();
     const current = stateRef.current;
     if (current && loaded && snapshot(current) !== loaded.original) {
-      setConfirm({
-        title: tr("card-templates-discard-changes"),
-        description: td("discardLead"),
-        action: tr("actions-discard"),
-        cancel: td("keepEditing"),
-        danger: true,
-        onConfirm: leaveNow,
-      });
+      if (await confirmDiscard(td("discardLead"))) leaveNow();
     } else {
       leaveNow();
     }
@@ -198,22 +181,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  if (error) {
-    return (
-      <div className="grid h-full place-items-center px-8">
-        <div className="max-w-[420px] text-center">
-          <h2 className="text-[15px] font-semibold text-ink">{td("loadFailed")}</h2>
-          <p className="selectable mt-1.5 text-[13px] text-ink-2">{error}</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Button onClick={back}>{tr("actions-close")}</Button>
-            <Button variant="primary" onClick={() => void load()}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (error) return <LoadError title={td("loadFailed")} error={error} onRetry={() => void load()} onClose={back} />;
 
   if (!state || !loaded) {
     return (
@@ -317,7 +285,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
           title={withChord(tr("deck-config-save-button"), "Ctrl+Enter")}
         >
           {tr("deck-config-save-button")}
-          <Kbd className="border-transparent bg-[color-mix(in_oklab,var(--on-accent)_18%,transparent)] text-on-accent">{displayChord("Ctrl+Enter")}</Kbd>
+          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
         </Button>
       </footer>
 
@@ -357,7 +325,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         description={confirm?.description}
         footer={
           <>
-            <Button onClick={() => setConfirm(null)}>{confirm?.cancel ?? tr("actions-cancel")}</Button>
+            <Button onClick={() => setConfirm(null)}>{tr("actions-cancel")}</Button>
             <Button
               variant={confirm?.danger ? "danger" : "primary"}
               onClick={() => {

@@ -10,7 +10,6 @@ import {
   carryOver,
   columnOptions,
   forImport,
-  isTextFile,
   needsRefetch,
   previewRows,
   sourceColumns,
@@ -89,11 +88,6 @@ describe("metadata edits", () => {
   it("drops the preview before importing, and truncates wide previews", () => {
     expect(forImport(sample()).preview).toEqual([]);
     expect(previewRows(sample(), 2)).toEqual({ rows: [["a", "b"]], truncated: true });
-  });
-
-  it("recognises text files", () => {
-    expect(isTextFile("C:\\x\\Words.TSV")).toBe(true);
-    expect(isTextFile("deck.apkg")).toBe(false);
   });
 });
 

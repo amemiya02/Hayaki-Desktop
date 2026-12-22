@@ -11,7 +11,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, cn, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { StockNotetype_Kind, type NotetypeNameIdUseCount } from "@/lib/anki/proto/anki/notetypes_pb";
 import { localeCompare, t, tr } from "@/lib/i18n";
@@ -94,11 +94,8 @@ export function NotetypeList() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-[760px] px-8 pb-16 pt-8">
-        <div className="mb-5 flex items-end gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold text-ink">{tr("notetypes-note-types")}</h2>
-            <p className="mt-1 text-[13px] text-ink-2">{tn("listLead")}</p>
-          </div>
+        <div className="mb-5 flex items-center gap-4">
+          <p className="min-w-0 flex-1 text-[13px] text-ink-2">{tn("listLead")}</p>
           <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus />
             {tr("actions-add-notetype")}
@@ -106,13 +103,7 @@ export function NotetypeList() {
         </div>
 
         {query.isError ? (
-          <div className="rounded-[12px] border border-line bg-surface px-6 py-10 text-center">
-            <p className="text-[13px] font-medium text-ink">{tn("loadFailed")}</p>
-            <p className="selectable mt-1 text-[12.5px] text-ink-2">{message(query.error)}</p>
-            <Button className="mt-4" onClick={() => void query.refetch()}>
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError className="rounded-[12px] border border-line bg-surface" title={tn("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
         ) : !query.data ? (
           <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-ink-3" aria-busy="true">
             <Spinner />

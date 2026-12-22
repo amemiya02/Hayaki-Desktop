@@ -2,9 +2,9 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { CardFrame, type CardFrameContent, type CardFrameHandle, type ForwardedKey } from "@/components/CardFrame";
+import { LateSpinner, LoadError } from "@/components/ui";
 import { useInjections, withInjections } from "@/lib/plugins/injection";
 import { onCollectionChange } from "@/lib/anki/transport";
 import { direction, firstLanguage, t, tr } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import { useSession } from "@/lib/study/session";
 import { useSync } from "@/lib/sync";
 
 import { handleWindowChord } from "@/shell/WindowHost";
+import { undoableToast } from "@/shell/undo";
 
 import { Finished } from "./Finished";
 import { AnswerArea } from "./study/AnswerArea";
@@ -111,7 +112,8 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
     () =>
       onCollectionChange(({ changes, origin }) => {
         if (origin === "study") return;
-        if (changes.noteText || changes.note) void useSession.getState().redraw();
+        if (changes.studyQueues) void useSession.getState().refresh();
+        else if (changes.noteText || changes.note) void useSession.getState().redraw();
         void useSession.getState().confirmLastAnswer();
       }),
     [],
@@ -129,6 +131,8 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   const handleKey = useCallback(
     (e: ForwardedKey | KeyboardEvent): boolean => {
       if ("repeat" in e && e.repeat) return false;
+      // Asked here, for keys come from the Card page too.
+      if (document.querySelector("[role=menu], [role=dialog]")) return false;
       // Full screen, zoom and redo, which keys from the Card page would otherwise never reach.
       if (handleWindowChord(e, "target" in e ? e.target : null)) return true;
       const phase = useSession.getState().phase;
@@ -154,7 +158,6 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       if (handledByPage(e)) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
-      if (document.querySelector("[role=menu], [role=dialog]")) return;
       if (handleKey(e)) e.preventDefault();
     };
     window.addEventListener("keydown", listener);
@@ -169,7 +172,11 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       <div className="flex h-full flex-col bg-canvas">
         <StudyStrip studying={false} onClose={leaveStudy} />
         <main className="min-h-0 flex-1">
-          <Finished error={s.error} />
+          {s.error === null ? (
+            <Finished />
+          ) : (
+            <LoadError autoFocus error={s.error} onRetry={() => void s.retry()} onClose={leaveStudy} closeLabel={t("study.back")} />
+          )}
         </main>
       </div>
     );
@@ -192,6 +199,11 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
           }}
           onKey={(key) => handleKey(key)}
         />
+        {!content && (
+          <div className="absolute inset-0 grid place-items-center">
+            <LateSpinner className="size-5" />
+          </div>
+        )}
       </main>
 
       <AnswerArea onReveal={() => void reveal()} pressedKey={pressedKey} />
@@ -210,5 +222,5 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
 }
 
 function doneToast(key: string): void {
-  toast(tr(key, { cards: 1 }), { action: { label: tr("undo-undo"), onClick: () => void useSession.getState().undo() } });
+  void undoableToast(tr(key, { cards: 1 }));
 }

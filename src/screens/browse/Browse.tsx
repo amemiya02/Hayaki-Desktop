@@ -52,6 +52,8 @@ import { NoteEditor } from "@/components/editor/NoteEditor";
 import {
   Button,
   cn,
+  LateSpinner,
+  LoadError,
   Menu,
   MenuCheckItem,
   MenuContent,
@@ -101,7 +103,7 @@ import { idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
-import { LateSpinner, ToolIconButton, toolSegmented } from "./toolbar";
+import { ToolIconButton, toolSegmented } from "./toolbar";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
 
@@ -204,7 +206,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   const searchToken = useRef(0);
   const generationCounter = useRef(0);
 
-  const { data: allColumns } = useQuery({ queryKey: ["browse", "allColumns"], queryFn: async () => (await core.allBrowserColumns()).columns });
+  const { data: allColumns, error: columnsError, refetch: rereadColumns } = useQuery({ queryKey: ["browse", "allColumns"], queryFn: async () => (await core.allBrowserColumns()).columns });
   const { data: flagLabels } = useQuery({ queryKey: ["browse", "flagLabels"], queryFn: readFlagLabels });
   const byKey = useMemo(() => new Map((allColumns ?? []).map((c) => [c.key, c])), [allColumns]);
 
@@ -266,6 +268,7 @@ export function BrowseScreen({ search }: { search?: string }) {
 
   // Start: mode, columns and sort from the collection, then the first search.
   const started = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!allColumns || started.current) return;
     started.current = true;
@@ -287,7 +290,7 @@ export function BrowseScreen({ search }: { search?: string }) {
         setIds([]);
       }
     })();
-  }, [allColumns, activate, runSearch, search]);
+  }, [allColumns, activate, runSearch, search, attempt]);
 
   // A search sent from the app sidebar, the toolbar or another screen, applied in place.
   const lastProp = useRef(search);
@@ -850,7 +853,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   const total = ids?.length ?? 0;
   const collectionEmpty = (active ?? "").trim() === "" || active === "deck:*";
 
-  // "1 204 Cards shown · 3 selected" in the toolbar, under the area's title.
+  // "1 204 Cards · 3 selected" in the toolbar, under the area's title.
   const shown =
     mode === "notes"
       ? total === 1
@@ -862,7 +865,9 @@ export function BrowseScreen({ search }: { search?: string }) {
   // While Cards|Notes switches, the rows are briefly unknown: the count stays until they arrive.
   const subtitle = useRef<string | null>(null);
   if (ids && mode) subtitle.current = selection.selected.size > 1 ? `${shown} · ${tb("selected", { count: selection.selected.size })}` : shown;
-  useToolbarSubtitle(subtitle.current);
+  // A first search that failed found nothing out: neither a count nor "no matches" would be true.
+  const unknown = searchError !== null && active === null;
+  useToolbarSubtitle(unknown ? null : subtitle.current);
 
   const empty = (
     <div className="max-w-[420px] text-center">
@@ -985,7 +990,7 @@ export function BrowseScreen({ search }: { search?: string }) {
 
       <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} />
 
-      {searchError && (
+      {searchError && mode && (
         <p id="browse-search-error" role="alert" className="selectable shrink-0 border-b border-line bg-[color-mix(in_oklab,var(--danger)_7%,transparent)] px-4 py-1.5 text-caption text-danger">
           {searchError}
         </p>
@@ -1010,7 +1015,18 @@ export function BrowseScreen({ search }: { search?: string }) {
               rowMenu={rowMenu}
               onRowMenu={nativeMenus ? showRowMenu : undefined}
               onEnter={focusEditor}
-              empty={empty}
+              empty={unknown ? null : empty}
+            />
+          ) : columnsError || searchError ? (
+            <LoadError
+              error={columnsError ?? searchError}
+              onRetry={() => {
+                setSearchError(null);
+                setIds(null);
+                started.current = false;
+                void rereadColumns();
+                setAttempt((n) => n + 1);
+              }}
             />
           ) : (
             <div className="grid h-full place-items-center">

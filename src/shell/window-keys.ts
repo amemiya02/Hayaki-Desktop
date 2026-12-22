@@ -44,3 +44,9 @@ export const REDO_ROUTES: readonly string[] = [...UNDO_ROUTES, "study"];
 export function chordAppliesOnRoute(action: "undo" | "redo", route: string): boolean {
   return (action === "undo" ? UNDO_ROUTES : REDO_ROUTES).includes(route);
 }
+
+/** Ctrl/⌘+K opens the command palette and closes it again. Nothing opens over a dialog that waits for an answer or an end. */
+export function togglesPalette(e: KeyLike, paletteOpen: boolean, dialogOpen: boolean): boolean {
+  // Ctrl+Shift+P stays Anki's Switch Profile.
+  return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && (paletteOpen || !dialogOpen);
+}

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Kbd, Spinner } from "@/components/ui";
+import { Button, Kbd, LoadError, onAccentKbd, Spinner } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { NotetypeNameId } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -86,7 +86,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
       return;
     }
     const newName = notetypes?.find((n) => n.id === state.info.input?.newNotetypeId)?.name ?? "";
-    const lead = tcn("confirmLead", { count: noteIds.length, old: state.info.oldNotetypeName, new: newName });
+    const lead = tcn(noteIds.length === 1 ? "confirmLeadOne" : "confirmLead", { count: noteIds.length, old: state.info.oldNotetypeName, new: newName });
     const ok = await confirm({
       title: tr("browsing-change-notetype"),
       message: needsFullSync ? `${lead} ${tr("qt-misc-the-requested-change-will-require-a")}` : lead,
@@ -118,24 +118,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  if (error) {
-    return (
-      <div className="grid h-full place-items-center px-8">
-        <div className="max-w-[420px] text-center">
-          <h2 className="text-[15px] font-semibold text-ink">{tcn("loadFailed")}</h2>
-          <p className="selectable mt-1.5 text-[13px] text-ink-2">{error}</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Button onClick={back}>{tr("actions-close")}</Button>
-            {noteIds.length > 0 && (
-              <Button variant="primary" onClick={() => void load()}>
-                {t("common.retry")}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (error) return <LoadError title={tcn("loadFailed")} error={error} onRetry={noteIds.length > 0 ? () => void load() : undefined} onClose={back} />;
 
   if (!state || !notetypes) {
     return (
@@ -194,7 +177,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
         </Button>
         <Button variant="primary" disabled={saving || switching} onClick={() => void save()} title={withChord(tr("actions-save"), "Ctrl+Enter")}>
           {tr("actions-save")}
-          <Kbd className="border-transparent bg-[color-mix(in_oklab,var(--on-accent)_18%,transparent)] text-on-accent">{displayChord("Ctrl+Enter")}</Kbd>
+          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
         </Button>
       </footer>
     </div>

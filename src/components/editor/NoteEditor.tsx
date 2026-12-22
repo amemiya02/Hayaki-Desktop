@@ -9,15 +9,16 @@
 import { Check, CircleAlert, ImagePlus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { Button, cn, Spinner, Tooltip } from "@/components/ui";
+import { Button, cn, LoadError, Spinner, Tooltip } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
-import { BackendError_Kind } from "@/lib/anki/proto/anki/backend_pb";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
-import { CoreError, onCollectionChange } from "@/lib/anki/transport";
-import { t, tr } from "@/lib/i18n";
+import { isGone, onCollectionChange } from "@/lib/anki/transport";
+import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
+import { EDITOR_ORIGIN, openDraft, type NoteDraft, type SaveState } from "@/lib/note-draft";
 import { ts } from "@/lib/strings/shell";
 import { cardCount, te } from "@/lib/strings/editor";
 
@@ -38,13 +39,7 @@ function useHiddenIoFields(notetype: Notetype | null): number[] | undefined {
   return [data.fields.occlusions, data.fields.image];
 }
 
-/** Changes from this editor carry this origin. */
-export const EDITOR_ORIGIN = "editor";
-
-const SAVE_DELAY = 600;
-
 type Phase = "loading" | "ready" | "error" | "deleted";
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 interface Loaded {
   note: Note;
@@ -85,72 +80,47 @@ export function NoteEditor({
 
   const editor = useRef<FieldsEditorHandle>(null);
   const composing = useRef(false);
-  const dirty = useRef(false);
-  const timer = useRef<number | undefined>(undefined);
-  /** What the editor holds right now, read by saves that run after a render. */
-  const latest = useRef<{ note: Note | null; fields: string[]; tags: string[] }>({ note: null, fields: [], tags: [] });
+  /** The edits of the Note on screen; they save on their own. */
+  const draft = useRef<NoteDraft | null>(null);
 
-  const flush = useCallback(() => {
-    window.clearTimeout(timer.current);
-    if (!dirty.current) return;
-    if (composing.current) {
-      timer.current = window.setTimeout(flush, SAVE_DELAY);
-      return;
-    }
-    const { note, fields, tags } = latest.current;
-    if (!note) return;
-    dirty.current = false;
-    setSave("saving");
-    core
-      .updateNotes({ notes: [{ ...note, fields: [...fields], tags: [...tags] }], skipUndoEntry: false }, { origin: EDITOR_ORIGIN })
-      .then(() => {
-        if (latest.current.note?.id === note.id) setSave(dirty.current ? "saving" : "saved");
-      })
-      .catch(() => {
-        if (latest.current.note?.id === note.id) setSave("error");
-      });
-  }, []);
-
-  const schedule = useCallback(() => {
-    dirty.current = true;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(flush, SAVE_DELAY);
-  }, [flush]);
-
-  const apply = useCallback((value: Loaded) => {
-    latest.current = { note: value.note, fields: [...value.note.fields], tags: [...value.note.tags] };
+  const show = useCallback((value: Loaded, { fields, tags }: NoteDraft) => {
     setLoaded(value);
-    setFields(latest.current.fields);
-    setTags(latest.current.tags);
+    // The same text keeps its array, so the fields and the caret stay put.
+    setFields((shown) => (sameFields(shown, fields) ? shown : [...fields]));
+    setTags((shown) => (sameTags(shown, tags) ? shown : [...tags]));
   }, []);
 
-  // Load the Note; before switching to another, save this one.
+  // Load the Note; it is saved when another is shown or the editor closes.
   useEffect(() => {
     let live = true;
     setSave("idle");
-    if (latest.current.note?.id !== noteId) setPhase((p) => (p === "ready" ? "ready" : "loading"));
+    setPhase((p) => (p === "ready" ? "ready" : "loading"));
     load(noteId)
       .then((value) => {
         if (!live) return;
-        apply(value);
+        const opened = openDraft(value.note);
+        opened.attach({ onState: setSave, composing: () => composing.current });
+        draft.current = opened;
+        show(value, opened);
         setPhase("ready");
+        // Left unsaved the last time it was open: try again.
+        if (opened.unsaved) void opened.flush();
       })
       .catch((err: unknown) => {
         if (!live) return;
-        latest.current = { note: null, fields: [], tags: [] };
         setLoaded(null);
-        if (err instanceof CoreError && err.kind === BackendError_Kind.NOT_FOUND_ERROR) {
-          setPhase("deleted");
-        } else {
-          setError(err instanceof Error ? err.message : String(err));
-          setPhase("error");
-        }
+        setError(err instanceof Error ? err.message : String(err));
+        setPhase(isGone(err) ? "deleted" : "error");
       });
     return () => {
       live = false;
-      flush();
+      const left = draft.current;
+      draft.current = null;
+      void left?.leave().then((stored) => {
+        if (!stored) toast.error(te("notSaved"), { description: te("leftUnsaved") });
+      });
     };
-  }, [noteId, attempt, apply, flush]);
+  }, [noteId, attempt, show]);
 
   // Changes made elsewhere (undo, find and replace, another window) are shown
   // unless there are edits here still waiting to be saved.
@@ -158,26 +128,18 @@ export function NoteEditor({
     return onCollectionChange(({ changes, origin }) => {
       if (origin === EDITOR_ORIGIN) return;
       if (!changes.note && !changes.noteText && !changes.notetype && !changes.card) return;
-      if (dirty.current) return;
+      const shown = draft.current;
+      if (!shown || shown.unsaved) return;
+      const { version } = shown;
       load(noteId)
         .then((value) => {
-          if (dirty.current || latest.current.note?.id !== noteId) return;
-          const current = latest.current;
-          if (sameFields(current.fields, value.note.fields) && sameTags(current.tags, value.note.tags)) {
-            latest.current = { ...current, note: value.note };
-            setLoaded(value);
-            return;
-          }
-          apply(value);
+          if (draft.current === shown && shown.accept(value.note, version)) show(value, shown);
         })
         .catch((err: unknown) => {
-          if (err instanceof CoreError && err.kind === BackendError_Kind.NOT_FOUND_ERROR) {
-            latest.current = { note: null, fields: [], tags: [] };
-            setPhase("deleted");
-          }
+          if (draft.current === shown && isGone(err)) setPhase("deleted");
         });
     });
-  }, [noteId, apply]);
+  }, [noteId, show]);
 
   const check = useFieldsCheck(noteId, loaded?.note.notetypeId, fields);
   const hiddenIoFields = useHiddenIoFields(loaded?.notetype ?? null);
@@ -194,22 +156,11 @@ export function NoteEditor({
     );
   }
 
-  if (phase === "error" || phase === "deleted" || !loaded) {
-    return (
-      <div className={cn("grid h-full place-items-center px-8", className)}>
-        <div className="max-w-[340px] text-center">
-          <p className="text-control text-ink-2">{phase === "deleted" ? tr("adding-note-deleted") : te("loadFailed")}</p>
-          {phase === "error" && (
-            <>
-              <p className="selectable mt-1.5 text-caption text-ink-3">{error}</p>
-              <Button size="sm" className="mt-4" onClick={() => setAttempt((n) => n + 1)}>
-                {t("common.retry")}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-    );
+  if (phase === "deleted") {
+    return <p className={cn("grid h-full place-items-center px-8 text-center text-control text-ink-2", className)}>{tr("adding-note-deleted")}</p>;
+  }
+  if (phase === "error" || !loaded) {
+    return <LoadError className={className} title={te("loadFailed")} error={error} onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
   const { notetype, cards } = loaded;
@@ -248,17 +199,15 @@ export function NoteEditor({
         notetype={notetype}
         fields={fields}
         onFieldChange={(index, value) => {
-          const next = [...latest.current.fields];
+          const next = [...(draft.current?.fields ?? fields)];
           next[index] = value;
-          latest.current = { ...latest.current, fields: next };
+          draft.current?.edit({ fields: next });
           setFields(next);
-          schedule();
         }}
         tags={tags}
         onTagsChange={(next) => {
-          latest.current = { ...latest.current, tags: next };
+          draft.current?.edit({ tags: next });
           setTags(next);
-          schedule();
         }}
         notices={[
           <FieldsCheckNotice
@@ -269,7 +218,7 @@ export function NoteEditor({
             showEmpty
           />,
         ]}
-        onInputBlur={flush}
+        onInputBlur={() => void draft.current?.flush()}
         composingRef={composing}
       />
     </div>

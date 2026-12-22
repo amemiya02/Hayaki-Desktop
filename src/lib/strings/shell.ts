@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** Strings the app shell adds to Anki's: the profile chooser, the sidebar and the shortcuts sheet. */
-import { cleanLabel, makeStrings } from "@/lib/i18n";
+import { makeStrings } from "@/lib/i18n";
 
 export const ts = makeStrings({
   en: {
@@ -40,11 +40,9 @@ export const ts = makeStrings({
     zoomHint: "Scales the whole window, Card Content included.",
     languageHint: "Anki's words and Hayaki's follow this. The window reloads when you change it.",
     languageFailed: "The language could not be changed",
-    fullscreenHint: "Fills the screen with the window.",
     studyDeckFilter: "Filter Decks",
     studyDeckNone: "No Deck matches.",
     manual: "Open the Anki manual",
-    manualHint: "The manual covers Anki's engine, scheduling and Decks, which Hayaki shares.",
     searches: "Searches",
     dueToday: "Due Today",
     addedToday: "Added Today",
@@ -56,13 +54,9 @@ export const ts = makeStrings({
     collapse: "Collapse",
     newMenu: "New",
     more: "More",
-    synced: "Synced",
-    syncedAgo: "Synced {time}",
-    notSynced: "Not synced",
     syncing: "Syncing…",
     studyDeck: "Study {deck}",
     nothingDue: "Nothing Due",
-    studySelected: "Study Selected Deck",
     endSession: "End Session",
     keyboardShortcuts: "Keyboard Shortcuts",
     checkForUpdates: "Check for Updates…",
@@ -99,10 +93,10 @@ export const ts = makeStrings({
   },
   zh: {
     welcomeTitle: "欢迎使用 Hayaki",
-    welcomeLead: "Hayaki 会把你的 Anki 收藏保存在这台电脑上的一个配置文件中。为配置文件起个名字即可开始，之后可以导入牌组或与 AnkiWeb 同步。",
+    welcomeLead: "Hayaki 会把你的 Anki 集合保存在这台电脑上的一个配置文件中。为配置文件起个名字即可开始，之后可以导入牌组或与 AnkiWeb 同步。",
     profileName: "配置文件名称",
     getStarted: "开始使用",
-    chooseLead: "每个配置文件都有自己的收藏、媒体和同步账户。",
+    chooseLead: "每个配置文件都有自己的集合、媒体和同步账户。",
     created: "创建于 {date}",
     renameProfile: "重命名配置文件",
     profileActions: "配置文件操作",
@@ -116,7 +110,7 @@ export const ts = makeStrings({
     deckOverview: "牌组概览",
     editor: "编辑器",
     openPalette: "打开命令面板",
-    focusSearch: "搜索收藏",
+    focusSearch: "搜索集合",
     showShortcuts: "显示键盘快捷键",
     nextField: "下一个字段",
     tagsField: "转到标签",
@@ -132,11 +126,9 @@ export const ts = makeStrings({
     zoomHint: "缩放整个窗口，包括卡片内容。",
     languageHint: "Anki 的文字和 Hayaki 的文字都会随之改变。更改后窗口会重新加载。",
     languageFailed: "无法更改语言",
-    fullscreenHint: "让窗口占满屏幕。",
     studyDeckFilter: "筛选牌组",
     studyDeckNone: "没有匹配的牌组。",
     manual: "打开 Anki 手册",
-    manualHint: "手册介绍了 Hayaki 共用的 Anki 引擎、调度和牌组。",
     searches: "搜索",
     dueToday: "今日到期",
     addedToday: "今日添加",
@@ -148,13 +140,9 @@ export const ts = makeStrings({
     collapse: "折叠",
     newMenu: "新建",
     more: "更多",
-    synced: "已同步",
-    syncedAgo: "{time}已同步",
-    notSynced: "未同步",
     syncing: "正在同步…",
     studyDeck: "学习「{deck}」",
     nothingDue: "没有到期卡片",
-    studySelected: "学习所选牌组",
     endSession: "结束学习",
     keyboardShortcuts: "键盘快捷键",
     checkForUpdates: "检查更新…",
@@ -224,11 +212,9 @@ export const ts = makeStrings({
     zoomHint: "カードの内容を含め、ウィンドウ全体を拡大縮小します。",
     languageHint: "Anki の文言も Hayaki の文言もこれに従います。変更するとウィンドウが再読み込みされます。",
     languageFailed: "言語を変更できませんでした",
-    fullscreenHint: "ウィンドウを画面いっぱいに表示します。",
     studyDeckFilter: "デッキを絞り込む",
     studyDeckNone: "一致するデッキはありません。",
     manual: "Anki のマニュアルを開く",
-    manualHint: "マニュアルでは、Hayaki が共有する Anki のエンジン、スケジューリング、デッキを説明しています。",
     searches: "検索",
     dueToday: "今日の期日",
     addedToday: "今日追加",
@@ -240,13 +226,9 @@ export const ts = makeStrings({
     collapse: "折りたたむ",
     newMenu: "新規",
     more: "その他",
-    synced: "同期済み",
-    syncedAgo: "{time}に同期済み",
-    notSynced: "未同期",
     syncing: "同期中…",
     studyDeck: "「{deck}」を学習",
     nothingDue: "期日のカードなし",
-    studySelected: "選択したデッキを学習",
     endSession: "学習を終了",
     keyboardShortcuts: "キーボードショートカット",
     checkForUpdates: "アップデートを確認…",
@@ -282,8 +264,3 @@ export const ts = makeStrings({
     quitApp: "Hayaki を終了",
   },
 });
-
-/** Anki's menu labels carry an accelerator (`&Switch Profile`) and sometimes an ellipsis. */
-export function menuLabel(text: string): string {
-  return cleanLabel(text);
-}

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { ScheduleCardsAsNewRequest_Context } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -71,10 +71,6 @@ export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor
     </label>
   );
 }
-
-export const selectClass =
-  "h-8 w-full rounded-[8px] border border-line bg-surface px-2 text-control text-ink outline-none " +
-  "hover:border-line-strong focus:border-accent focus:shadow-ring";
 
 /* ------------------------------ Change Deck ------------------------------ */
 
@@ -440,7 +436,7 @@ export function FindReplaceDialog({
         </div>
         <div>
           <FieldLabel htmlFor="browse-in">{plainLabel(tr("browsing-in"))}</FieldLabel>
-          <select id="browse-in" value={field} onChange={(e) => setField(e.target.value)} className={selectClass}>
+          <SelectField id="browse-in" value={field} onChange={(e) => setField(e.target.value)}>
             <option value="__all__">{tr("browsing-all-fields")}</option>
             <option value="__tags__">{tr("editing-tags")}</option>
             {(fields ?? []).map((name) => (
@@ -448,7 +444,7 @@ export function FindReplaceDialog({
                 {name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       </div>
       <div className="mt-3">
@@ -493,39 +489,3 @@ export function SaveSearchDialog({ onClose, onSubmit }: { onClose: () => void; o
 }
 
 /* ------------------------------ Rename with parents ------------------------------ */
-
-/** Renames a Deck or tag by its full name, which can also move it. */
-export function RenameDialog({
-  title,
-  value,
-  onClose,
-  onSubmit,
-}: {
-  title: string;
-  value: string;
-  onClose: () => void;
-  onSubmit: (name: string) => Promise<void>;
-}) {
-  const [name, setName] = useState(value);
-  const { busy, run } = useSubmit(onClose);
-  const submit = () => name.trim() && run(() => onSubmit(name));
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={title}
-      footer={<Footer busy={busy} label={tr("actions-rename")} disabled={!name.trim()} onCancel={onClose} onConfirm={submit} />}
-    >
-      <FieldLabel htmlFor="browse-rename">{tr("actions-new-name")}</FieldLabel>
-      <TextField
-        id="browse-rename"
-        autoFocus
-        value={name}
-        spellCheck={false}
-        onChange={(e) => setName(e.target.value)}
-        onFocus={(e) => e.currentTarget.select()}
-        onKeyDown={(e) => e.key === "Enter" && void submit()}
-      />
-    </Dialog>
-  );
-}

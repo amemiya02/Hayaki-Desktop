@@ -10,7 +10,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
-import { cn } from "@/components/ui";
+import { cn, LateSpinner } from "@/components/ui";
 import {
   BrowserColumns_Alignment,
   BrowserColumns_Sorting,
@@ -25,7 +25,6 @@ import { CtxCheck, CtxContent, CtxLabel, CtxRoot, CtxTrigger } from "./menus";
 import { useRow } from "./rows";
 import { clickRow, contextRow, moveCursor, selectAll, type Selection } from "./selection";
 import { defaultWidth, MIN_WIDTH, useBrowseLayout, gridTemplate } from "./store";
-import { LateSpinner } from "./toolbar";
 
 export const ROW_HEIGHT = 32;
 
@@ -358,7 +357,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       onKeyDown={onKeyDown}
       onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
       onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
-      className="tabular relative h-full overflow-auto outline-none [contain:strict]"
+      className="group/table tabular relative h-full overflow-auto outline-none [contain:strict]"
       style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
     >
       <div style={{ minWidth: total, height: ids && list.length > 0 ? virtualizer.getTotalSize() : "100%" }} className="relative">
@@ -451,7 +450,7 @@ const Row = memo(function Row({
         "border-b border-line-soft",
         // A neutral fill, quieter while the table is not focused (REDESIGN-DESKTOP.md §5.1).
         selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-surface-2",
-        current && focused && "shadow-ring-inset",
+        current && "group-focus-visible/table:shadow-ring-inset",
       )}
       style={{
         gridTemplateColumns: template,

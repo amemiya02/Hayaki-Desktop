@@ -11,14 +11,14 @@ import { create } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { ClipboardPaste, ImageOff, ImagePlus, ImageUp } from "lucide-react";
+import { ClipboardPaste, ImagePlus, ImageUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { confirm } from "@/components/confirm";
+import { confirmDiscard } from "@/components/confirm";
 import { Chooser } from "@/components/editor/Chooser";
 import { FieldsEditor } from "@/components/editor/FieldsEditor";
-import { Button, cn, Kbd, Segmented, Spinner } from "@/components/ui";
+import { Button, cn, Kbd, LoadError, onAccentKbd, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import {
   Notetype_Config_Kind,
@@ -26,6 +26,7 @@ import {
   StockNotetype_OriginalStockKind,
   type Notetype,
 } from "@/lib/anki/proto/anki/notetypes_pb";
+import { displayChord } from "@/lib/chord";
 import { localeCompare, tr } from "@/lib/i18n";
 import { addMediaBytes } from "@/lib/media";
 import { setLeaveGuard, useNav } from "@/lib/nav";
@@ -304,16 +305,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   useEffect(() => {
-    return setLeaveGuard((proceed, stay) => {
-      if (!dirtyRef.current) return true;
-      void confirm({
-        title: tr("card-templates-discard-changes"),
-        message: tio("discardLead"),
-        confirm: tr("actions-discard"),
-        danger: true,
-      }).then((ok) => (ok ? proceed() : stay()));
-      return false;
-    });
+    return setLeaveGuard(() => !dirtyRef.current || confirmDiscard(tio("discardLead")));
   }, []);
 
   const change = useCallback((next: Occlusion[]) => setHistory((h) => commit(h, next)), []);
@@ -481,20 +473,13 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
 
   if (phase === "error" || !session || !editorNotetype) {
     return (
-      <div ref={root} className="grid h-full place-items-center px-8">
-        <div className="flex max-w-[400px] flex-col items-center text-center">
-          <span className="mb-4 grid size-12 place-items-center rounded-full bg-surface-3 text-ink-2">
-            <ImageOff className="size-5" />
-          </span>
-          <p className="text-[14px] font-medium text-ink">{mode.kind === "edit" ? tio("loadFailed") : tio("imageFailed")}</p>
-          <p className="selectable mt-1.5 text-[12.5px] text-ink-3">{error}</p>
-          <div className="mt-5 flex gap-2">
-            <Button onClick={back}>{tr("actions-close")}</Button>
-            <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>
-              {tio("retry")}
-            </Button>
-          </div>
-        </div>
+      <div ref={root} className="h-full">
+        <LoadError
+          title={mode.kind === "edit" ? tio("loadFailed") : tio("imageFailed")}
+          error={error}
+          onClose={back}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       </div>
     );
   }
@@ -525,9 +510,9 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
       onFit={(f) => (fit.current = f)}
       toolbarEnd={
         mode.kind === "add" ? (
-          <Button size="sm" variant="ghost" onClick={() => void pickFile()} disabled={loadingImage}>
+          <Button size="sm" variant="ghost" aria-label={tio("changeImage")} title={tio("changeImage")} onClick={() => void pickFile()} disabled={loadingImage}>
             {loadingImage ? <Spinner /> : <ImageUp />}
-            {tio("changeImage")}
+            <span className="hidden @min-[600px]:inline">{tio("changeImage")}</span>
           </Button>
         ) : undefined
       }
@@ -571,13 +556,10 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
 
   const footer = (
     <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-bg px-5 py-3">
-      <span className="flex items-center gap-1 text-[12px] text-ink-3" aria-hidden>
-        <Kbd>Ctrl</Kbd>
-        <Kbd>Enter</Kbd>
-      </span>
       <Button variant="primary" onClick={() => void save()} disabled={saving || !image || (mode.kind === "add" && deckId === null)}>
         {saving && <Spinner className="text-on-accent" />}
         {mode.kind === "add" ? tr("actions-add") : tr("actions-save")}
+        <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
       </Button>
     </div>
   );

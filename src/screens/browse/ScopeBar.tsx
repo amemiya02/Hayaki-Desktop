@@ -125,7 +125,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels }: Props) {
   };
 
   return (
-    <div role="group" aria-label={tb("scope")} className="flex h-9 shrink-0 items-center gap-0.5 border-b border-line bg-bg px-2">
+    <div role="group" aria-label={tb("scope")} className="@container flex h-9 shrink-0 items-center gap-0.5 border-b border-line bg-bg px-2">
       <Pop label={tr("decks-deck")} value={deckValue}>
         <Any checked={deckAny} onSelect={() => onClause("deck", null)} />
         <MenuCheckItem checked={deck !== null && !deck.negated && same(deck.value, "current")} onSelect={() => onClause("deck", nodes.deck("current"))}>
@@ -234,10 +234,12 @@ export function ScopeBar({ search, onClause, onSave, flagLabels }: Props) {
       <button
         type="button"
         onClick={onSave}
+        aria-label={tr("browsing-sidebar-save-current-search")}
+        title={tr("browsing-sidebar-save-current-search")}
         className="ms-auto inline-flex h-[26px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 text-control text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-selected-idle hover:text-ink [&_svg]:size-4"
       >
         <BookmarkPlus aria-hidden />
-        {tr("browsing-sidebar-save-current-search")}
+        <span className="hidden @[760px]:inline">{tr("browsing-sidebar-save-current-search")}</span>
       </button>
 
       <PromptDialog

@@ -11,11 +11,12 @@ import { create } from "zustand";
 
 import * as core from "./anki/generated/core";
 import { tr } from "./i18n";
-import { appendLog, type LogEntry } from "./lifecycle";
+import { appendLog, closeAgreed, type LogEntry } from "./lifecycle";
 import { BackendError_Kind } from "./anki/proto/anki/backend_pb";
-import { CoreError } from "./anki/transport";
+import { announceMerge, CoreError } from "./anki/transport";
 import { SyncCollectionResponse_ChangesRequired } from "./anki/proto/anki/sync_pb";
-import { resetQueries } from "./queries";
+import { saveDrafts } from "./note-draft";
+import { askAboutOpenWork, replaceCollection } from "./replace-collection";
 
 export interface SyncAccount {
   hkey: string;
@@ -252,6 +253,8 @@ export const useSync = create<SyncState>((set, get) => {
       set({ phase: "syncing", lastError: null });
       startPolling();
       try {
+        // Text still on its way to the collection goes with this sync.
+        await saveDrafts();
         const result = await core.syncCollection({ auth: auth(account), syncMedia: false });
         await rememberEndpoint(result.newEndpoint);
         const Required = SyncCollectionResponse_ChangesRequired;
@@ -259,17 +262,19 @@ export const useSync = create<SyncState>((set, get) => {
         if (result.required === Required.FULL_SYNC) choice = await askFullSync("either");
         else if (result.required === Required.FULL_DOWNLOAD) choice = await askFullSync("download");
         else if (result.required === Required.FULL_UPLOAD) choice = await askFullSync("upload");
-        if (choice === "cancel") {
-          return "cancelled";
-        }
-        if (choice) {
-          await core.fullUploadOrDownload({
+        if (choice === "cancel" || (choice === "download" && !closeAgreed() && !(await askAboutOpenWork()))) return "cancelled";
+        const transfer = () =>
+          core.fullUploadOrDownload({
             auth: auth(get().account!),
             upload: choice === "upload",
             serverUsn: result.serverMediaUsn,
           });
+        if (choice === "download") {
+          await replaceCollection(tr("sync-downloading-from-ankiweb"), transfer);
+        } else {
+          if (choice) await transfer();
+          announceMerge();
         }
-        resetQueries();
         set({ lastSynced: Date.now() });
         stopPolling();
         return await syncMedia(get().account!);

@@ -9,19 +9,16 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
-import { SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
-import { Button, NumberField, Spinner, TextField } from "@/components/ui";
-import * as core from "@/lib/anki/generated/core";
+import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
+import { NumberField, Spinner, TextField } from "@/components/ui";
 import type { Preferences } from "@/lib/anki/proto/anki/config_pb";
 import { tr } from "@/lib/i18n";
 import { tp } from "@/lib/strings/preferences";
 import { SelectField, Switch } from "@/screens/deck-options/controls";
 
-import { minsToSecs, secsToMins, withPreference, type Fields, type Groups } from "./model";
-
-const KEY = ["preferences"] as const;
+import { changePreference, preferencesQuery } from "./change";
+import { minsToSecs, secsToMins, type Fields, type Groups, type PreferenceChange } from "./model";
 
 /** A number with Anki's unit after it, such as "mins". */
 function Amount({ id, label, unit, value, min, max, onChange }: { id: string; label: string; unit?: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
@@ -57,7 +54,7 @@ function SearchText({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-/** Changes one preference and saves the whole set at once. */
+/** Shows the change at once and saves it. */
 type SetPreference = <G extends keyof Groups, K extends keyof Fields<Groups[G]>>(group: G, key: K, value: Groups[G][K]) => void;
 
 type Loaded = { ready: true; prefs: Preferences; set: SetPreference } | { ready: false; placeholder: ReactNode };
@@ -69,18 +66,9 @@ type Loaded = { ready: true; prefs: Preferences; set: SetPreference } | { ready:
  */
 function usePreferences(title: string): Loaded {
   const client = useQueryClient();
-  const { data: prefs, isPending, isError, refetch } = useQuery({ queryKey: KEY, queryFn: () => core.getPreferences() });
+  const { data: prefs, isPending, isError, refetch } = useQuery(preferencesQuery);
 
-  const set: SetPreference = (group, key, value) => {
-    const current = client.getQueryData<Preferences>(KEY);
-    if (!current) return;
-    const next = withPreference(current, group, key, value);
-    client.setQueryData(KEY, next);
-    core.setPreferences(next).catch((error: unknown) => {
-      toast.error(tp("saveError"), { description: error instanceof Error ? error.message : String(error) });
-      void client.invalidateQueries({ queryKey: KEY });
-    });
-  };
+  const set: SetPreference = (group, key, value) => changePreference(client, { group, key, value } as PreferenceChange);
 
   if (isPending) {
     return {
@@ -99,11 +87,7 @@ function usePreferences(title: string): Loaded {
       ready: false,
       placeholder: (
         <SettingsSection title={title}>
-          <SettingsRow label={tp("loadError")}>
-            <Button size="sm" onClick={() => void refetch()}>
-              {tp("retry")}
-            </Button>
-          </SettingsRow>
+          <SettingsLoadError label={tp("loadError")} onRetry={() => void refetch()} />
         </SettingsSection>
       ),
     };
