@@ -22,11 +22,29 @@ import { ImportLog } from "./ImportLog";
 import { notesSearch } from "./log";
 import { withImportProgress } from "./progress";
 
-const usePackageImport = create<{ path: string | null; serial: number }>(() => ({ path: null, serial: 0 }));
+interface PackageRequest {
+  path: string;
+  close: () => void;
+}
 
-/** Shows the options for importing `path`; the dialog runs the import. */
-export function showPackageImport(path: string): void {
-  usePackageImport.setState((s) => ({ path, serial: s.serial + 1 }));
+const usePackageImport = create<{ queue: PackageRequest[]; serial: number }>(() => ({ queue: [], serial: 0 }));
+
+/**
+ * Shows the options for importing `path`; the dialog runs the import. A file
+ * that comes while another is imported waits its turn. Resolves when the
+ * dialog closes.
+ */
+export function showPackageImport(path: string): Promise<void> {
+  return new Promise((resolve) => {
+    const request: PackageRequest = {
+      path,
+      close: () => {
+        usePackageImport.setState((s) => ({ queue: s.queue.filter((r) => r !== request), serial: s.serial + 1 }));
+        resolve();
+      },
+    };
+    usePackageImport.setState((s) => ({ queue: [...s.queue, request] }));
+  });
 }
 
 const UPDATE_CHOICES: [Update, string][] = [
@@ -180,7 +198,7 @@ function PackageImportDialog({ path, onClose }: { path: string; onClose: () => v
 
 /** Mounted once (inside the export dialog's host). */
 export function PackageImportHost() {
-  const { path, serial } = usePackageImport();
-  if (!path) return null;
-  return <PackageImportDialog key={serial} path={path} onClose={() => usePackageImport.setState({ path: null })} />;
+  const { queue, serial } = usePackageImport();
+  if (!queue[0]) return null;
+  return <PackageImportDialog key={serial} path={queue[0].path} onClose={queue[0].close} />;
 }

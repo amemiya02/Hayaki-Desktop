@@ -16,6 +16,8 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::sync::RwLock;
 
+use anki::error::AnkiError;
+use anki::error::DbErrorKind;
 use anki::services::BackendCollectionService;
 use anki_proto::collection::CloseCollectionRequest;
 use anki_proto::collection::CreateBackupRequest;
@@ -175,7 +177,7 @@ impl Held<'_> {
         fs::create_dir_all(&profile.backup_folder).map_err(|err| err.to_string())?;
         core.backend()
             .open_collection(open_request(&profile))
-            .map_err(|err| err.to_string())?;
+            .map_err(open_error)?;
         self.set(Some(profile.clone()));
         Ok(profile)
     }
@@ -193,6 +195,16 @@ impl Held<'_> {
         // The close above ends a restore only when a collection was open.
         self.end_restore();
         self.open(core, profile)
+    }
+}
+
+/// Why a collection did not open. The core's own text for a database error
+/// is only its type.
+fn open_error(err: AnkiError) -> String {
+    match err {
+        AnkiError::DbError { source } if source.kind == DbErrorKind::Locked => "collection-in-use".into(),
+        AnkiError::DbError { source } => source.to_string(),
+        err => err.to_string(),
     }
 }
 
@@ -758,6 +770,21 @@ mod tests {
             .unwrap();
         // Closing again with nothing open is harmless.
         close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_collection_another_instance_has_open_says_so() {
+        let dir = std::env::temp_dir().join(format!("hayaki-in-use-test-{}", std::process::id()));
+        let (first, second) = (Core::new(vec!["en".into()]).unwrap(), Core::new(vec!["en".into()]).unwrap());
+        let (session, other) = (Session::default(), Session::default());
+        let profile = open_in(&dir, &first, &session);
+        assert_eq!(other.hold().open(&second, profile.clone()).unwrap_err(), "collection-in-use");
+        assert!(other.current().is_none());
+
+        close_current(&first, &session, OnClose::Unload);
+        other.hold().open(&second, profile).unwrap();
+        close_current(&second, &other, OnClose::Unload);
         let _ = fs::remove_dir_all(dir);
     }
 

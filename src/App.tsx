@@ -23,6 +23,7 @@ import { t, tr } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { beforeProfileClose, beforeProfileCloseFirst } from "@/lib/lifecycle";
 import { setRouteRedirect, useNav, type Route } from "@/lib/nav";
+import { receiveOpenedFiles } from "@/lib/opened-files";
 import { pluginPanelTitle } from "@/lib/plugins/host";
 import { setDataFolder } from "@/lib/profiles";
 import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, usePrefs } from "@/lib/prefs";
@@ -600,6 +601,7 @@ function useMainWindow(): void {
     const stopFrame = trackFrame();
     const stopFullscreen = trackFullscreen();
     const stopMessages = onMainMessage(runMainMessage);
+    const stopOpened = receiveOpenedFiles();
     // Asked first: if the person keeps the work here, no other window closes.
     const stopWork = beforeProfileCloseFirst(askAboutOpenWork);
     // Settings and Add belong to the open profile: they close before it does.
@@ -608,6 +610,7 @@ function useMainWindow(): void {
       stopFrame();
       stopFullscreen();
       stopMessages();
+      stopOpened();
       stopClose();
       stopWork();
     };

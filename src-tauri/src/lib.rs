@@ -8,6 +8,7 @@ mod location;
 mod media;
 mod navigation;
 mod net_guard;
+mod opened;
 mod plugins;
 mod updater;
 mod profiles;
@@ -87,7 +88,12 @@ pub fn run() {
 
     let core = Core::new(system_langs()).expect("the Anki core failed to start");
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // First of all, so a second process ends before it does anything else.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(opened::started_again));
+
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -96,6 +102,8 @@ pub fn run() {
         .manage(Session::default())
         .manage(updater::Pending::default())
         .manage(lifecycle::Lifecycle::default())
+        .manage(opened::OpenedFiles::from_launch())
+        .manage(opened::restart_env())
         .setup(|app| {
             lifecycle::start_backup_timer(app.handle().clone());
             ankiconnect::AnkiConnect::init(app.handle());
@@ -154,6 +162,7 @@ pub fn run() {
             profiles::sync_account_get,
             profiles::sync_account_set,
             media::read_chosen_file,
+            opened::opened_files_take,
             profiles::collection_export_colpkg,
             profiles::collection_import_colpkg,
             profiles::collection_backup,
@@ -182,10 +191,13 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Hayaki");
 
-    app.run(|handle, event| {
-        if let tauri::RunEvent::Exit = event {
+    app.run(|handle, event| match event {
+        tauri::RunEvent::Exit => {
             plugins::finish_session(handle, lifecycle::interface_answered(handle));
             lifecycle::shutdown(&handle.state::<Core>(), &handle.state::<Session>());
         }
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Opened { urls } => opened::opened(handle, &urls),
+        _ => {}
     });
 }

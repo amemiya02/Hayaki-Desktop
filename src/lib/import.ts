@@ -34,6 +34,7 @@ async function restoreCollection(file: string): Promise<void> {
   }
 }
 
+/** Imports `path`, or a file the person chooses. Resolves when they are done with it. */
 export async function importPackage(path?: string): Promise<void> {
   const file =
     path ??
@@ -51,5 +52,5 @@ export async function importPackage(path?: string): Promise<void> {
   if (/\.(csv|tsv|txt)$/i.test(file)) return useNav.getState().go({ name: "import-csv", path: file });
   // The package options dialog loads on first use.
   const { showPackageImport } = await import("@/screens/import-csv/PackageImport");
-  showPackageImport(file);
+  return showPackageImport(file);
 }

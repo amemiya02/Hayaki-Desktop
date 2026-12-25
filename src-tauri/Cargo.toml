@@ -62,6 +62,10 @@ zip = { version = "4.1.0", default-features = false, features = ["deflate", "tim
 ammonia = "4.1.2"
 rand = "0.9"
 
+# macOS keeps one instance itself and hands it the files opened with it.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = "2.5.5"
+
 [dev-dependencies]
 anki_proto_gen.workspace = true
 prost-reflect.workspace = true

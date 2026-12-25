@@ -4,6 +4,7 @@
 /** App start-up and the open profile. */
 import { create } from "zustand";
 
+import { errorMessage } from "./dom";
 import { setupI18n, t, tr } from "./i18n";
 import { beforeProfileClose } from "./lifecycle";
 import {
@@ -107,7 +108,8 @@ export const useApp = create<AppState>((set, get) => {
       } catch (error) {
         // No profile is loaded now (the shell may have closed the old one), so
         // opening any profile, the same one included, starts afresh.
-        set({ profile: null, status: "error", error: error instanceof Error ? error.message : String(error) });
+        const text = errorMessage(error);
+        set({ profile: null, status: "error", error: text === "collection-in-use" ? tl("inUse") : text });
       }
     },
 

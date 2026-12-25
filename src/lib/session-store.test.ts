@@ -75,6 +75,16 @@ describe("starting the app", () => {
   });
 });
 
+describe("a collection another program has open", () => {
+  it("says so in words", async () => {
+    invoke.mockReset();
+    shell(() => Promise.reject("collection-in-use"));
+    useApp.setState({ status: "starting", profile: null, error: null });
+    await useApp.getState().boot();
+    expect(useApp.getState()).toMatchObject({ status: "error", error: expect.stringContaining("already open") });
+  });
+});
+
 describe("switching profiles", () => {
   it("forgets the open profile's sync account before the next one opens", async () => {
     invoke.mockReset();
