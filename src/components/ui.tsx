@@ -5,7 +5,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
 import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -540,16 +540,45 @@ export function Dialog({
 
 /**
  * Says what is going on and takes all input until it is over. What is quick
- * passes unseen: it shows only after a moment, though it takes input at once.
+ * passes unseen: it shows only after a moment, though it takes input at once,
+ * or with `inputUntilShown` only from then on.
+ * What had the focus before gets it back.
  */
-export function ProgressDialog({ open, title, detail }: { open: boolean; title: string; detail?: string }) {
+export function ProgressDialog({
+  open,
+  title,
+  note,
+  share = null,
+  detail,
+  inputUntilShown = false,
+}: {
+  open: boolean;
+  title: string;
+  /** What this means for the person meanwhile. */
+  note?: string;
+  /** How much is done, 0 to 1; null draws no bar. */
+  share?: number | null;
+  detail?: string;
+  /** Until it shows, clicks and typing still reach the window: nothing they do can go wrong. */
+  inputUntilShown?: boolean;
+}) {
   const late = useLate(open);
+  const before = useRef<Element | null>(null);
+  const percent = share === null ? null : Math.round(share * 100);
   return (
-    <RadixDialog.Root open={open}>
+    <RadixDialog.Root open={open && (late || !inputUntilShown)}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={cn(scrimClass, !late && "opacity-0")} />
         <RadixDialog.Content
-          onOpenAutoFocus={focusFirstControl}
+          onOpenAutoFocus={(e) => {
+            before.current = document.activeElement;
+            focusFirstControl(e);
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            // Another dialog may have opened and taken it.
+            if (document.activeElement === document.body && before.current instanceof HTMLElement) before.current.focus();
+          }}
           className={cn(
             "fixed left-1/2 top-1/2 z-50 flex w-[360px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 items-start gap-3",
             "rounded-[14px] border border-line bg-raised px-5 py-4 shadow-pop outline-none",
@@ -559,9 +588,20 @@ export function ProgressDialog({ open, title, detail }: { open: boolean; title: 
           <Spinner className="mt-0.5 text-accent" />
           <div className="min-w-0 flex-1">
             <RadixDialog.Title className="text-body font-medium text-ink">{title}</RadixDialog.Title>
-            <RadixDialog.Description className={detail ? "mt-0.5 text-caption tabular-nums text-ink-2" : "sr-only"}>
-              {detail || title}
-            </RadixDialog.Description>
+            <RadixDialog.Description className={note ? "mt-1 text-control text-ink-2" : "sr-only"}>{note || title}</RadixDialog.Description>
+            {percent !== null && (
+              <div
+                role="progressbar"
+                aria-label={title}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3"
+              >
+                <div className="h-full rounded-full bg-accent transition-[width] duration-[var(--dur-fast)]" style={{ width: `${percent}%` }} />
+              </div>
+            )}
+            {detail && <p className={cn("text-caption tabular-nums text-ink-2", note ? "mt-2" : "mt-0.5")}>{detail}</p>}
           </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>

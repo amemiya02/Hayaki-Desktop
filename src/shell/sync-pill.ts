@@ -3,8 +3,8 @@
 
 /**
  * What the toolbar's sync pill shows for the sync store's state, and which
- * toast reports a finished sync. Progress lives in the pill only; a toast is
- * for a result.
+ * toast reports a finished sync. Progress lives in the pill, and in the dialog
+ * that covers a collection sync (ReplacingDialog.tsx); a toast is for a result.
  */
 import { t, tr } from "@/lib/i18n";
 import type { SyncResult } from "@/lib/sync";

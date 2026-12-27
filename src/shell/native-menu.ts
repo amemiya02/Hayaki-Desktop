@@ -10,6 +10,7 @@ import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { Menu, type MenuItemOptions, type PredefinedMenuItemOptions, type SubmenuOptions } from "@tauri-apps/api/menu";
 
 import { useReplacing } from "@/lib/note-draft";
+import { useSync } from "@/lib/sync";
 
 import { useZoom } from "./zoom";
 
@@ -30,6 +31,11 @@ export type NativeItem =
     };
 
 type Option = MenuItemOptions | PredefinedMenuItemOptions | SubmenuOptions;
+
+/** Whether a dialog covers the window until something ends. A sync's shows only after a moment (shell/ReplacingDialog.tsx). */
+function covered(): boolean {
+  return useReplacing.getState().running > 0 || (useSync.getState().locked && !!document.querySelector("[role=dialog]"));
+}
 
 /** Converts descriptions into the options Tauri's menu API takes. */
 export function toOptions(items: NativeItem[]): Option[] {
@@ -56,7 +62,7 @@ export function toOptions(items: NativeItem[]): Option[] {
       enabled: item.enabled ?? true,
       accelerator: item.accelerator,
       // The menu bar is the system's: the dialog that covers the window meanwhile does not cover it.
-      action: run ? () => (useReplacing.getState().running > 0 ? undefined : run()) : undefined,
+      action: run ? () => (covered() ? undefined : run()) : undefined,
       // A `checked` value makes it a check item (Tauri's CheckMenuItem).
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
     } as MenuItemOptions);

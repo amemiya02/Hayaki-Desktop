@@ -32,6 +32,9 @@ interface Request extends Omit<ConfirmOptions, "signal"> {
 
 const useConfirm = create<{ queue: Request[] }>(() => ({ queue: [] }));
 
+/** Whether a question drawn by the page waits for its answer. */
+export const useAsking = () => useConfirm((s) => s.queue.length > 0);
+
 let nativeQueue: Promise<unknown> = Promise.resolve();
 
 /** The system alert: title as the message text, the message as its detail. */

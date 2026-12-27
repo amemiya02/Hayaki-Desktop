@@ -48,7 +48,7 @@ export function useSyncAction() {
       setSigningIn(true);
       return;
     }
-    // Progress lives in the toolbar's SyncIndicator; a toast reports the result.
+    // Progress lives in ReplacingDialog and the toolbar's SyncIndicator; a toast reports the result.
     await i18nLoaded;
     const result = await sync(askFullSync);
     const state = useSync.getState();

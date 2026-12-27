@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { closeDrafts, reopenDrafts } from "@/lib/note-draft";
+import { useSync } from "@/lib/sync";
 
 import { toOptions } from "./native-menu";
 
@@ -28,6 +29,23 @@ describe("toOptions", () => {
     reopenDrafts();
     remove.action();
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing while the dialog of a sync covers the window, and works until it shows", () => {
+    const run = vi.fn();
+    const dialog = vi.fn((): object | null => null);
+    vi.stubGlobal("document", { querySelector: dialog });
+    const [remove] = toOptions([{ label: "Delete Deck", run }]) as unknown as { action: () => void }[];
+    useSync.setState({ locked: true });
+    remove.action();
+    expect(run).toHaveBeenCalledTimes(1);
+    dialog.mockReturnValue({});
+    remove.action();
+    expect(run).toHaveBeenCalledTimes(1);
+    useSync.setState({ locked: false });
+    remove.action();
+    expect(run).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 
   it("builds submenus and system items", () => {

@@ -12,7 +12,7 @@ const core = vi.hoisted(() => ({
   updateNotes: vi.fn(),
   syncMedia: vi.fn(() => Promise.resolve()),
   mediaSyncStatus: vi.fn(() => Promise.resolve({ active: false })),
-  latestProgress: vi.fn(() => Promise.resolve({ value: { case: "none" } })),
+  latestProgress: vi.fn((): Promise<unknown> => Promise.resolve({ value: { case: "none" } })),
 }));
 vi.mock("./anki/generated/core", () => core);
 
@@ -167,5 +167,151 @@ describe("what a sync leaves on screen", () => {
     openDraft(create(NoteSchema, { id: 1n, fields: ["old"] })).edit({ fields: ["typed"] });
     await useSync.getState().sync(() => Promise.resolve("cancel"));
     expect(order).toEqual(["save", "sync"]);
+  });
+});
+
+describe("the collection is locked while it syncs", () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    useSync.getState().unload();
+    invoke.mockReset();
+    for (const call of Object.values(core)) call.mockReset();
+    core.updateNotes.mockResolvedValue(undefined);
+    core.latestProgress.mockResolvedValue({ value: { case: undefined } });
+    core.syncMedia.mockResolvedValue(undefined);
+    core.mediaSyncStatus.mockResolvedValue({ active: false });
+    profile(Promise.resolve(alice));
+    await useSync.getState().load("a");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const locked = () => useSync.getState().locked;
+  /** The core's next polled progress. */
+  const reports = async (kind: string, value: unknown) => {
+    core.latestProgress.mockResolvedValue({ value: { case: kind, value } });
+    await vi.advanceTimersByTimeAsync(250);
+  };
+
+  it("does not lock while it waits for another operation to end", async () => {
+    const collection = deferred<unknown>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    const syncing = useSync.getState().sync(async () => "cancel");
+    await reports("importing", "Processed 100 notes");
+    await reports("importing", "Processed 200 notes");
+    expect(locked()).toBe(false);
+
+    await reports("normalSync", { stage: "Syncing", added: "", removed: "" });
+    expect(locked()).toBe(true);
+    collection.reject(new Error("offline"));
+    await syncing;
+  });
+
+  it("locks when a media sync in the background overwrites the progress", async () => {
+    const collection = deferred<unknown>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    const syncing = useSync.getState().sync(async () => "cancel");
+    await reports("mediaSync", { added: "", removed: "", checked: "" });
+    expect(locked()).toBe(true);
+    collection.reject(new Error("offline"));
+    await syncing;
+  });
+
+  it("ignores progress that arrives after the sync ended", async () => {
+    const late = deferred<unknown>();
+    const collection = deferred<unknown>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    core.latestProgress.mockReturnValue(late.promise);
+    const syncing = useSync.getState().sync(async () => "cancel");
+    await vi.advanceTimersByTimeAsync(250);
+    collection.reject(new Error("offline"));
+    await syncing;
+
+    late.resolve({ value: { case: "normalSync", value: { stage: "Syncing", added: "", removed: "" } } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useSync.getState()).toMatchObject({ locked: false, progress: [], share: null });
+  });
+
+  it("locks for the collection sync and unlocks before media", async () => {
+    const collection = deferred<unknown>();
+    const media = deferred<void>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    core.syncMedia.mockReturnValue(media.promise);
+    expect(locked()).toBe(false);
+
+    const syncing = useSync.getState().sync(async () => "cancel");
+    await reports("normalSync", { stage: "Syncing", added: "", removed: "" });
+    expect(locked()).toBe(true);
+
+    collection.resolve({ required: Required.NO_CHANGES });
+    await vi.waitFor(() => expect(useSync.getState().phase).toBe("media"));
+    expect(locked()).toBe(false);
+
+    media.resolve();
+    expect(await syncing).toBe("done");
+    expect(locked()).toBe(false);
+  });
+
+  it("unlocks while it asks which collection to keep, then locks for the transfer", async () => {
+    const choice = deferred<"upload">();
+    const transfer = deferred<void>();
+    core.syncCollection.mockResolvedValue({ required: Required.FULL_SYNC });
+    core.fullUploadOrDownload.mockReturnValue(transfer.promise);
+    const ask = vi.fn(() => choice.promise);
+
+    const syncing = useSync.getState().sync(ask);
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledWith("either"));
+    expect(locked()).toBe(false);
+
+    choice.resolve("upload");
+    await vi.waitFor(() => expect(core.fullUploadOrDownload).toHaveBeenCalled());
+    // An upload tidies the collection before it reports progress of its own.
+    await reports("normalSync", { stage: "Syncing", added: "", removed: "" });
+    expect(locked()).toBe(true);
+
+    transfer.resolve();
+    await syncing;
+    expect(locked()).toBe(false);
+  });
+
+  it("unlocks when the sync fails", async () => {
+    const collection = deferred<unknown>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    const syncing = useSync.getState().sync(async () => "cancel");
+    await reports("normalSync", { stage: "Syncing", added: "", removed: "" });
+    expect(locked()).toBe(true);
+    collection.reject(new Error("offline"));
+    expect(await syncing).toBe("error");
+    expect(locked()).toBe(false);
+  });
+
+  it("unlocks when the transfer fails", async () => {
+    core.syncCollection.mockResolvedValue({ required: Required.FULL_UPLOAD });
+    const transfer = deferred<void>();
+    core.fullUploadOrDownload.mockReturnValue(transfer.promise);
+    const syncing = useSync.getState().sync(async () => "upload");
+    await reports("fullSync", { transferred: 21, total: 50 });
+    expect(useSync.getState()).toMatchObject({ locked: true, share: 0.42 });
+    transfer.reject(new Error("offline"));
+    expect(await syncing).toBe("error");
+    expect(useSync.getState()).toMatchObject({ locked: false, share: null });
+  });
+
+  it("reports the transferred share of a full sync, and none for a normal one", async () => {
+    const collection = deferred<unknown>();
+    core.syncCollection.mockReturnValue(collection.promise);
+    const syncing = useSync.getState().sync(async () => "cancel");
+
+    await reports("fullSync", { transferred: 21, total: 50 });
+    expect(useSync.getState()).toMatchObject({ share: 0.42, progress: ["42%"] });
+
+    await reports("normalSync", { stage: "Syncing", added: "", removed: "" });
+    expect(useSync.getState()).toMatchObject({ share: null, progress: ["Syncing"] });
+
+    collection.reject(new Error("offline"));
+    await syncing;
+    expect(useSync.getState().share).toBeNull();
   });
 });

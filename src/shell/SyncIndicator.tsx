@@ -14,7 +14,8 @@ import { syncPill } from "./sync-pill";
 /**
  * Sync progress for every screen with a toolbar, and Study's top strip. It
  * grows out of zero width, so nothing beside it jumps. A click opens the full
- * progress with Abort and the Media Log. Progress never covers the screen.
+ * progress with Abort and the Media Log. Media progress never covers the
+ * screen; a collection sync that takes a moment does (ReplacingDialog).
  * `closedClassName` lets a flex row cancel the gap that a collapsed pill leaves.
  */
 export function SyncIndicator({ closedClassName }: { closedClassName?: string }) {

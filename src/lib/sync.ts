@@ -50,7 +50,14 @@ interface SyncState {
   loaded: boolean;
   /** A backup was restored since the profile opened: no syncing on open or close. */
   restored: boolean;
+  /**
+   * The core holds the collection for a sync, so nothing that reads it answers
+   * until this ends. False while the sync still waits for another operation.
+   */
+  locked: boolean;
   progress: string[];
+  /** How much of a full upload or download is done, 0 to 1; null when the core reports no total. */
+  share: number | null;
   /** Anki's Media Sync Log: the lines of the running or last media sync. */
   log: LogEntry[];
   logOpen: boolean;
@@ -104,8 +111,26 @@ function describeProgress(p: Awaited<ReturnType<typeof core.latestProgress>>): s
   }
 }
 
+/** The transferred share of a full upload or download, once its size is known. */
+function transferShare(p: Awaited<ReturnType<typeof core.latestProgress>>): number | null {
+  if (p.value.case !== "fullSync") return null;
+  const { transferred, total } = p.value.value;
+  return total ? Math.min(transferred / total, 1) : null;
+}
+
+/**
+ * Whether the core's progress is a sync's own. An upload first tidies the
+ * collection and still shows the progress of the sync before it, and a media
+ * sync in the background can overwrite either.
+ */
+function isSyncProgress(p: Awaited<ReturnType<typeof core.latestProgress>>): boolean {
+  return p.value.case === "normalSync" || p.value.case === "fullSync" || p.value.case === "mediaSync";
+}
+
 export const useSync = create<SyncState>((set, get) => {
   let poller: ReturnType<typeof setInterval> | null = null;
+  /** A core call that holds the collection is running, or waiting for its turn. */
+  let holding = false;
   /** Bumped whenever the profile changes, so a load for an earlier profile is dropped. */
   let generation = 0;
 
@@ -119,7 +144,11 @@ export const useSync = create<SyncState>((set, get) => {
     poller = setInterval(() => {
       core
         .latestProgress()
-        .then((p) => set({ progress: describeProgress(p) }))
+        .then((p) => {
+          if (!poller) return;
+          set({ progress: describeProgress(p), share: transferShare(p) });
+          if (holding && isSyncProgress(p)) set({ locked: true });
+        })
         .catch(() => undefined);
     }, 250);
   }
@@ -127,7 +156,21 @@ export const useSync = create<SyncState>((set, get) => {
   function stopPolling() {
     if (poller) clearInterval(poller);
     poller = null;
-    set({ progress: [] });
+    set({ progress: [], share: null });
+  }
+
+  /**
+   * Runs a core call that holds the collection until it ends. While it waits
+   * for another operation, `latestProgress` describes that operation.
+   */
+  async function holdingCollection<T>(call: () => Promise<T>): Promise<T> {
+    holding = true;
+    try {
+      return await call();
+    } finally {
+      holding = false;
+      set({ locked: false });
+    }
   }
 
   async function rememberEndpoint(newEndpoint: string | undefined) {
@@ -186,7 +229,9 @@ export const useSync = create<SyncState>((set, get) => {
     prefs: DEFAULT_PREFS,
     loaded: false,
     restored: false,
+    locked: false,
     progress: [],
+    share: null,
     log: [],
     logOpen: false,
     lastError: null,
@@ -255,7 +300,7 @@ export const useSync = create<SyncState>((set, get) => {
       try {
         // Text still on its way to the collection goes with this sync.
         await saveDrafts();
-        const result = await core.syncCollection({ auth: auth(account), syncMedia: false });
+        const result = await holdingCollection(() => core.syncCollection({ auth: auth(account), syncMedia: false }));
         await rememberEndpoint(result.newEndpoint);
         const Required = SyncCollectionResponse_ChangesRequired;
         let choice: FullSyncChoice | null = null;
@@ -264,11 +309,13 @@ export const useSync = create<SyncState>((set, get) => {
         else if (result.required === Required.FULL_UPLOAD) choice = await askFullSync("upload");
         if (choice === "cancel" || (choice === "download" && !closeAgreed() && !(await askAboutOpenWork()))) return "cancelled";
         const transfer = () =>
-          core.fullUploadOrDownload({
-            auth: auth(get().account!),
-            upload: choice === "upload",
-            serverUsn: result.serverMediaUsn,
-          });
+          holdingCollection(() =>
+            core.fullUploadOrDownload({
+              auth: auth(get().account!),
+              upload: choice === "upload",
+              serverUsn: result.serverMediaUsn,
+            }),
+          );
         if (choice === "download") {
           await replaceCollection(tr("sync-downloading-from-ankiweb"), transfer);
         } else {
