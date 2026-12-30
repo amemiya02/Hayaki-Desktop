@@ -76,19 +76,33 @@ export interface RowProps {
  */
 const fieldWidths = cn(
   "[&_label:has([role=spinbutton])]:min-w-36 [&_label:has([role=spinbutton])]:gap-1",
+  // Beside tabs on a narrow page it leaves the room that it does not need to the row's label.
+  "@max-[680px]:[&_[role=radiogroup]~label:has([role=spinbutton])]:min-w-28",
   "[&_[role=spinbutton]]:w-[calc(5ch+11px)] [&_[role=spinbutton]]:grow",
   "[&_[role=combobox]]:w-[260px]",
 );
 
+/** A label that ends in brackets and needs two lines breaks before them, not inside. */
+function LabelText({ text }: { text: string }) {
+  const [, name, brackets] = /^(.+?)([（(][^（()）]+[）)])$/.exec(text) ?? [];
+  if (!brackets) return text;
+  return (
+    <>
+      {name}
+      <span className="inline-block">{brackets}</span>
+    </>
+  );
+}
+
 export function Row({ label, name, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
   return (
     <Option words={[name, help ? helpPlain(help) : ""]}>
-      <div className="flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5">
+      <div className="flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5 @max-[680px]:gap-x-2">
         <div className="relative flex min-w-[100px] flex-1 items-center gap-1">
           {changed && <ChangedMark />}
           {typeof label === "string" ? (
             <label htmlFor={id} className="text-control text-ink">
-              {label}
+              <LabelText text={label} />
             </label>
           ) : (
             <div className="text-control text-ink">{label}</div>
