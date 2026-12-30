@@ -4,7 +4,7 @@
 import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const core = vi.hoisted(() => ({ noteFieldsCheck: vi.fn(), addNote: vi.fn() }));
+const core = vi.hoisted(() => ({ newNote: vi.fn(), noteFieldsCheck: vi.fn(), addNote: vi.fn() }));
 vi.mock("@/lib/anki/generated/core", () => core);
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -54,7 +54,7 @@ function open(fields = ["cat", "pinned"]) {
     press: () =>
       screen.composing
         ? null
-        : { note: create(NoteSchema, { notetypeId: screen.notetypeId, fields: screen.fields.map((text) => text.replace("|", "")) }), deckId: screen.deckId },
+        : { note: create(NoteSchema, { guid: "read-once", notetypeId: screen.notetypeId, fields: screen.fields.map((text) => text.replace("|", "")) }), deckId: screen.deckId },
     pinned: (index) => index === 1,
     addWithoutCloze: async () => screen.addsWithoutCloze,
     onRunning: (running) => screen.running.push(running),
@@ -71,6 +71,7 @@ const kinds = ({ outcomes }: { outcomes: AddOutcome[] }) => outcomes.map(({ kind
 
 let nextId = 1n;
 beforeEach(() => {
+  core.newNote.mockReset().mockImplementation(async ({ ntid }) => create(NoteSchema, { notetypeId: ntid, guid: `guid-${nextId++}` }));
   core.noteFieldsCheck.mockReset().mockResolvedValue({ state: CheckState.NORMAL });
   core.addNote.mockReset().mockImplementation(async () => ({ noteId: nextId++ }));
 });
@@ -196,6 +197,13 @@ describe("a picture still being stored when Add is pressed", () => {
 });
 
 describe("the next Add", () => {
+  it("adds a Note with a GUID of its own, by which Anki tells Notes apart on import", async () => {
+    const { step } = open();
+    await step.add();
+    await step.add();
+    expect(new Set(core.addNote.mock.calls.map(([{ note }]) => note.guid)).size).toBe(2);
+  });
+
   it("can start after one that had nothing to take, or was refused or failed, and the fields stay", async () => {
     const { screen, step } = open();
     screen.composing = true;

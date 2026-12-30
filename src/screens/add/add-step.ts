@@ -91,8 +91,11 @@ export class AddStep {
       case CheckState.MISSING_CLOZE:
         if (!(await this.form().addWithoutCloze())) return { kind: "declined" };
     }
-    const { noteId } = await core.addNote({ note, deckId: pressed.deckId }, { origin: ORIGIN });
-    return { kind: "added", pressed, note, noteId };
+    // The core keeps the GUID it is given, and Anki tells Notes apart by it on import.
+    const { guid } = await core.newNote({ ntid: note.notetypeId });
+    const added = { ...note, guid };
+    const { noteId } = await core.addNote({ note: added, deckId: pressed.deckId }, { origin: ORIGIN });
+    return { kind: "added", pressed, note: added, noteId };
   }
 }
 
