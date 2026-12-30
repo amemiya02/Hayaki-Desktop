@@ -15,6 +15,10 @@ const core = vi.hoisted(() => ({
   latestProgress: vi.fn((): Promise<unknown> => Promise.resolve({ value: { case: "none" } })),
 }));
 vi.mock("./anki/generated/core", () => core);
+vi.mock("./i18n", async (original) => ({
+  ...(await original<typeof import("./i18n")>()),
+  tr: (key: string, args?: { reason?: string }) => (args?.reason ? `${key}: ${args.reason}` : key),
+}));
 
 import { create } from "@bufbuild/protobuf";
 import { QueryObserver } from "@tanstack/react-query";
@@ -209,11 +213,11 @@ describe("a full sync", () => {
     expect(order).toEqual(["backup", "transfer"]);
   });
 
-  it("leaves the collection as it is when the backup fails", async () => {
+  it("leaves the collection as it is when the backup fails, and says that it was the backup", async () => {
     backup = () => Promise.reject("No space left on device (os error 28)");
     expect(await run("download")).toBe("error");
     expect(order).toEqual(["backup"]);
-    expect(useSync.getState().lastError).toBe("No space left on device (os error 28)");
+    expect(useSync.getState().lastError).toBe("profiles-backup-creation-failed: No space left on device (os error 28)");
   });
 
   it.each(["upload", "download"] as const)("leaves audio and images out of the %s when they are not synced", async (choice) => {

@@ -81,6 +81,10 @@ pub struct Session {
     /// `restoring_backup`, automatic backups and syncs stay off until the
     /// profile is unloaded, from the moment the restore starts.
     restored: AtomicBool,
+    /// The last backup tried was not written. The core counts a backup as made
+    /// before it writes the file, so until one succeeds it can say that nothing
+    /// changed since the last one when there is no such backup.
+    backup_failed: AtomicBool,
     collection: Mutex<()>,
 }
 
@@ -162,6 +166,37 @@ impl Held<'_> {
         self.set(None);
     }
 
+    /// Asks the core for a backup, waits until it is written and keeps in mind
+    /// whether it was. False: none was due.
+    pub fn create_backup(&self, core: &Core, profile: &OpenProfile, force: bool) -> Result<bool, AnkiError> {
+        let created = core.backend().create_backup(backup_request(profile, force)).map(|created| created.val);
+        // One that was not due says nothing about the last one tried.
+        if !matches!(created, Ok(false)) {
+            self.session.backup_failed.store(created.is_err(), Ordering::SeqCst);
+        }
+        created
+    }
+
+    /// Makes a backup of the open collection now. False: nothing changed since
+    /// the last one written, so there is one of the collection as it is.
+    pub fn back_up(&self, core: &Core, profile: &OpenProfile) -> Result<bool, String> {
+        if self.create_backup(core, profile, true).map_err(error_text)? {
+            return Ok(true);
+        }
+        if !self.session.backup_failed.load(Ordering::SeqCst) {
+            return Ok(false);
+        }
+        // The core forgets the backup it did not write only with the
+        // collection. That empties Undo, which weighs less than no backup.
+        core.backend()
+            .close_collection(CloseCollectionRequest {
+                downgrade_to_schema11: false,
+            })
+            .map_err(error_text)?;
+        self.reopen(core, profile)?;
+        self.create_backup(core, profile, true).map_err(error_text)
+    }
+
     /// Opens the open profile's collection again after the core closed it. If
     /// that fails, no profile is open any more.
     fn reopen(&self, core: &Core, profile: &OpenProfile) -> Result<(), String> {
@@ -178,7 +213,7 @@ impl Held<'_> {
         fs::create_dir_all(&profile.backup_folder).map_err(|err| err.to_string())?;
         core.backend()
             .open_collection(open_request(&profile))
-            .map_err(open_error)?;
+            .map_err(error_text)?;
         self.set(Some(profile.clone()));
         Ok(profile)
     }
@@ -199,12 +234,13 @@ impl Held<'_> {
     }
 }
 
-/// Why a collection did not open. The core's own text for a database error
-/// is only its type.
-fn open_error(err: AnkiError) -> String {
+/// Why a collection did not open or a backup was not written. The core's own
+/// text for a database or file error is only its type.
+fn error_text(err: AnkiError) -> String {
     match err {
         AnkiError::DbError { source } if source.kind == DbErrorKind::Locked => "collection-in-use".into(),
         AnkiError::DbError { source } => source.to_string(),
+        AnkiError::FileIoError { source } => source.message(),
         err => err.to_string(),
     }
 }
@@ -602,10 +638,7 @@ pub fn replace_collection(core: &Core, held: &Held, path: String) -> Result<(), 
     use anki::services::BackendImportExportService;
     let profile = held.current().ok_or("no-profile")?;
     let backend = core.backend();
-    // The result says whether a backup was written; a refusal is an error.
-    let _ = backend
-        .create_backup(backup_request(&profile, true))
-        .map_err(|err| err.to_string())?;
+    held.back_up(core, &profile)?;
     // The core fails to close only a collection that is not open.
     let request = open_request(&profile);
     let result = backend
@@ -636,10 +669,7 @@ pub async fn collection_backup(app: AppHandle) -> Result<bool, String> {
     blocking(app, |core, session| {
         let held = session.hold();
         let profile = held.current().ok_or("no-profile")?;
-        core.backend()
-            .create_backup(backup_request(&profile, true))
-            .map(|created| created.val)
-            .map_err(|err| err.to_string())
+        held.back_up(core, &profile)
     })
     .await
 }
@@ -1041,6 +1071,59 @@ mod tests {
         session.hold().switch_to(&core, a.clone()).unwrap();
         let created = core.backend().create_backup(backup_request(&a, true));
         assert!(created.is_ok(), "the collection is open: {created:?}");
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// Puts a file where the backups folder was, so no backup can be written,
+    /// and returns a function that puts an empty folder back.
+    fn break_backups(profile: &OpenProfile) -> impl FnOnce() + '_ {
+        fs::remove_dir(&profile.backup_folder).unwrap();
+        fs::write(&profile.backup_folder, b"").unwrap();
+        move || {
+            fs::remove_file(&profile.backup_folder).unwrap();
+            fs::create_dir(&profile.backup_folder).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_backup_that_failed_does_not_count_as_made() {
+        let root = temp_root("failed-backup");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let a = profile_at(root.join("a"), "a");
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        let back_up = || session.hold().back_up(&core, &a);
+
+        let repair = break_backups(&a);
+        let refused = [back_up(), back_up(), back_up()];
+        assert!(refused.iter().all(Result::is_err), "{refused:?}");
+        assert_ne!(refused[0], Err("FileIoError".into()), "it says why, not only what type of error");
+        repair();
+        assert_eq!(back_up(), Ok(true), "the collection is open and still has no backup");
+        assert_eq!(backups_in(&a), 1);
+        assert_eq!(back_up(), Ok(false), "nothing changed since that one");
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_collection_is_replaced_only_once_it_is_backed_up() {
+        let root = temp_root("replace-failed-backup");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let a = profile_at(root.join("a"), "a");
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        let file = root.join("other.colpkg").to_string_lossy().into_owned();
+        export_collection(&core, &session.hold(), file.clone(), false, false).unwrap();
+        let replace = || replace_collection(&core, &session.hold(), file.clone());
+
+        let repair = break_backups(&a);
+        assert!(replace().is_err());
+        assert!(replace().is_err(), "tried again, there is still no backup");
+        repair();
+        replace().unwrap();
+        assert_eq!(backups_in(&a), 1);
         close_current(&core, &session, OnClose::Unload);
         let _ = fs::remove_dir_all(root);
     }

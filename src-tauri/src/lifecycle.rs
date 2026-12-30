@@ -20,7 +20,6 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anki::error::AnkiError;
-use anki::services::BackendCollectionService;
 use anki::services::BackendSyncService;
 use serde::Serialize;
 use tauri::AppHandle;
@@ -146,7 +145,7 @@ fn periodic_backup(core: &Core, session: &Session) -> Result<(), AnkiError> {
     if session.restored() {
         return Ok(());
     }
-    match core.backend().create_backup(profiles::backup_request(&profile, false)) {
+    match held.create_backup(core, &profile, false) {
         Ok(_) | Err(AnkiError::CollectionNotOpen) => Ok(()),
         Err(err) => Err(err),
     }
@@ -296,6 +295,8 @@ pub fn lifecycle_close_cancel(lifecycle: State<'_, Lifecycle>) {
 
 #[cfg(test)]
 mod tests {
+    use anki::services::BackendCollectionService;
+
     use super::*;
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
@@ -421,6 +422,36 @@ mod tests {
 
         assert_eq!(backups(&a), 1, "only the backup on close");
         assert_eq!(backups(&b), 1, "the periodic backup is of the profile now open");
+        shutdown(&core, &session);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// Only Unix has a folder that can be read and not written to.
+    #[cfg(unix)]
+    #[test]
+    fn a_periodic_backup_that_failed_does_not_count_as_made() {
+        use anki_proto::collection::UndoStatus;
+        use prost::Message;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_dir("periodic-failed");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let profile = profile_in(&dir, "a");
+        session.hold().switch_to(&core, profile.clone()).unwrap();
+        // CollectionService is service 3, AddCustomUndoEntry its method 10 and GetUndoStatus 7, in Anki 26.09.4.
+        let step = anki_proto::generic::String { val: "Step".into() };
+        core.backend().run_service_method(3, 10, &step.encode_to_vec()).unwrap();
+        let allow = |mode| fs::set_permissions(&profile.backup_folder, fs::Permissions::from_mode(mode)).unwrap();
+
+        allow(0o555);
+        assert!(checked_backup(&core, &session).is_err());
+        // The timer never closes the collection, which would empty Undo while the person works.
+        let _ = checked_backup(&core, &session);
+        let undo = core.backend().run_service_method(3, 7, &[]).unwrap();
+        assert_eq!(UndoStatus::decode(undo.as_slice()).unwrap().undo, "Step");
+        allow(0o755);
+        assert_eq!(session.hold().back_up(&core, &profile), Ok(true));
+        assert_eq!(backups(&profile), 1);
         shutdown(&core, &session);
         let _ = fs::remove_dir_all(dir);
     }

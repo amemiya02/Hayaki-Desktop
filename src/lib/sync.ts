@@ -10,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 
 import * as core from "./anki/generated/core";
+import { errorMessage } from "./dom";
 import { tr } from "./i18n";
 import { appendLog, closeAgreed, type LogEntry } from "./lifecycle";
 import { BackendError_Kind } from "./anki/proto/anki/backend_pb";
@@ -320,7 +321,9 @@ export const useSync = create<SyncState>((set, get) => {
         if (choice === "download") {
           await replaceCollection(tr("sync-downloading-from-ankiweb"), async () => {
             // As in Anki. One that fails stops the download; none is written when nothing changed since the last.
-            await invoke<boolean>("collection_backup");
+            await invoke<boolean>("collection_backup").catch((error: unknown) => {
+              throw new Error(tr("profiles-backup-creation-failed", { reason: errorMessage(error) }));
+            });
             await transfer();
           });
         } else {
