@@ -60,6 +60,8 @@ function naturalUnit(secs: number): Unit {
   return Unit.Years;
 }
 
+export const SECONDS_UNIT = Unit.Seconds;
+export const MINUTES_UNIT = Unit.Minutes;
 export const HOURS_UNIT = Unit.Hours;
 
 /** Describes seconds in the largest fitting unit (upstream `timeSpan`). */

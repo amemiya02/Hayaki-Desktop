@@ -56,9 +56,11 @@ import {
   dayLabel,
   HOURS_UNIT,
   intervalLabel,
+  MINUTES_UNIT,
   MONTH,
   num,
   percentFormat,
+  SECONDS_UNIT,
   studiedToday as studiedTodayText,
   timeSpan,
   timeTick,
@@ -129,29 +131,66 @@ export function TodaySection({ data }: SectionProps) {
   return (
     <Panel title={tr("statistics-today-title")} description={ts("todayLead")} wide>
       {t ? (
-        <div className="selectable space-y-1.5 text-body text-ink-2">
-          <p className="text-title font-medium text-ink">{studiedLine(t.answerCount, t.answerSecs)}</p>
-          <p className="tabular">
-            {tr("statistics-today-again-count")} {t.againCount} ({num(t.againPercent)}%)
-          </p>
-          <p className="tabular">
-            {trs("statistics-today-type-counts", {
-              learnCount: t.learnCount,
-              reviewCount: t.reviewCount,
-              relearnCount: t.relearnCount,
-              filteredCount: t.filteredCount,
-            })}
-          </p>
-          <p className="tabular">
-            {t.matureCount
-              ? trs("statistics-today-correct-mature", { correct: t.matureCorrect, total: t.matureCount, percent: t.maturePercent })
-              : tr("statistics-today-no-mature-cards")}
-          </p>
+        <div className="selectable">
+          {/* Anki's sentences, for a screen reader; the figures are the same numbers to look at. */}
+          <div className="sr-only">
+            <p>{studiedLine(t.answerCount, t.answerSecs)}</p>
+            <p>
+              {tr("statistics-today-again-count")} {t.againCount} ({num(t.againPercent)}%)
+            </p>
+            <p>
+              {trs("statistics-today-type-counts", {
+                learnCount: t.learnCount,
+                reviewCount: t.reviewCount,
+                relearnCount: t.relearnCount,
+                filteredCount: t.filteredCount,
+              })}
+            </p>
+            <p>
+              {t.matureCount
+                ? trs("statistics-today-correct-mature", { correct: t.matureCorrect, total: t.matureCount, percent: t.maturePercent })
+                : tr("statistics-today-no-mature-cards")}
+            </p>
+          </div>
+          <div aria-hidden="true">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @min-[640px]:grid-cols-4">
+              <TodayFigure label={tr("browsing-studied-today")} value={num(t.answerCount)} detail={tr("browsing-cards")} />
+              <TodayFigure
+                label={tr("statistics-reviews-time-checkbox")}
+                value={timeSpan(t.answerSecs, true, true, MINUTES_UNIT)}
+                detail={ts("perCard", { time: timeSpan(t.answerSecs / t.answerCount, true, true, SECONDS_UNIT) })}
+              />
+              <TodayFigure label={tr("studying-again")} value={num(t.againCount)} detail={`${num(t.againPercent)}%`} />
+              <TodayFigure
+                label={ts("matureCorrect")}
+                value={t.matureCount ? `${num(t.matureCorrect)}/${num(t.matureCount)}` : "–"}
+                detail={t.matureCount ? `${num(t.maturePercent)}%` : tr("statistics-today-no-mature-cards")}
+              />
+            </dl>
+            <Legend
+              items={[
+                { label: tr("card-stats-review-log-type-learn"), color: stateColor.learn, count: t.learnCount },
+                { label: tr("card-stats-review-log-type-review"), color: stateColor.young, count: t.reviewCount },
+                { label: tr("card-stats-review-log-type-relearn"), color: stateColor.relearn, count: t.relearnCount },
+                { label: tr("card-stats-review-log-type-filtered"), color: filteredColor, count: t.filteredCount },
+              ].filter((kind) => kind.count > 0)}
+            />
+          </div>
         </div>
       ) : (
         <p className="text-body text-ink-2">{tr("statistics-today-no-cards")}</p>
       )}
     </Panel>
+  );
+}
+
+function TodayFigure({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-caption text-ink-3">{label}</dt>
+      <dd className="mt-0.5 whitespace-nowrap text-headline font-semibold leading-tight tabular text-ink">{value}</dd>
+      <dd className="mt-0.5 text-caption tabular text-ink-2">{detail}</dd>
+    </div>
   );
 }
 

@@ -460,9 +460,10 @@ export interface LegendItem {
   color: string;
   /** Drawn as a line in the chart, not as bars. */
   line?: boolean;
+  count?: number;
 }
 
-/** A colour key: the mark and name of each series. */
+/** A colour key: the mark and name of each series, with its count when there is one. */
 export function Legend({ items }: { items: LegendItem[] }) {
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
@@ -470,6 +471,7 @@ export function Legend({ items }: { items: LegendItem[] }) {
         <li key={item.label} className="inline-flex items-center gap-1.5">
           <span className={item.line ? "h-0.5 w-3.5 rounded-full" : "size-2.5 rounded-[3px]"} style={{ background: item.color }} aria-hidden="true" />
           {item.label}
+          {item.count !== undefined && <span className="tabular font-medium text-ink">{num(item.count)}</span>}
         </li>
       ))}
     </ul>

@@ -37,6 +37,7 @@ import {
   HoursSection,
   IntervalsSection,
   ReviewsSection,
+  TodaySection,
   TrueRetentionSection,
   type SectionProps,
 } from "./sections";
@@ -154,6 +155,29 @@ describe("the line and the legend", () => {
     const hours = Array.from({ length: 24 }, (_, i) => ({ total: i, correct: Math.floor(i / 2) }));
     const { html } = draw(HoursSection, { hours: { oneMonth: hours } });
     expect(html).toMatch(/<ul.*statistics-reviews-title.*Correct.*<\/ul>/s);
+  });
+});
+
+describe("Today", () => {
+  const today = { answerCount: 57, answerMillis: 647_400, correctCount: 51, matureCorrect: 15, matureCount: 19, learnCount: 0, reviewCount: 57, relearnCount: 0, earlyReviewCount: 0 };
+  /** The figures as label, value, detail. */
+  const figures = (html: string) => [...html.matchAll(/<dt[^>]*>([^<]*)<\/dt><dd[^>]*>([^<]*)<\/dd>(?:<dd[^>]*>([^<]*)<\/dd>)?/g)].map(([, ...cells]) => cells);
+
+  it("shows the Engine's numbers as figures and keeps its sentences", () => {
+    const { html } = draw(TodaySection, { today });
+    expect(figures(html).map(([, value]) => value)).toEqual(["57", "statistics-elapsed-time-minutes", "6", "15/19"]);
+    expect(figures(html).map(([, , detail]) => detail).slice(2)).toEqual(["10.53%", "78.95%"]);
+    for (const sentence of ["statistics-studied-today", "statistics-today-again-count", "statistics-today-type-counts", "statistics-today-correct-mature"]) expect(html).toContain(sentence);
+  });
+
+  it("lists only the kinds that were studied", () => {
+    const kinds = draw(TodaySection, { today }).html.match(/card-stats-review-log-type-\w+ ?\d*/g);
+    expect(kinds).toEqual(["card-stats-review-log-type-review"]);
+  });
+
+  it("says so in the Engine's words when no mature Card was studied", () => {
+    const { html } = draw(TodaySection, { today: { ...today, matureCorrect: 0, matureCount: 0 } });
+    expect(figures(html)[3].slice(1)).toEqual(["–", "statistics-today-no-mature-cards"]);
   });
 });
 
