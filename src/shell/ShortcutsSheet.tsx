@@ -7,7 +7,7 @@ import { Dialog as RadixDialog } from "radix-ui";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { Button, cn, IconButton, Kbd, scrimClass } from "@/components/ui";
+import { Button, cn, IconButton, Kbd, ModalContent, scrimClass } from "@/components/ui";
 import { isTyping } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -62,14 +62,13 @@ export function ShortcutsSheet() {
     <RadixDialog.Root open={open} onOpenChange={(o) => (o ? useShortcutsSheet.getState().show() : useShortcutsSheet.getState().hide())}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={scrimClass} />
-        <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[min(680px,86vh)] w-[760px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[14px] border border-line bg-raised shadow-pop outline-none data-[state=open]:animate-dialog-in">
+        <ModalContent className="fixed left-1/2 top-1/2 z-50 flex h-[min(680px,86vh)] w-[760px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[14px] border border-line bg-raised shadow-pop outline-none data-[state=open]:animate-dialog-in">
           <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3.5">
             <RadixDialog.Title className="text-title font-semibold text-ink">{ts("shortcuts")}</RadixDialog.Title>
             <RadixDialog.Description className="sr-only">{ts("shortcutsFilter")}</RadixDialog.Description>
             <div className="relative ms-auto w-[240px]">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
               <input
-                autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={ts("shortcutsFilter")}
@@ -118,7 +117,7 @@ export function ShortcutsSheet() {
               {ts("manual")}
             </Button>
           </div>
-        </RadixDialog.Content>
+        </ModalContent>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );

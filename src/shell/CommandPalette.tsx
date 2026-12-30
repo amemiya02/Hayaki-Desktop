@@ -37,10 +37,12 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { focusOwner, returnFocus } from "@/components/dialog-focus";
 import { Kbd } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { firstLanguage, leftToRight, plainText, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
@@ -132,9 +134,22 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
   const { data: undoStatus } = useUndoStatus(true);
   const pluginCommands = usePlugins((s) => s.commands);
 
+  // Read while rendering: the input has the focus before any effect runs.
+  const [before] = useState(focusOwner);
+  const chosen = useRef<(() => unknown) | null>(null);
   const run = (action: () => unknown) => () => {
+    chosen.current = action;
     onClose();
-    void Promise.resolve(action()).catch((error) => toast.error(error instanceof Error ? error.message : String(error)));
+  };
+  /** The command runs with the palette gone and the focus back, as if it had been chosen on the page. */
+  const closed = async (event: Event) => {
+    event.preventDefault();
+    returnFocus(before);
+    try {
+      await chosen.current?.();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
   };
 
   const lang = firstLanguage().toLowerCase();
@@ -152,6 +167,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
           aria-label={t("palette.title")}
+          onCloseAutoFocus={(event) => void closed(event)}
           className="fixed left-1/2 top-[14vh] z-50 w-[600px] max-w-[calc(100vw-48px)] -translate-x-1/2 overflow-hidden rounded-[14px] border border-line bg-raised shadow-pop outline-none data-[state=open]:animate-dialog-in"
         >
           <RadixDialog.Title className="sr-only">{t("palette.title")}</RadixDialog.Title>

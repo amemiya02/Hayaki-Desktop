@@ -123,3 +123,10 @@ it("opens a dialog with the text of its first field selected, for typing to repl
   expect(focused.name).toBe("template");
   expect(field.selected).toBe(true);
 });
+
+it("is done by every dialog, whoever draws it", () => {
+  const sources = import.meta.glob<string>(["/src/**/*.tsx", "!/src/**/*.test.tsx"], { query: "?raw", import: "default", eager: true });
+  const drawn = Object.entries(sources).filter(([, text]) => text.includes("<RadixDialog.Content"));
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(drawn.filter(([, text]) => !text.includes("returnFocus(")).map(([path]) => path)).toEqual([]);
+});

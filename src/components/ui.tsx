@@ -563,7 +563,7 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
  * `data-focus-home`: focus goes there when nothing else can take it, and never
  * to a button of that page, which the next Space or Enter would press again.
  */
-function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
+export function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
   // Read while rendering: an `autoFocus` field has the focus before any effect runs.
   const [before] = useState(focusOwner);
   return (
