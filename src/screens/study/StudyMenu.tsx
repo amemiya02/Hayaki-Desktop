@@ -1,7 +1,10 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** The reviewer's More menu (M), in the order of Anki's `Reviewer._contextMenu`. */
+/**
+ * The reviewer's More menu (M), in the order of Anki's `Reviewer._contextMenu`.
+ * Its audio commands share a submenu, so the menu fits the smallest window.
+ */
 import {
   AudioLines,
   Ban,
@@ -93,12 +96,14 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
         {item({ id: "createCopy" }, ellipsis("actions-create-copy"), <Copy />, STUDY_KEYS.createCopy)}
         {item({ id: "deleteNote" }, tr("studying-delete-note"), <Trash2 />, "Ctrl+Del", { danger: true })}
         <MenuSeparator />
-        {item({ id: "replay" }, tr("actions-replay-audio"), <Volume2 />, "R")}
-        {item({ id: "pauseAudio" }, tr("studying-pause-audio"), <Pause />, STUDY_KEYS.pauseAudio, { disabled: false })}
-        {item({ id: "seek", secs: -SEEK_SECS }, tr("studying-audio-5s"), <Rewind />, STUDY_KEYS.seekBack, { disabled: false })}
-        {item({ id: "seek", secs: SEEK_SECS }, tr("studying-audio-and5s"), <FastForward />, STUDY_KEYS.seekForward, { disabled: false })}
-        {item({ id: "recordVoice" }, tr("studying-record-own-voice"), <Mic />, STUDY_KEYS.recordVoice, { disabled: false })}
-        {item({ id: "replayVoice" }, tr("studying-replay-own-voice"), <AudioLines />, STUDY_KEYS.replayVoice, { disabled: false })}
+        <SubMenu label={tr("deck-config-audio-title")} icon={<Volume2 />}>
+          {item({ id: "replay" }, tr("actions-replay-audio"), <Volume2 />, "R")}
+          {item({ id: "pauseAudio" }, tr("studying-pause-audio"), <Pause />, STUDY_KEYS.pauseAudio, { disabled: false })}
+          {item({ id: "seek", secs: -SEEK_SECS }, tr("studying-audio-5s"), <Rewind />, STUDY_KEYS.seekBack, { disabled: false })}
+          {item({ id: "seek", secs: SEEK_SECS }, tr("studying-audio-and5s"), <FastForward />, STUDY_KEYS.seekForward, { disabled: false })}
+          {item({ id: "recordVoice" }, tr("studying-record-own-voice"), <Mic />, STUDY_KEYS.recordVoice, { disabled: false })}
+          {item({ id: "replayVoice" }, tr("studying-replay-own-voice"), <AudioLines />, STUDY_KEYS.replayVoice, { disabled: false })}
+        </SubMenu>
         <MenuCheckItem checked={autoAdvance} shortcut={STUDY_KEYS.toggleAutoAdvance} onSelect={() => run({ id: "toggleAutoAdvance" })}>
           {tr("actions-auto-advance")}
         </MenuCheckItem>

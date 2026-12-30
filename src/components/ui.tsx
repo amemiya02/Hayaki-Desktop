@@ -312,14 +312,15 @@ export function Switch({
 export const Menu = DropdownMenu.Root;
 export const MenuTrigger = DropdownMenu.Trigger;
 
+/** A menu taller than the room it has scrolls, with its first and last items clear of the edge. */
 export const menuSurface =
-  "z-50 min-w-[200px] rounded-[10px] border border-line bg-raised p-1 shadow-pop " +
-  "data-[state=open]:animate-pop-in";
+  "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain scroll-py-1 " +
+  "rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in";
 
 export function MenuContent({ children, align = "end", side }: { children: ReactNode; align?: "start" | "end" | "center"; side?: "top" | "bottom" | "left" | "right" }) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content align={align} side={side} sideOffset={6} className={menuSurface}>
+      <DropdownMenu.Content align={align} side={side} sideOffset={6} collisionPadding={8} className={menuSurface}>
         {children}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
@@ -330,8 +331,8 @@ export const menuItemClass =
   "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
   "data-[highlighted]:bg-accent-soft data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2";
 
-export function MenuShortcut({ children }: { children: ReactNode }) {
-  return <span className="tabular ms-auto ps-6 text-caption text-ink-3">{typeof children === "string" ? displayChord(children) : children}</span>;
+export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={cn("tabular ms-auto ps-6 text-caption text-ink-3", className)}>{typeof children === "string" ? displayChord(children) : children}</span>;
 }
 
 export function MenuItem({
@@ -359,7 +360,11 @@ export function MenuItem({
   );
 }
 
-/** A toggle row. With an `icon` the check trails the row, so the icon column lines up with plain items. */
+/**
+ * A toggle row. Its check stands where other rows have their icon; a row with
+ * an `icon` of its own has it before the shortcut. Either way the check keeps
+ * its room while off, and text and shortcuts line up with the plain items'.
+ */
 export function MenuCheckItem({
   children,
   checked,
@@ -373,28 +378,19 @@ export function MenuCheckItem({
   shortcut?: string;
   icon?: ReactNode;
 }) {
+  const check = (
+    <span className={cn("size-4 shrink-0", icon && "ms-auto")}>
+      <DropdownMenu.ItemIndicator>
+        <Check />
+      </DropdownMenu.ItemIndicator>
+    </span>
+  );
   return (
-    <DropdownMenu.CheckboxItem checked={checked} onSelect={onSelect} className={cn(menuItemClass, !icon && "ps-8")}>
-      {icon ? (
-        <>
-          {icon}
-          {children}
-          {shortcut && <MenuShortcut>{shortcut}</MenuShortcut>}
-          <span className={cn("grid size-4 shrink-0 place-items-center", shortcut ? "ms-2" : "ms-auto")}>
-            <DropdownMenu.ItemIndicator className="inline-flex">
-              <Check />
-            </DropdownMenu.ItemIndicator>
-          </span>
-        </>
-      ) : (
-        <>
-          <DropdownMenu.ItemIndicator className="absolute start-2.5 inline-flex">
-            <Check />
-          </DropdownMenu.ItemIndicator>
-          {children}
-          {shortcut && <MenuShortcut>{shortcut}</MenuShortcut>}
-        </>
-      )}
+    <DropdownMenu.CheckboxItem checked={checked} onSelect={onSelect} className={menuItemClass}>
+      {icon ?? check}
+      {children}
+      {icon && check}
+      {shortcut && <MenuShortcut className={icon ? "ms-0 ps-0" : undefined}>{shortcut}</MenuShortcut>}
     </DropdownMenu.CheckboxItem>
   );
 }
@@ -416,7 +412,7 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
         <ChevronRight className="ms-auto rtl:rotate-180" />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.SubContent sideOffset={4} className={menuSurface}>
+        <DropdownMenu.SubContent sideOffset={4} collisionPadding={8} className={menuSurface}>
           {children}
         </DropdownMenu.SubContent>
       </DropdownMenu.Portal>
