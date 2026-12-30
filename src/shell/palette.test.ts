@@ -105,10 +105,24 @@ describe("the settings in the palette", () => {
     for (const label of DECK_OPTIONS) expect(options.includes(`"${label()}"`), label()).toBe(true);
   });
 
+  it("leave out of Deck Options only the rows that FSRS replaces", () => {
+    const page = sources["/src/screens/deck-options/sections.tsx"] + sources["/src/screens/deck-options/FsrsSection.tsx"];
+    const rows = new Set([...page.matchAll(/ label=\{tr\("([^"]+)"\)\}/g)].map(([, row]) => row));
+    const found = DECK_OPTIONS.map((label) => label());
+    expect([...rows].filter((row) => !found.includes(row))).toEqual(["scheduling-graduating-interval", "scheduling-easy-interval", "scheduling-minimum-interval"]);
+    expect(found).toEqual(expect.arrayContaining(["deck-config-easy-days-title", "deck-config-weights", "deck-config-custom-scheduling"]));
+  });
+
   it("name each pane as its tab does", () => {
     const tabs = sources["/src/screens/settings/panes.tsx"];
     for (const [pane, label] of Object.entries(PANE_LABELS)) expect(tabs).toMatch(new RegExp(`id: "${pane}",.*\\("${key(label)}"\\)`));
   });
+});
+
+it("keeps the focus in the palette's field through a click, as an entry may only type into it", () => {
+  const source = import.meta.glob<string>("./CommandPalette.tsx", { query: "?raw", import: "default", eager: true })["./CommandPalette.tsx"];
+  // cmdk's list and frame would take it.
+  expect(source).toMatch(/<Command [^>]*onMouseDown=/);
 });
 
 describe("the current screen in the palette", () => {

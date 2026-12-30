@@ -72,7 +72,7 @@ export const SETTINGS: { pane: SettingsPane; label: () => string; section?: () =
   { pane: "advanced", label: () => tac("apiKey"), section: () => tac("title") },
 ];
 
-/** The rows of Deck Options by their labels. Those that FSRS replaces are left out, but not the one it is known for. */
+/** The rows of Deck Options by their labels, FSRS's own too while it is off. Only those that it replaces are left out. */
 export const DECK_OPTIONS: readonly (() => string)[] = [
   () => "FSRS",
   ...[
@@ -91,6 +91,9 @@ export const DECK_OPTIONS: readonly (() => string)[] = [
     "deck-config-interday-step-priority",
     "deck-config-review-sort-order",
     "deck-config-desired-retention",
+    "deck-config-weights",
+    "deck-config-reschedule-cards-on-change",
+    "deck-config-health-check",
     "deck-config-bury-new-siblings",
     "deck-config-bury-review-siblings",
     "deck-config-bury-interday-learning-siblings",
@@ -104,7 +107,11 @@ export const DECK_OPTIONS: readonly (() => string)[] = [
     "deck-config-wait-for-audio",
     "deck-config-question-action",
     "deck-config-answer-action",
+    "deck-config-easy-days-title",
     "scheduling-maximum-interval",
+    "deck-config-historical-retention",
+    "deck-config-ignore-before",
+    "deck-config-custom-scheduling",
   ].map((key) => () => tr(key)),
 ];
 

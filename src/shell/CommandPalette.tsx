@@ -323,7 +323,8 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
         >
           <RadixDialog.Title className="sr-only">{t("palette.title")}</RadixDialog.Title>
           <RadixDialog.Description className="sr-only">{t("palette.placeholder")}</RadixDialog.Description>
-          <Command loop shouldFilter={false} label={t("palette.title")}>
+          {/* A click leaves the focus in the field, which cmdk's list and frame would take: an entry may only type into it. */}
+          <Command loop shouldFilter={false} label={t("palette.title")} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
             <div className="flex items-center gap-2.5 border-b border-line px-4">
               <Search className="size-4 text-ink-3" />
               <Command.Input
