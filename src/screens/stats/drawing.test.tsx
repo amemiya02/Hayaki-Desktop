@@ -27,10 +27,13 @@ vi.mock("./Heatmap", async (importOriginal) => {
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
+import type { ChartLine } from "./Chart";
+import { buildFutureDue, gatherFutureDue, type GraphRange } from "./data";
 import {
   AddedSection,
   CalendarSection,
   CardCountsSection,
+  FutureDueSection,
   HoursSection,
   IntervalsSection,
   ReviewsSection,
@@ -38,12 +41,13 @@ import {
   type SectionProps,
 } from "./sections";
 
+const browse = vi.fn();
 const props: Omit<SectionProps, "data"> = {
   range: "month",
   revlogRange: "all",
   prefs: { calendarFirstDayOfWeek: 0, cardCountsSeparateInactive: true, futureDueShowBacklog: true },
   setPref: () => {},
-  browse: () => {},
+  browse,
 };
 
 /** The section's markup and, when it has one, what its bar chart was given. */
@@ -57,8 +61,57 @@ function draw(Section: (props: SectionProps) => React.ReactNode, fields: Record<
   return { html, texts, chart: charts.at(-1)! };
 }
 
+const total = (bar: { segments: { value: number }[] }) => bar.segments.reduce((sum, s) => sum + s.value, 0);
+const ends = (line: ChartLine) => [line.points[0][1], line.points.at(-1)![1]];
+
 beforeEach(() => {
   charts.length = 0;
+  browse.mockClear();
+});
+
+describe("Future Due", () => {
+  const due = { [-340]: 7, [-2]: 3, [-1]: 11, 0: 9, 1: 5, 10: 2, 60: 4, 200: 6, 400: 1 };
+  const futureDue = (futureDue: Record<number, number>) => ({ futureDue: { futureDue, haveBacklog: true, dailyLoad: 3 } });
+  const ranges: GraphRange[] = ["month", "threeMonths", "year", "all"];
+
+  it.each(ranges)("draws what is overdue as one bar and leaves the coming days alone: %s", (range) => {
+    const { chart, html } = draw(FutureDueSection, futureDue(due), { range });
+    const source = gatherFutureDue(futureDue(due) as unknown as GraphsResponse);
+    const coming = buildFutureDue(source, range, false)!;
+    expect(total(chart.lead!)).toBe(7 + 3 + 11);
+    expect(chart.bars.map((b) => [b.x0, b.x1, total(b)])).toEqual(coming.histogram.bins.map((b) => [b.x0, b.x1, b.value]));
+    expect(chart.domain).toEqual(coming.histogram.domain);
+    expect(ends(chart.line!)).toEqual([21, buildFutureDue(source, range, true)!.total]);
+    expect(html).toContain("browsing-sidebar-overdue");
+  });
+
+  it("opens the overdue Cards in Browse", () => {
+    draw(FutureDueSection, futureDue(due)).chart.lead!.onActivate!();
+    expect(browse).toHaveBeenCalledWith('"prop:due<0"');
+  });
+
+  it("has no such bar with Backlog off or nothing overdue", () => {
+    const off = { ...props.prefs, futureDueShowBacklog: false };
+    expect(draw(FutureDueSection, futureDue(due), { prefs: off }).chart.lead).toBeUndefined();
+    expect(draw(FutureDueSection, futureDue({ 0: 4, 3: 1 })).chart.lead).toBeUndefined();
+  });
+
+  it("cuts the bar above twice the busiest coming day, and then prints its number", () => {
+    const read = (overdue: number) => {
+      const { html } = draw(FutureDueSection, futureDue({ [-5]: overdue, 0: 1000, 3: 10 }));
+      const gridlines = [...html.matchAll(/<text[^>]*text-anchor="end"[^>]*>([^<]*)</g)].map(([, text]) => text);
+      return { gridlines, printed: html.match(/<text[^>]*font-weight="600"[^>]*>([^<]*)</)?.[1] };
+    };
+    expect(read(2000)).toEqual({ gridlines: ["0", "500", "1,000", "1,500", "2,000"], printed: undefined });
+    expect(read(2001)).toEqual({ gridlines: ["0", "500", "1,000"], printed: "2,001" });
+  });
+
+  it.each(ranges)("still draws a backlog with nothing after it: %s", (range) => {
+    const { chart, html } = draw(FutureDueSection, futureDue({ [-5]: 12, [-3]: 1 }), { range });
+    expect(total(chart.lead!)).toBe(13);
+    expect(chart.line).toBeUndefined();
+    expect(html).not.toContain("NaN");
+  });
 });
 
 describe("axes", () => {

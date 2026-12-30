@@ -139,6 +139,12 @@ export interface Bar {
   onActivate?: () => void;
 }
 
+/** What came before the chart's first day, as one bar with a space after it. */
+export interface LeadBar extends Omit<Bar, "x0" | "x1"> {
+  /** Stands under the bar. */
+  label: string;
+}
+
 export interface ChartLine {
   /** Points in domain units and line units. */
   points: [number, number][];
@@ -148,16 +154,22 @@ export interface ChartLine {
   defined?: (index: number) => boolean;
 }
 
+/** Between the lead bar and the first day. */
+const LEAD_GAP = 12;
+/** So that the lead bar can be pointed at beside many thin ones. */
+const LEAD_MIN = 12;
+
 function topRounded(x: number, y: number, w: number, h: number, radius: number): string {
   const r = Math.max(0, Math.min(radius, w / 2, h));
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-const barTotal = (bar: Bar) => bar.segments.reduce((s, seg) => s + seg.value, 0);
+const barTotal = (bar: Pick<Bar, "segments">) => bar.segments.reduce((s, seg) => s + seg.value, 0);
 
 export interface BarChartProps {
   bars: Bar[];
   domain: [number, number];
+  lead?: LeadBar;
   xTicks?: { value: number; label: string }[];
   /** What the first and the last label say, on an axis of days. */
   xEnds?: [string, string];
@@ -190,6 +202,7 @@ export function BarChart(props: BarChartProps) {
 export function BarChartBody({
   bars,
   domain,
+  lead,
   xTicks,
   xEnds,
   xFormat = (n) => num(n),
@@ -206,20 +219,31 @@ export function BarChartBody({
   const [keyboard, setKeyboard] = useState(false);
   const descId = useId();
 
-  const most = Math.max(0, ...bars.map(barTotal)) || 1;
+  const drawn: Omit<Bar, "x0" | "x1">[] = lead ? [lead, ...bars] : bars;
+  const tallest = Math.max(0, ...bars.map(barTotal));
+  // A lead bar far above the rest would flatten them: it is cut, and its number printed.
+  const cut = !!lead && tallest > 0 && barTotal(lead) > 2 * tallest;
+  const most = (cut ? 1.15 * tallest : Math.max(tallest, lead ? barTotal(lead) : 0)) || 1;
   // Percentages have four steps, so then the bars do too: every label is on a gridline.
   const yStep = line?.share ? step(most / 4, true) : step(most / 5);
-  const rows = line?.share ? 4 : Math.ceil(most / yStep);
-  const yTicks = Array.from({ length: rows + 1 }, (_, i) => i * yStep);
+  const rows = cut ? most / yStep : line?.share ? 4 : Math.ceil(most / yStep);
+  const yTicks = Array.from({ length: Math.floor(rows) + 1 }, (_, i) => i * yStep);
   const yLabels = yTicks.map((t) => yFormat(t, yStep));
   const lineStep = line ? (line.share ? 1 / rows : step(Math.max(...line.points.map(([, v]) => v)) / rows, true)) : 0;
   const lineLabels = line ? yTicks.map((_, i) => (line.share ? `${num(i * lineStep * 100, 0)}%` : yFormat(i * lineStep, lineStep))) : [];
 
-  const top = 12;
+  const top = cut ? 18 : 12;
   const bottom = height - 22;
   const left = Math.max(...yLabels.map(labelWidth)) + 10;
   const right = width - (line ? Math.max(...lineLabels.map(labelWidth)) + 10 : 0);
-  const x = linear(domain, [left, right]);
+
+  // The first bar's share of the scale. The lead bar is as wide, in a slot its label fits in.
+  const [first, last] = domain;
+  const unit = bars[0].x1 - bars[0].x0;
+  const share = unit / (last - first || 1);
+  const leadSlot = lead ? Math.max(labelWidth(lead.label), ((right - left - LEAD_GAP) * share) / (1 + share)) : 0;
+  const start = lead ? left + leadSlot + LEAD_GAP : left;
+  const x = linear(domain, [start, right]);
   const y = linear([0, rows * yStep], [bottom, top]);
   const yl = linear([0, rows * lineStep], [bottom, top]);
 
@@ -231,20 +255,23 @@ export function BarChartBody({
     const w = Math.max(0, slot - g);
     return { px0, slot, bx: px0 + (slot - w) / 2, w };
   });
-  const focusable = bars.map((_, i) => i).filter((i) => geometry[i].w > 0);
+  if (lead) {
+    const w = Math.max(LEAD_MIN, geometry[0].w);
+    geometry.unshift({ px0: left, slot: leadSlot, bx: left + (leadSlot - w) / 2, w });
+  }
+  const focusable = drawn.map((_, i) => i).filter((i) => geometry[i].w > 0);
 
   // One day's number stands under the middle of its bar.
-  const [first, last] = domain;
-  const middle = bars[0].x1 - bars[0].x0 === 1 ? 0.5 : 0;
+  const middle = unit === 1 ? 0.5 : 0;
   const xLabels = placeLabels(
     xTicks?.map((t) => ({ at: x(t.value), text: t.label })) ?? [
       ...(xEnds ? [{ at: x(first + middle), text: xEnds[0] }] : []),
-      ...ticks(first, last, Math.max(2, Math.floor((right - left) / 72)))
+      ...ticks(first, last, Math.max(2, Math.floor((right - start) / 72)))
         .filter((value) => Number.isInteger(value) && value + middle <= last)
         .map((value) => ({ at: x(value + middle), text: xFormat(value) })),
       ...(xEnds ? [{ at: x(last - middle), text: xEnds[1] }] : []),
     ],
-    0,
+    lead ? start : 0,
     right,
   );
 
@@ -256,9 +283,9 @@ export function BarChartBody({
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = focusable[Math.max(0, pos - 1)];
     else if (e.key === "Home") next = focusable[0];
     else if (e.key === "End") next = focusable[focusable.length - 1];
-    else if ((e.key === "Enter" || e.key === " ") && active !== null && bars[active].onActivate) {
+    else if ((e.key === "Enter" || e.key === " ") && active !== null && drawn[active].onActivate) {
       e.preventDefault();
-      bars[active].onActivate?.();
+      drawn[active].onActivate?.();
       return;
     }
     if (next !== null && next !== undefined) {
@@ -280,9 +307,10 @@ export function BarChartBody({
         ).d
     : "";
 
-  const activeBar = active !== null ? bars[active] : null;
+  const activeBar = active !== null ? drawn[active] : null;
   const activeGeom = active !== null ? geometry[active] : null;
-  const activeTop = activeBar ? y(barTotal(activeBar)) : 0;
+  // The tooltip stands on its bar, and on the number of one that is cut.
+  const activeTop = activeBar && !(cut && active === 0) ? y(barTotal(activeBar)) : 0;
 
   return (
     <>
@@ -322,7 +350,7 @@ export function BarChartBody({
               )}
             </g>
           ))}
-          {xLabels.map((l) => (
+          {[...(lead ? [{ at: left + leadSlot / 2, text: lead.label }] : []), ...xLabels].map((l) => (
             <text key={`x${l.at}`} x={l.at} y={bottom + 15} textAnchor="middle" fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
               {l.text}
             </text>
@@ -341,7 +369,7 @@ export function BarChartBody({
               transition: "transform 260ms var(--ease-out)",
             }}
           >
-            {bars.map((b, i) => {
+            {drawn.map((b, i) => {
               const { bx, w } = geometry[i];
               if (w <= 0) return null;
               let base = 0;
@@ -351,7 +379,7 @@ export function BarChartBody({
                   {visible.map((s, j) => {
                     const y0 = y(base);
                     base += s.value;
-                    const y1 = y(base);
+                    const y1 = Math.max(top, y(base));
                     const h = Math.max(0, y0 - y1);
                     const isTop = j === visible.length - 1;
                     return isTop ? (
@@ -363,7 +391,13 @@ export function BarChartBody({
                 </g>
               );
             })}
+            {cut && <path d={`M${geometry[0].bx},${top + 18}l${geometry[0].w},-6`} stroke="var(--surface)" strokeWidth={3} />}
           </g>
+          {cut && (
+            <text x={left + leadSlot / 2} y={top - 6} textAnchor="middle" fontSize={LABEL_SIZE} fontWeight={600} fill="var(--ink-2)" className="tabular">
+              {num(barTotal(lead))}
+            </text>
+          )}
 
           {/* the line, on an edge in the panel's colour that parts it from the bars */}
           {linePath && (
@@ -380,7 +414,7 @@ export function BarChartBody({
           )}
 
           {/* hit areas */}
-          {bars.map((b, i) => {
+          {drawn.map((b, i) => {
             const { px0, slot, w } = geometry[i];
             if (w <= 0) return null;
             return (
@@ -408,7 +442,7 @@ export function BarChartBody({
         {keyboard && activeBar ? tipText(activeBar.tip) : ""}
       </p>
       {activeBar && activeGeom && (
-        <Floating x={activeGeom.px0 + activeGeom.slot / 2} y={Math.max(top, activeTop)} width={width}>
+        <Floating x={activeGeom.px0 + activeGeom.slot / 2} y={activeTop} width={width}>
           <TipCard tip={activeBar.tip} hint={!!activeBar.onActivate} />
         </Floating>
       )}

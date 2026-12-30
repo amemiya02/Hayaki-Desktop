@@ -601,6 +601,7 @@ Statistics draws its own SVG. What is counted and how it is put into bars is Ank
 - **Axes:** 11px tabular `ink-3`, round steps, a gridline for every label. A second axis uses the gridlines of the first; a share runs from 0% to 100% in quarters and never past it. An axis of days has whole days only and names its two ends ("Today", "30 days ago"). A label that does not fit is left out, never cut.
 - **Bars:** 2px corners on top. A state wears its Card-state colour; a measure that is not a state wears the accent at 78% over the surface.
 - **Line:** 2px `ink` with a 5px `surface` edge under it, so it reads over every bar. It is left out when it would only repeat a single bar.
+- **Overdue:** the backlog is one bar at the start of Future Due, 12px before today, in the due green mixed 65% over the surface. Above twice the busiest coming day the axis ends at 1.15 times that day; the bar is cut near its top and its number stands over it.
 - **Key:** 12px `ink-2` under the chart, a 10px square for bars and a 14 by 2px stroke for the line, and only what the chart shows. A chart of one plain series needs none.
 - **Figures:** a 12px `ink-3` label over a 14px / 500 value that never wraps. Without room for one line they break in the middle.
 - **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade.

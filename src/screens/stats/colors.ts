@@ -18,6 +18,9 @@ export const stateColor: Record<CardState, string> = {
   buried: "var(--buried)",
 };
 
+/** Cards due before today, in one bar beside the days to come. */
+export const overdueColor = "color-mix(in oklab, var(--count-due) 65%, var(--surface))";
+
 /** Reviews in filtered Decks, which are not a Card state. */
 export const filteredColor = "var(--stat-filtered)";
 

@@ -13,7 +13,7 @@ import { ts } from "@/lib/strings/stats";
 import { timeStep } from "./axis";
 import { buildCalendar, dailyTotals } from "./calendar";
 import { BarChart, ChartEmpty, Legend, type Bar, type ChartLine, type LegendItem, type Tip } from "./Chart";
-import { answerColor, filteredColor, lineColor, measureColor, stateColor } from "./colors";
+import { answerColor, filteredColor, lineColor, measureColor, overdueColor, stateColor } from "./colors";
 import {
   addedQuery,
   buildAdded,
@@ -35,6 +35,8 @@ import {
   gatherFutureDue,
   gatherReviews,
   intervalQuery,
+  OVERDUE_QUERY,
+  overdueCount,
   percentQuery,
   retentionRatio,
   reviewDays,
@@ -91,24 +93,25 @@ const figureClass = (value: number, weight = "font-medium") => (value > 0 ? `${w
 const dayEnds = (first: number, last: number): [string, string] => [dayLabel(first, first + 1), dayLabel(last, last + 1)];
 
 /** The total so far at the end of each bin, unless it would only repeat a single bar. */
-function runningLine(bins: { x0: number; x1: number; value: number }[], running: number[]): ChartLine | undefined {
-  if (bins.filter((b) => b.value > 0).length < 2) return undefined;
-  const points: [number, number][] = [[bins[0].x0, 0], ...bins.map((b, i): [number, number] => [b.x1, running[i]])];
+function runningLine(bins: { x0: number; x1: number; value: number }[], running: number[], before = 0): ChartLine | undefined {
+  if (bins.filter((b) => b.value > 0).length + (before ? 1 : 0) < 2) return undefined;
+  const points: [number, number][] = [[bins[0].x0, before], ...bins.map((b, i): [number, number] => [b.x1, running[i]])];
   // Anki's last bin has no width; its Cards belong to the end of the bar before it.
   return { points: points.filter(([x], i) => x !== points[i + 1]?.[0]) };
 }
 
 const runningTotalKey = (): LegendItem => ({ label: tr("statistics-running-total"), color: lineColor, line: true });
 
-/** Bars for a one-colour histogram with an optional running total. */
+/** Bars for a one-colour histogram with an optional running total, which starts at what came `before` them. */
 function histogramBars(
   h: Histogram,
   color: (x0: number) => string,
   tip: (b: Histogram["bins"][number], running: number) => Tip,
   query?: (b: Histogram["bins"][number]) => string,
   browse?: (q: string) => void,
+  before = 0,
 ): { bars: Bar[]; line?: ChartLine } {
-  const running = cumulative(h.bins);
+  const running = cumulative(h.bins).map((n) => before + n);
   const bars = h.bins.map((b, i) => ({
     x0: b.x0,
     x1: b.x1,
@@ -116,7 +119,7 @@ function histogramBars(
     tip: tip(b, running[i]),
     onActivate: query && browse && b.entries > 0 ? () => browse(query(b)) : undefined,
   }));
-  return { bars, line: h.showArea ? runningLine(h.bins, running) : undefined };
+  return { bars, line: h.showArea ? runningLine(h.bins, running, before) : undefined };
 }
 
 /* ------------------------------ Today ------------------------------ */
@@ -161,22 +164,23 @@ function studiedLine(cards: number, secs: number): string {
 
 export function FutureDueSection({ data, range, prefs, setPref, browse }: SectionProps) {
   const source = useMemo(() => gatherFutureDue(data), [data]);
+  // Anki's figures, whose average spreads the backlog over the days it was due on.
   const r = buildFutureDue(source, range, prefs.futureDueShowBacklog);
+  // The chart has one bar for all of those days, or they would leave the coming ones a sliver.
+  const overdue = prefs.futureDueShowBacklog ? overdueCount(source) : 0;
+  const coming = r && (buildFutureDue(source, range, false) ?? buildFutureDue({ ...source, dueCounts: new Map([[0, 0]]) }, range, false));
+  const dueLines = (cards: number, running: number) => [trs("statistics-cards-due", { cards }), `${tr("statistics-running-total")}: ${num(running)}`];
   const chart =
-    r &&
+    coming &&
     histogramBars(
-      r.histogram,
+      coming.histogram,
       () => stateColor.young,
-      (b, running) => {
-        const [s, e] = futureDueDays(b, r.xMax);
-        return {
-          title: dayLabel(s, e),
-          lines: [trs("statistics-cards-due", { cards: b.value }), `${tr("statistics-running-total")}: ${num(running)}`],
-        };
-      },
-      (b) => futureDueQuery(b, r.xMax),
+      (b, running) => ({ title: dayLabel(...futureDueDays(b, coming.xMax)), lines: dueLines(b.value, running) }),
+      (b) => futureDueQuery(b, coming.xMax),
       browse,
+      overdue,
     );
+  const overdueLabel = tr("browsing-sidebar-overdue");
   return (
     <Panel
       title={tr("statistics-future-due-title")}
@@ -187,13 +191,30 @@ export function FutureDueSection({ data, range, prefs, setPref, browse }: Sectio
         )
       }
     >
-      {r && chart ? (
+      {r && coming && chart ? (
         <>
-          <BarChart label={tr("statistics-future-due-title")} bars={chart.bars} domain={r.histogram.domain} line={chart.line} />
+          <BarChart
+            label={tr("statistics-future-due-title")}
+            bars={chart.bars}
+            domain={coming.histogram.domain}
+            lead={
+              overdue > 0
+                ? {
+                    label: overdueLabel,
+                    segments: [{ value: overdue, color: overdueColor }],
+                    tip: { title: overdueLabel, lines: dueLines(overdue, overdue) },
+                    onActivate: () => browse(OVERDUE_QUERY),
+                  }
+                : undefined
+            }
+            xEnds={dayEnds(0, lastDay(coming.histogram.bins))}
+            line={chart.line}
+          />
           {chart.line && <Legend items={[runningTotalKey()]} />}
           <Figures
             items={[
               { label: tr("statistics-total"), value: trs("statistics-reviews", { reviews: r.total }) },
+              ...(overdue > 0 ? [{ label: overdueLabel, value: trs("statistics-reviews", { reviews: overdue }) }] : []),
               { label: tr("statistics-average"), value: trs("statistics-reviews-per-day", { count: r.averagePerDay }) },
               { label: tr("statistics-due-tomorrow"), value: trs("statistics-reviews", { reviews: r.dueTomorrow }) },
               { label: tr("statistics-daily-load"), value: trs("statistics-reviews-per-day", { count: r.dailyLoad }) },
@@ -205,6 +226,12 @@ export function FutureDueSection({ data, range, prefs, setPref, browse }: Sectio
       )}
     </Panel>
   );
+}
+
+/** The day the last bar is labelled with: its own when it covers one, otherwise the end of its range. */
+function lastDay(bins: Histogram["bins"]): number {
+  const last = bins.filter((b) => b.x1 > b.x0).pop();
+  return last ? (last.x1 - last.x0 === 1 ? last.x0 : last.x1) : 0;
 }
 
 /* ------------------------------ Calendar ------------------------------ */

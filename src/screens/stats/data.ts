@@ -118,6 +118,13 @@ export function buildFutureDue(source: FutureDueData, range: GraphRange, include
   };
 }
 
+/** Every Card due before today, which the chart draws as one bar. */
+export function overdueCount(source: FutureDueData): number {
+  return sum([...source.dueCounts].filter(([day]) => day < 0).map(([, cards]) => cards));
+}
+
+export const OVERDUE_QUERY = '"prop:due<0"';
+
 export function futureDueQuery(b: HBin, xMax: number): string {
   const start = b.x0;
   // x1 in the last bin is inclusive
