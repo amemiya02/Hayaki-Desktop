@@ -35,35 +35,61 @@ export interface DraftHost {
 
 const nobody: DraftHost = { onState: () => undefined, composing: () => false, onAppend: () => undefined };
 
-/** Pictures and sounds on their way into a Note: each is stored first, and only then is there something to insert. */
+/** A place in a field: its text on both sides of it, as it is stored. */
+export interface Spot {
+  index: number;
+  before: string;
+  after: string;
+}
+
+/** Pictures or sounds on their way into a field: each is stored first, and only then is there something to insert. */
+export interface Arrival {
+  /** Ends, and never rejects, once each file has a name in the media folder or could not be stored. */
+  readonly stored: Promise<{ files: string[]; failed: string[] }>;
+  /** Where they would go now. */
+  spot(): Spot;
+  /** Puts them there on screen. */
+  place(files: string[]): void;
+}
+
+/** The files on their way into one Note. */
 export class Arrivals {
-  private readonly running = new Set<Promise<void>>();
-  /** The names of all files that could not be stored, in the order they failed. */
-  private readonly failed: string[] = [];
-  /** How many of those the person knows about. */
-  private known = 0;
+  private readonly running = new Map<Arrival, Promise<void>>();
+  /** The names of those that could not be stored, until the person goes on without them. */
+  private failed: string[] = [];
 
   get pending(): boolean {
     return this.running.size > 0;
   }
 
-  /** `work` ends once its files are in their field, with the names of those that could not be stored. */
-  track(work: Promise<string[]>): void {
-    const done = work.then((names) => void this.failed.push(...names)).finally(() => this.running.delete(done));
-    this.running.add(done);
+  track(arrival: Arrival): void {
+    const done = arrival.stored.then(({ files, failed }) => {
+      // Handed over meanwhile.
+      if (!this.running.delete(arrival)) return;
+      const { failed: before } = this;
+      if (files.length) arrival.place(files);
+      // Only now: placing them changes the field, as typing in it does.
+      this.failed = [...before, ...failed];
+    });
+    this.running.set(arrival, done);
   }
 
   /** The person went on after what has failed so far. */
   acknowledge(): void {
-    this.known = this.failed.length;
+    this.failed = [];
   }
 
-  /** Resolves when nothing is on its way any more, to the names of the files that failed and were not acknowledged. */
-  async settled(): Promise<string[]> {
-    const from = this.known;
-    while (this.pending) await Promise.all(this.running);
-    this.acknowledge();
-    return this.failed.slice(from);
+  /** Resolves when nothing is on its way any more. */
+  async settled(): Promise<void> {
+    while (this.pending) await Promise.all(this.running.values());
+  }
+
+  /** Hands over what is on its way, which is then not put on screen, and the names of those that failed before. */
+  take(): { arrivals: Arrival[]; failed: string[] } {
+    const taken = { arrivals: [...this.running.keys()], failed: this.failed };
+    this.running.clear();
+    this.failed = [];
+    return taken;
   }
 }
 

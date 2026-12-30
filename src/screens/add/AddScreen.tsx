@@ -31,7 +31,7 @@ import { ts } from "@/lib/strings/shell";
 import { startImageOcclusion } from "@/screens/image-occlusion";
 import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
-import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome } from "./add-step";
+import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome, type Pressed } from "./add-step";
 import { useAddHistory } from "./history";
 import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
@@ -139,7 +139,8 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   const [sticky, setSticky] = useState<boolean[]>([]);
   const [adding, setAdding] = useState(false);
   const [triedAdd, setTriedAdd] = useState(false);
-  const [confirmCloze, setConfirmCloze] = useState<Note | null>(null);
+  /** Set while Anki's question about a missing cloze deletion is open; takes the answer. */
+  const [askingCloze, setAskingCloze] = useState<((add: boolean) => void) | null>(null);
   const [chooser, setChooser] = useState<"notetype" | "deck" | null>(null);
   const [panel, setPanelState] = useState(loadPanel);
   const [wide, setWide] = useState(true);
@@ -338,8 +339,9 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     readyRef.current?.();
   }, [ready]);
 
-  // Typed or prefilled content asks before the window closes; Add empties it.
-  const dirty = hasContent(fields, sticky);
+  // Typed or prefilled content asks before the window closes; Add empties it. A Note being added
+  // exists only here until the collection has it, whatever the fields hold by now.
+  const dirty = adding || hasContent(fields, sticky);
   const dirtyRef = useRef(onDirtyChange);
   dirtyRef.current = onDirtyChange;
   useEffect(() => dirtyRef.current?.(dirty), [dirty]);
@@ -353,13 +355,13 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
 
   const check = useFieldsCheck(0n, notetype?.id, fields);
 
-  const resetAfterAdd = (sent: Note) => {
+  const resetAfterAdd = ({ note: { fields: pressed } }: Pressed) => {
     const { template: base, sticky: pinned, fields: current } = latest.current;
     // Text an input method has not finished is not in `current` yet; emptying its field would lose it.
     const composingIn = composing.current ? document.activeElement?.closest<HTMLElement>("[data-field-index]")?.dataset.fieldIndex : undefined;
     const keep = pinned.map((pin, i) => pin || String(i) === composingIn);
-    const next = fieldsAfterAdd(current, sent.fields, keep, base?.fields ?? []);
-    const typing = composing.current || current.some((value, i) => value !== sent.fields[i]);
+    const next = fieldsAfterAdd(current, pressed, keep, base?.fields ?? []);
+    const typing = composing.current || current.some((value, i) => value !== pressed[i]);
     latest.current.fields = next;
     setFields(next);
     setTriedAdd(false);
@@ -373,19 +375,19 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         toast.error(te("addFailed"), { description: outcome.names.map((name) => te("attachFailed", { name })).join("\n") });
         return;
       case "refused":
+        setTriedAdd(true);
         toast.error(checkMessage(outcome.state));
         if (outcome.state === CheckState.EMPTY) editor.current?.focusField(0);
         return;
-      case "noCloze":
-        setConfirmCloze(outcome.note);
+      case "declined":
         return;
       case "failed":
         toast.error(te("addFailed"), { description: errorMessage(outcome.error) });
         return;
       case "added": {
-        const { note, noteId } = outcome;
-        resetAfterAdd(note);
-        const deck = deckItems.find((d) => d.id === outcome.deckId)?.name ?? "";
+        const { pressed, note, noteId } = outcome;
+        resetAfterAdd(pressed);
+        const deck = deckItems.find((d) => d.id === pressed.deckId)?.name ?? "";
         useAddHistory.getState().push({
           id: noteId,
           text: htmlToText(note.fields[0] ?? "") || htmlToText(note.fields.join(" ")),
@@ -407,18 +409,22 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   const form = useRef<AddForm | null>(null);
   form.current = {
     arriving,
-    note: () => {
-      const { template: base, notetype: nt } = latest.current;
-      if (!base || !nt || isImageOcclusion(nt) || composing.current) return null;
+    press: () => {
+      const { template: base, notetype: nt, deckId: deck } = latest.current;
+      if (!base || !nt || deck === null || isImageOcclusion(nt) || composing.current) return null;
       const committedTags = editor.current?.commitTags() ?? latest.current.tags;
-      setTriedAdd(true);
-      return { ...base, fields: [...latest.current.fields], tags: [...committedTags] };
+      return { note: { ...base, fields: [...latest.current.fields], tags: [...committedTags] }, deckId: deck };
     },
-    deckId: () => latest.current.deckId,
+    pinned: (index) => !!latest.current.sticky[index],
+    addWithoutCloze: () => new Promise((answer) => setAskingCloze(() => answer)),
     onRunning: setAdding,
     onOutcome,
   };
   const [adder] = useState(() => new AddStep(() => form.current!));
+  const answerCloze = (add: boolean) => {
+    askingCloze?.(add);
+    setAskingCloze(null);
+  };
 
   const undoAdd = useCallback(async () => {
     const last = added;
@@ -588,7 +594,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         sticky={sticky}
         onToggleSticky={(index) => void toggleSticky(index)}
         notices={notices}
-        onInserting={(work) => arriving.track(work)}
+        arriving={arriving}
         composingRef={composing}
         autoFocus
       />
@@ -711,22 +717,14 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       </div>
 
       <Dialog
-        open={confirmCloze !== null}
-        onOpenChange={(open) => !open && setConfirmCloze(null)}
+        open={askingCloze !== null}
+        onOpenChange={(open) => !open && answerCloze(false)}
         title={tr("actions-add-note")}
         description={tr("adding-you-have-a-cloze-deletion-note")}
         footer={
           <>
-            <Button onClick={() => setConfirmCloze(null)}>{tr("adding-keep-editing")}</Button>
-            <Button
-              variant="primary"
-              autoFocus
-              onClick={() => {
-                const note = confirmCloze;
-                setConfirmCloze(null);
-                if (note) void adder.addAnyway(note);
-              }}
-            >
+            <Button onClick={() => answerCloze(false)}>{tr("adding-keep-editing")}</Button>
+            <Button variant="primary" autoFocus onClick={() => answerCloze(true)}>
               {tr("actions-add")}
             </Button>
           </>

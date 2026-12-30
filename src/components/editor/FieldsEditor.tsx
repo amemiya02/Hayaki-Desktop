@@ -26,17 +26,18 @@ import * as core from "@/lib/anki/generated/core";
 import { Notetype_Config_Kind, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { tr } from "@/lib/i18n";
 import { addMediaBytes, addMediaFromPath } from "@/lib/media";
+import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
 import { mediaUrl } from "@/lib/study/audio";
 
-import { exec, focusAtEnd, insertHtml, insertText, isCommandActive, rememberSelection, surround } from "./dom";
+import { aroundInsertion, exec, focusAtEnd, insertHtml, insertText, insertUnfocused, isCommandActive, rememberSelection, restoreSelection, surround } from "./dom";
 import { EditorField, type FieldConfigView } from "./EditorField";
 import { EditorToolbar, HIGHLIGHT_COLOURS, TEXT_COLOURS, type ColourKind } from "./EditorToolbar";
 import { clozeNumbersIn, clozeSurround, isMathjaxKind, mathSurround, nextClozeNumber, type MathKind } from "./markup";
 import { mathChip, mathStored } from "./mathjax";
 import { isMediaPath, MEDIA_EXTENSIONS, mediaReference } from "./media-src";
 import { isClipboardBitmap, pastedBitmapName } from "./paste";
-import { MATH_INSERTED_EVENT } from "./RichTextInput";
+import { MATH_INSERTED_EVENT, toStored } from "./RichTextInput";
 import { TagEditor, type TagEditorHandle } from "./TagEditor";
 
 export interface FieldsEditorHandle {
@@ -58,8 +59,8 @@ export interface FieldsEditorProps {
   onToggleSticky?: (index: number) => void;
   /** A notice under a field, such as the duplicate warning under the first. */
   notices?: (ReactNode | undefined)[];
-  /** Files are being stored for a field. `work` ends once they are in it, with the names of those that could not be stored. */
-  onInserting?: (work: Promise<string[]>) => void;
+  /** Hears at once of files being stored for these fields: the host may be about to use them. */
+  arriving?: Arrivals;
   /** Takes the files for a field whose input is gone by the time they are stored; without it they go through `onFieldChange`. */
   onAppend?: (index: number, html: string) => void;
   /** Called when an input loses focus, so the host can save at once. */
@@ -130,7 +131,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     sticky,
     onToggleSticky,
     notices,
-    onInserting,
+    arriving,
     onAppend,
     onInputBlur,
     composingRef,
@@ -289,25 +290,14 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     surround(t.element, mathSurround(kind));
   };
 
-  /** Puts stored files where the caret was: display URLs in rich text, bare names in HTML. */
-  const place = ({ element, kind, index }: Target, names: string[]) => {
-    const html = (url?: typeof mediaUrl) => names.map((name) => mediaReference(name, url)).join("");
-    if (element.isConnected) {
-      if (kind === "rich") insertHtml(element, html(mediaUrl));
-      else insertText(element as HTMLTextAreaElement, html());
-      return;
-    }
-    // The field was collapsed or shows its other input, or another Note or Note Type is open.
-    const { fields: current, onFieldChange: change, onAppend: append } = latest.current;
-    const at = Math.min(index, current.length - 1);
-    if (append) append(at, html());
-    else change(at, current[at] + html());
-  };
-
-  /** Stores files for a field, then puts them there. The host hears of it at once: it may be about to use the field. */
-  const insertFiles = (into: Target, names: string[], stored: Promise<string>[]) => {
-    if (into.kind === "rich") rememberSelection(into.element);
-    const work = Promise.allSettled(stored).then((results) => {
+  /** Stores files for a field and puts them where its caret is by then, unless the host takes them before. */
+  const insertFiles = (into: Target, names: string[], storing: Promise<string>[]) => {
+    const { element, kind } = into;
+    if (kind === "rich") rememberSelection(element);
+    // Its input may be gone by then: the field was collapsed or shows its other input, or another
+    // Note or Note Type is open, perhaps with fewer fields. The files then go at the end.
+    const index = () => Math.min(into.index, latest.current.fields.length - 1);
+    const stored = Promise.allSettled(storing).then((results) => {
       const files: string[] = [];
       const failed: string[] = [];
       results.forEach((result, i) => {
@@ -315,10 +305,27 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
         failed.push(names[i]);
         toast.error(te("attachFailed", { name: names[i] }), { description: String(result.reason) });
       });
-      if (files.length) place(into, files);
-      return failed;
+      return { files, failed };
     });
-    onInserting?.(work);
+    (arriving ?? new Arrivals()).track({
+      stored,
+      spot: () => {
+        const [before, after] = element.isConnected ? aroundInsertion(element, toStored) : [latest.current.fields[index()], ""];
+        return { index: index(), before, after };
+      },
+      place: (files) => {
+        // Rich text on screen shows files by URL; HTML and what is stored have their names only.
+        const url = kind === "rich" && element.isConnected ? mediaUrl : undefined;
+        const html = files.map((name) => mediaReference(name, url)).join("");
+        const { fields: current, onFieldChange: change, onAppend: append } = latest.current;
+        if (!element.isConnected) {
+          if (append) append(index(), html);
+          else change(index(), current[index()] + html);
+        } else if (document.activeElement !== element) insertUnfocused(element, html);
+        else if (kind === "rich") insertHtml(element, html);
+        else insertText(element as HTMLTextAreaElement, html);
+      },
+    });
   };
 
   const onFiles = (index: number, names: string[], files: Promise<File>[]) => {
@@ -346,8 +353,9 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
       filters: [{ name: tr("editing-media"), extensions: MEDIA_EXTENSIONS }],
     });
     const paths = chosen === null ? [] : Array.isArray(chosen) ? chosen : [chosen];
-    if (paths.length) insertPaths(paths, into);
-    else into.element.focus();
+    if (!paths.length) return into.element.focus();
+    restoreSelection(into.element);
+    insertPaths(paths, into);
   };
 
   // Files dropped from the desktop arrive through the window, not the page.

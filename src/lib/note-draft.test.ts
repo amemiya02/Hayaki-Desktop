@@ -12,7 +12,7 @@ import { BackendError_Kind, BackendErrorSchema } from "@/lib/anki/proto/anki/bac
 import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { CoreError } from "@/lib/anki/transport";
 
-import { Arrivals, closeDrafts, discardUnsaved, openDraft, reopenDrafts, SAVE_DELAY, saveDrafts, type SaveState } from "./note-draft";
+import { type Arrival, Arrivals, closeDrafts, discardUnsaved, openDraft, reopenDrafts, SAVE_DELAY, saveDrafts, type SaveState } from "./note-draft";
 
 let nextId = 1n;
 const note = (front: string, id = nextId++) => create(NoteSchema, { id, fields: [front, "back"], tags: [] });
@@ -32,10 +32,16 @@ function open(of = note("old")) {
 
 /** A picture pasted into the front field, whose input is gone by the time `store` has it stored. */
 function paste({ draft }: ReturnType<typeof open>) {
-  let store!: () => void;
-  const stored = new Promise<void>((resolve) => (store = resolve));
-  draft.arriving.track(stored.then(() => (draft.append(0, "<img>"), [])));
-  return store;
+  const { arrival, store } = file((names) => draft.append(0, `<${names.join()}>`));
+  draft.arriving.track(arrival);
+  return () => store(["img"]);
+}
+
+/** A file on its way into a field, until `store` says what came of it. */
+function file(place: (names: string[]) => void = () => undefined) {
+  let store!: (files: string[], failed?: string[]) => void;
+  const stored: Arrival["stored"] = new Promise((resolve) => (store = (files, failed = []) => resolve({ files, failed })));
+  return { arrival: { stored, place, spot: () => ({ index: 0, before: "", after: "" }) } satisfies Arrival, store };
 }
 
 beforeEach(() => {
@@ -268,14 +274,50 @@ describe("a picture still being stored", () => {
     expect(sent()).toEqual([]);
   });
 
-  it("is waited for together with one pasted while waiting, and the ones that failed are named", async () => {
+  it("is waited for together with one pasted while waiting", async () => {
     const arriving = new Arrivals();
-    let finish!: (failed: string[]) => void;
-    arriving.track(new Promise((resolve) => (finish = resolve)));
-    const settled = arriving.settled();
-    arriving.track(Promise.resolve(["b.png"]));
-    finish(["a.png"]);
-    await expect(settled).resolves.toEqual(["b.png", "a.png"]);
-    await expect(arriving.settled()).resolves.toEqual([]);
+    const placed: string[] = [];
+    const [one, two] = [file((names) => placed.push(...names)), file((names) => placed.push(...names))];
+    arriving.track(one.arrival);
+    const settled = arriving.settled().then(() => [...placed]);
+    arriving.track(two.arrival);
+    one.store(["a.png"]);
+    await vi.advanceTimersByTimeAsync(0);
+    two.store(["b.png"]);
+    await expect(settled).resolves.toEqual(["a.png", "b.png"]);
+  });
+
+  it("is not put on screen once it was handed over", async () => {
+    const arriving = new Arrivals();
+    const place = vi.fn();
+    const { arrival, store } = file(place);
+    arriving.track(arrival);
+    expect(arriving.take()).toEqual({ arrivals: [arrival], failed: [] });
+    store(["a.png"], ["b.png"]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(place).not.toHaveBeenCalled();
+    expect(arriving.pending).toBe(false);
+    expect(arriving.take()).toEqual({ arrivals: [], failed: [] });
+  });
+
+  it("is named when it failed, until the person goes on without it", async () => {
+    const arriving = new Arrivals();
+    // A file that lands changes the field, as typing does, and that must not hide the one that failed.
+    const landing = file(() => arriving.acknowledge());
+    const failing = file();
+    arriving.track(failing.arrival);
+    arriving.track(landing.arrival);
+    failing.store([], ["a.png"]);
+    await vi.advanceTimersByTimeAsync(0);
+    landing.store(["b.png"], ["c.png"]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(arriving.take().failed).toEqual(["a.png", "c.png"]);
+
+    const again = file();
+    arriving.track(again.arrival);
+    again.store([], ["a.png"]);
+    await vi.advanceTimersByTimeAsync(0);
+    arriving.acknowledge();
+    expect(arriving.take().failed).toEqual([]);
   });
 });

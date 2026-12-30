@@ -96,6 +96,53 @@ export function insertText(element: HTMLTextAreaElement, text: string): void {
   }
 }
 
+/** Where `insertHtml` would put something now, whatever has the focus. */
+function insertionRange(element: HTMLElement): Range {
+  const selection = document.getSelection();
+  const live = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
+  return [live, savedRanges.get(element)].find((range) => range && element.contains(range.commonAncestorContainer)) ?? caretAtEnd(element);
+}
+
+/** Puts HTML in place of what the range holds, and the range after it. */
+function fill(range: Range, html: string): void {
+  range.deleteContents();
+  const added = range.createContextualFragment(html);
+  const last = added.lastChild!;
+  range.insertNode(added);
+  // The <br> that held an empty line open is not needed any more.
+  if (last.nextSibling instanceof HTMLBRElement && !last.nextSibling.nextSibling) last.nextSibling.remove();
+  range.setStartAfter(last);
+  range.collapse(true);
+}
+
+/**
+ * Inserts as `insertHtml` and `insertText` do, but leaves the focus, and an
+ * input method at work, in the input the person has gone on to. It stays out
+ * of the undo history, which only the focused element can add to.
+ */
+export function insertUnfocused(element: HTMLElement, html: string): void {
+  if (element instanceof HTMLTextAreaElement) element.setRangeText(html, element.selectionStart, element.selectionEnd, "end");
+  else fill(insertionRange(element), html);
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+const GAP = "<!--hayaki-gap-->";
+
+/** The element's HTML, or the textarea's text, on both sides of where something would be inserted now. The element is not touched. */
+export function aroundInsertion(element: HTMLElement, toStored: (html: string) => string): [before: string, after: string] {
+  if (element instanceof HTMLTextAreaElement) return [element.value.slice(0, element.selectionStart), element.value.slice(element.selectionEnd)];
+  const copy = element.cloneNode(true);
+  const twin = (node: Node): Node =>
+    node === element ? copy : twin(node.parentNode!).childNodes[[...node.parentNode!.childNodes].indexOf(node as ChildNode)];
+  const { startContainer, startOffset, endContainer, endOffset } = insertionRange(element);
+  const range = document.createRange();
+  range.setStart(twin(startContainer), startOffset);
+  range.setEnd(twin(endContainer), endOffset);
+  fill(range, GAP);
+  const [before, after] = toStored((copy as HTMLElement).innerHTML).split(GAP);
+  return [before, after];
+}
+
 /** Wraps the selection, or puts the caret between prefix and suffix when nothing is selected. */
 export function surround(element: HTMLElement, wrap: Surround): void {
   if (element instanceof HTMLTextAreaElement) {

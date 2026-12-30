@@ -224,7 +224,7 @@ export function NoteEditor({
           />,
         ]}
         // For the draft of the Note these fields show, which may be left by the time a file is stored.
-        onInserting={(work) => loaded.draft.arriving.track(work)}
+        arriving={loaded.draft.arriving}
         onAppend={(index, html) => loaded.draft.append(index, html)}
         onInputBlur={() => void draft.current?.flush()}
         composingRef={composing}
