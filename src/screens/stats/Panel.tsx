@@ -46,7 +46,7 @@ export function Panel({
 export function Figures({ items }: { items: { label: string; value: string }[] }) {
   if (!items.length) return null;
   return (
-    <dl className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-6 gap-y-3 border-t border-line pt-4">
+    <dl className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-3 border-t border-line pt-4">
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="text-caption text-ink-3">{item.label}</dt>
