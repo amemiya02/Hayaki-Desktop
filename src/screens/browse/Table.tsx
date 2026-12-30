@@ -17,7 +17,7 @@ import {
   BrowserRow_Color,
   type BrowserColumns_Column,
 } from "@/lib/anki/proto/anki/search_pb";
-import { tr } from "@/lib/i18n";
+import { direction, tr } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import type { Mode, Sort } from "./config";
@@ -271,11 +271,13 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX;
+    // A column ends on its left in a right-to-left language.
+    const outward = direction() === "rtl" ? -1 : 1;
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     let width = startWidth;
     const move = (ev: PointerEvent) => {
-      width = Math.max(MIN_WIDTH, startWidth + ev.clientX - startX);
+      width = Math.max(MIN_WIDTH, startWidth + (ev.clientX - startX) * outward);
       setDrag({ key, width });
     };
     const up = () => {
@@ -306,8 +308,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       <CtxTrigger asChild>
         <div
           role="row"
-          // Clips the last column's resize handle, which would make a table that fits scroll sideways.
-          className="sticky top-0 z-10 grid h-[var(--row-h)] overflow-x-clip border-b border-line bg-surface-2 text-[length:var(--head-font)] font-semibold leading-[1.45] text-ink-3"
+          className="sticky top-0 z-10 grid h-[var(--row-h)] border-b border-line bg-surface-2 text-[length:var(--head-font)] font-semibold leading-[1.45] text-ink-3"
           style={{ gridTemplateColumns: template }}
         >
           {columns.map((key, i) => {
@@ -315,6 +316,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
             const sorted = sort.column === key;
             const sortable = sortingOf(c) !== BrowserColumns_Sorting.NONE;
             const center = c?.alignment === BrowserColumns_Alignment.CENTER;
+            const last = i === columns.length - 1;
             return (
               <div
                 key={key}
@@ -341,14 +343,15 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                       <ChevronUp aria-label={tb("sortAscending")} className="size-3.5 shrink-0 text-ink-2" />
                     ))}
                 </button>
-                {i < columns.length - 1 && <span aria-hidden className="pointer-events-none absolute right-0 top-2 h-4 w-px bg-line" />}
+                {!last && <span aria-hidden className="pointer-events-none absolute end-0 top-2 h-4 w-px bg-line" />}
                 <div
                   role="separator"
                   aria-orientation="vertical"
                   aria-label={tb("resizeColumn")}
                   onPointerDown={startResize(key, widths[i])}
                   onDoubleClick={() => setWidth(mode, key, defaultWidth(key))}
-                  className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize"
+                  // The inspector's own handle covers the table's last 4px. Past the edge, a table that fits would scroll sideways.
+                  className={cn("absolute top-0 z-10 h-full w-2 cursor-col-resize", last ? "end-1" : "-end-1")}
                 />
               </div>
             );

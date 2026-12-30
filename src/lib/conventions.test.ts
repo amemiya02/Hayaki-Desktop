@@ -235,7 +235,7 @@ describe("what is left to clean up, by file", () => {
         "lib/pointer-drag.ts": 1, // placed from the window's corner
         "screens/browse/Browse.tsx": 2, // a divider's grip, the same on both sides
         "screens/browse/Preview.tsx": 1,
-        "screens/browse/Table.tsx": 3, // one is the grip that resizes a column
+        "screens/browse/Table.tsx": 1,
         "screens/card-info/CardInfoDialog.tsx": 12,
         "screens/card-info/ForgettingCurve.tsx": 1,
         "screens/change-notetype/ChangeNotetype.tsx": 2,
