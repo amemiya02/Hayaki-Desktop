@@ -10,7 +10,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelLeft } from "lucide-react";
-import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
@@ -642,15 +641,13 @@ export function App() {
   }, []);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <TooltipProvider>
-        <ErrorBoundary resetKey={status}>{status === "ready" ? <Workspace /> : <Boot />}</ErrorBoundary>
-        <ConfirmHost />
-        <LifecycleHost />
-        <ShortcutsSheet />
-        <WindowHost />
-        <AppToaster />
-      </TooltipProvider>
-    </MotionConfig>
+    <TooltipProvider>
+      <ErrorBoundary resetKey={status}>{status === "ready" ? <Workspace /> : <Boot />}</ErrorBoundary>
+      <ConfirmHost />
+      <LifecycleHost />
+      <ShortcutsSheet />
+      <WindowHost />
+      <AppToaster />
+    </TooltipProvider>
   );
 }

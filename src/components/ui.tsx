@@ -31,43 +31,6 @@ export function cn(...values: ClassValue[]): string {
   return twMerge(clsx(values));
 }
 
-/* ------------------------------ Motion tokens ------------------------------ */
-
-function cssToken(name: string): string {
-  if (typeof document === "undefined") return "";
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
-function seconds(name: string, fallbackMs: number): number {
-  const value = cssToken(name);
-  const ms = value.endsWith("ms") ? Number.parseFloat(value) : value.endsWith("s") ? Number.parseFloat(value) * 1000 : Number.NaN;
-  return (Number.isFinite(ms) ? ms : fallbackMs) / 1000;
-}
-
-function bezier(name: string, fallback: [number, number, number, number]): [number, number, number, number] {
-  const match = /cubic-bezier\(([^)]+)\)/.exec(cssToken(name));
-  const parts = match?.[1].split(",").map((p) => Number.parseFloat(p));
-  return parts && parts.length === 4 && parts.every(Number.isFinite) ? (parts as [number, number, number, number]) : fallback;
-}
-
-let tokens: ReturnType<typeof readMotion> | null = null;
-function readMotion() {
-  return {
-    fast: seconds("--dur-fast", 90),
-    quick: seconds("--dur-quick", 140),
-    base: seconds("--dur", 200),
-    slow: seconds("--dur-slow", 320),
-    easeOut: bezier("--ease-out", [0.16, 1, 0.3, 1]),
-    easeStandard: bezier("--ease-standard", [0.2, 0, 0, 1]),
-  };
-}
-
-/** Durations (seconds) and easings for Motion, read from the CSS tokens in app.css. */
-export function motionTokens() {
-  tokens ??= readMotion();
-  return tokens;
-}
-
 /* ------------------------------ Buttons ------------------------------ */
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";

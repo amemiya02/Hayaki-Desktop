@@ -36,7 +36,6 @@
     "cmdk": "^1.1.1",
     "lucide-react": "^1.77.0",
     "mathjax": "^3.2.2",
-    "motion": "^14.14.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,6 +1,6 @@
 # Brief for agents working on Hayaki Desktop
 
-Hayaki Desktop rewrites Anki Desktop's interface from scratch: Tauri 2 + React 19 + TypeScript 7 + Tailwind CSS 4 + Radix (the unified `radix-ui` package), TanStack Query and Virtual, Motion, cmdk, sonner, lucide-react, Vite 8. It runs on Anki 26.09.4's unmodified Rust engine. Windows dev machine; PowerShell, with Git Bash also available.
+Hayaki Desktop rewrites Anki Desktop's interface from scratch: Tauri 2 + React 19 + TypeScript 7 + Tailwind CSS 4 + Radix (the unified `radix-ui` package), TanStack Query and Virtual, cmdk, sonner, lucide-react, Vite 8. It runs on Anki 26.09.4's unmodified Rust engine. Windows dev machine; PowerShell, with Git Bash also available.
 
 ## Hard rules
 

@@ -3,10 +3,9 @@
 
 /** Create, edit and (re)build a filtered Deck (upstream qt/aqt/filtered_deck.py). */
 import { AlertTriangle } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button, cn, Dialog, LoadError, motionTokens, NumberField, Spinner, Switch, TextField } from "@/components/ui";
+import { Button, cn, Dialog, LoadError, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { FilteredDeckForUpdate } from "@/lib/anki/proto/anki/decks_pb";
 import { errorMessage, isComposing } from "@/lib/dom";
@@ -67,24 +66,20 @@ function SwitchRow({ id, label, checked, onChange }: { id: string; label: string
   );
 }
 
-/** Rows that open and close by height; reduced motion makes it instant. */
+/** Rows that open and close by height under their switch. Closed, the keyboard and screen readers pass them by. */
 function Expand({ open, children }: { open: boolean; children: ReactNode }) {
-  const m = motionTokens();
   return (
-    <AnimatePresence initial={false}>
-      {open && (
-        <motion.div
-          key="rows"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ height: { duration: m.base, ease: m.easeOut }, opacity: { duration: m.quick, ease: m.easeOut } }}
-          className="divide-y divide-line overflow-hidden border-t border-line"
-        >
-          {children}
-        </motion.div>
+    <div
+      inert={!open}
+      className={cn(
+        "grid transition-[grid-template-rows,opacity] duration-[var(--dur)] ease-out",
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
       )}
-    </AnimatePresence>
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="divide-y divide-line border-t border-line">{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -301,23 +296,25 @@ export function FilteredDeckDialog({
 
           {/* The switch row names this group; a heading above it would repeat it. */}
           <Group>
-            <SwitchRow id="filter-second" label={tr("decks-enable-second-filter")} checked={form.secondFilter} onChange={(v) => patch({ secondFilter: v })} />
-            <Expand open={form.secondFilter}>
-              <FilterFields
-                n={2}
-                autoFocus={search2 !== undefined}
-                search={form.search2}
-                limit={form.limit2}
-                order={form.order2}
-                labels={loaded.labels}
-                orders={loaded.orders}
-                error={errors[2]}
-                onSearch={(v) => (patch({ search2: v }), setErrors((e) => ({ ...e, 2: null })))}
-                onLimit={(v) => patch({ limit2: v })}
-                onOrder={(v) => patch({ order2: v })}
-                onValidate={() => void validate(2)}
-              />
-            </Expand>
+            <div>
+              <SwitchRow id="filter-second" label={tr("decks-enable-second-filter")} checked={form.secondFilter} onChange={(v) => patch({ secondFilter: v })} />
+              <Expand open={form.secondFilter}>
+                <FilterFields
+                  n={2}
+                  autoFocus={search2 !== undefined}
+                  search={form.search2}
+                  limit={form.limit2}
+                  order={form.order2}
+                  labels={loaded.labels}
+                  orders={loaded.orders}
+                  error={errors[2]}
+                  onSearch={(v) => (patch({ search2: v }), setErrors((e) => ({ ...e, 2: null })))}
+                  onLimit={(v) => patch({ limit2: v })}
+                  onOrder={(v) => patch({ order2: v })}
+                  onValidate={() => void validate(2)}
+                />
+              </Expand>
+            </div>
           </Group>
 
           <Group title={tr("actions-options")}>

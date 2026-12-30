@@ -38,8 +38,7 @@
   --font-code: "Cascadia Mono", "SF Mono", ui-monospace, Consolas, monospace;
   --font-mono: var(--font-code);
 
-  /* Motion. Every duration and easing in the interface comes from here
-     (Motion reads them too, see `motion` in components/ui.tsx). */
+  /* Motion. Every duration and easing in the interface comes from here. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 90ms;

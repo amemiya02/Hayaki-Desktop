@@ -640,7 +640,7 @@ CodeMirror in the Card Template editor, themed entirely from app tokens: `surfac
 - **Do** keep one prominent accent item per area and make everything else plain, ghost or icon.
 - **Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.
 - **Do** draw today's queue as new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.
-- **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`; read them in Motion through `motionTokens()`, and let reduced motion make every motion instant.
+- **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.
 - **Do** use the shared controls in `components/ui.tsx` and the `SettingsSection` and `SettingsRow` of `components/settings.tsx`.
 - **Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.
 - **Do** keep base element rules (html, body, selection, focus ring, caret, scrollbars) inside `@layer base` so Tailwind utilities override them.
