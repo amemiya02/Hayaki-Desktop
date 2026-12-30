@@ -80,6 +80,18 @@ describe("the groups a query leaves", () => {
     expect(shown("study")).toEqual([["decks", "Steps to backup"]]);
     expect(shown("zxqv")).toEqual([]);
   });
+
+  it("stop at the best so many where a group has a limit, and say that there are more", () => {
+    const chapters = Array.from({ length: 9 }, (_, i) => entry(`Chapter ${i + 1}`));
+    const [decks] = search([{ id: "decks", heading: "Study", entries: [...chapters, entry("Best chapter")], most: 3 }], "chapter");
+    expect(decks.entries.map((e) => e.label())).toEqual(["Chapter 1", "Chapter 2", "Chapter 3"]);
+    expect(decks.cut).toBe(true);
+    const few = (most: number, query: string) => search([{ id: "decks", heading: "Study", entries: chapters, most }], query).map((g) => [g.entries.length, g.cut]);
+    expect(few(3, "")).toEqual([[3, true]]);
+    expect(few(3, "9")).toEqual([[1, false]]);
+    expect(few(9, "")).toEqual([[9, false]]);
+    expect(search(groups, "").some((g) => g.cut), "a group without a limit is whole").toBe(false);
+  });
 });
 
 describe("the settings in the palette", () => {

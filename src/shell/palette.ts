@@ -163,10 +163,15 @@ export interface Group<E extends Findable> {
   id: string;
   heading: string;
   entries: E[];
+  /** Leaves no more than so many entries, for a group that may have thousands. */
+  most?: number;
 }
 
-/** The groups and entries a query leaves, the best first; equals keep their places. Without a query, all as they are. */
-export function search<E extends Findable>(groups: Group<E>[], query: string): Group<E>[] {
+/**
+ * The groups and entries a query leaves, the best first; equals keep their places. Without a query, all as they are.
+ * `cut` says that a group had more than its `most`.
+ */
+export function search<E extends Findable>(groups: Group<E>[], query: string): (Group<E> & { cut: boolean })[] {
   const typed = query.trim() !== "";
   const best = (group: { scored: { score: number }[] }) => Math.max(...group.scored.map((s) => s.score));
   return groups
@@ -180,5 +185,8 @@ export function search<E extends Findable>(groups: Group<E>[], query: string): G
     }))
     .filter(({ scored }) => scored.length > 0)
     .sort((a, b) => best(b) - best(a))
-    .map(({ group, scored }) => ({ ...group, entries: scored.map(({ entry }) => entry) }));
+    .map(({ group, scored }) => {
+      const entries = scored.slice(0, group.most).map(({ entry }) => entry);
+      return { ...group, entries, cut: entries.length < scored.length };
+    });
 }

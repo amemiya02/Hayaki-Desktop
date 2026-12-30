@@ -84,6 +84,9 @@ function flatten(node: DeckTreeNode | undefined, out: DeckTreeNode[] = []): Deck
   return out;
 }
 
+/** Each keystroke draws the rows again, which is felt with thousands of Decks. */
+const MOST_DECKS = 50;
+
 interface Entry extends Findable {
   id: string;
   icon: ReactNode;
@@ -235,6 +238,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
     {
       id: "study",
       heading: tr("decks-study"),
+      most: MOST_DECKS,
       entries: decks.map((d) => ({
         id: `study:${d.deckId}`,
         icon: <Play />,
@@ -342,7 +346,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                   {t("palette.empty")}
                 </div>
               )}
-              {results.map(({ id, heading, entries }) => (
+              {results.map(({ id, heading, entries, cut }) => (
                 <Command.Group
                   key={id}
                   heading={heading}
@@ -351,6 +355,11 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                   {entries.map((entry) => (
                     <Item key={entry.id} entry={entry} onSelect={() => choose(entry)} />
                   ))}
+                  {cut && (
+                    <div role="presentation" className="px-2.5 py-2 text-caption text-ink-3">
+                      {t("palette.moreDecks", { count: MOST_DECKS })}
+                    </div>
+                  )}
                 </Command.Group>
               ))}
             </Command.List>
