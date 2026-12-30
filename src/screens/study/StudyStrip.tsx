@@ -229,12 +229,12 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
     <header
       data-tauri-drag-region="deep"
       className={cn(
-        "relative grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b border-line bg-surface-2",
-        "ps-[calc(var(--traffic-inset)+8px)] pe-2",
+        // The counts stand over the Card's middle, and give way only when what trails needs the room.
+        "relative grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b border-line bg-surface-2 px-2",
         "[:root[data-platform=mac]:not([data-fullscreen])_&]:h-[52px]",
       )}
     >
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5 ps-[var(--traffic-inset)]">
         <IconButton size="sm" label={`${t("study.back")} (Esc)`} onClick={onClose}>
           <X />
         </IconButton>
