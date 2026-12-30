@@ -35,6 +35,10 @@ export const tb = makeStrings({
     gradeNowLead: "Answer {count} selected Cards as if you had just reviewed them.",
     gradeNowLeadOne: "Answer the selected Card as if you had just reviewed it.",
     resetName: "Reset name",
+    marked: "Marked {count} Notes",
+    markedOne: "Marked 1 Note",
+    unmarked: "Unmarked {count} Notes",
+    unmarkedOne: "Unmarked 1 Note",
   },
   zh: {
     selected: "已选择 {count} 项",
@@ -66,6 +70,10 @@ export const tb = makeStrings({
     gradeNowLead: "像刚刚复习过一样，为选中的 {count} 张卡片作答。",
     gradeNowLeadOne: "像刚刚复习过一样，为选中的卡片作答。",
     resetName: "恢复默认名称",
+    marked: "已标记 {count} 条笔记",
+    markedOne: "已标记 1 条笔记",
+    unmarked: "已移除 {count} 条笔记的标记",
+    unmarkedOne: "已移除 1 条笔记的标记",
   },
   ja: {
     selected: "{count} 件を選択中",
@@ -97,5 +105,9 @@ export const tb = makeStrings({
     gradeNowLead: "選択した {count} 枚のカードに、今復習したものとして回答します。",
     gradeNowLeadOne: "選択したカードに、今復習したものとして回答します。",
     resetName: "名前を初期化",
+    marked: "ノート {count} 件をマークしました",
+    markedOne: "ノート 1 件をマークしました",
+    unmarked: "ノート {count} 件のマークを外しました",
+    unmarkedOne: "ノート 1 件のマークを外しました",
   },
 });

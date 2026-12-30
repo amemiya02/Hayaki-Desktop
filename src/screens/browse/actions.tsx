@@ -238,10 +238,12 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
         }
         case "toggleMark": {
           const noteIds = await noteIdsFor(mode, rows);
-          const out = current?.marked
-            ? await core.removeNoteTags({ noteIds, tags: MARKED })
-            : await core.addNoteTags({ noteIds, tags: MARKED });
-          toast(tr("browsing-notes-updated", { count: out.count }));
+          const marked = !current?.marked;
+          const { count } = marked ? await core.addNoteTags({ noteIds, tags: MARKED }) : await core.removeNoteTags({ noteIds, tags: MARKED });
+          // With nothing changed, the step Undo would take back is an older one.
+          if (count === 0) toast(tr("browsing-notes-updated", { count }));
+          else if (marked) await undoableToast(tb(count === 1 ? "markedOne" : "marked", { count }), undo);
+          else await undoableToast(tb(count === 1 ? "unmarkedOne" : "unmarked", { count }), undo);
           break;
         }
         case "flag1":
