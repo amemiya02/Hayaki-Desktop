@@ -506,7 +506,7 @@ function Body({ children }: { children: ReactNode }) {
 
   return (
     <div ref={scroller} className="@container min-h-0 flex-1 basis-0 overflow-y-auto">
-      <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-10 px-8 pb-16 pt-8 @min-[960px]:grid-cols-[176px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-10 px-6 pb-16 pt-8 @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:px-8">
         <nav aria-label={td("onThisPage")} className="hidden @min-[960px]:block">
           <div className="sticky top-8">
             <p className="mb-2 px-2.5 text-[12px] font-medium text-ink-3">{td("onThisPage")}</p>

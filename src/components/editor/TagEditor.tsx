@@ -126,7 +126,7 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
         {tags.map((tag, i) => (
           <span
             key={`${tag}-${i}`}
-            className="group/tag inline-flex h-6 max-w-[260px] items-center gap-0.5 rounded-[6px] bg-surface-3 ps-2 pe-0.5 text-caption text-ink"
+            className="group/tag inline-flex h-6 max-w-[260px] items-center gap-0.5 rounded-[6px] bg-surface-3 ps-2 text-caption text-ink"
           >
             <button
               type="button"
@@ -142,7 +142,7 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
               tabIndex={-1}
               aria-label={te("removeTag", { tag })}
               onClick={() => remove(i)}
-              className="grid size-5 place-items-center rounded-[4px] text-ink-3 hover:bg-line hover:text-ink"
+              className="grid size-6 shrink-0 place-items-center rounded-[6px] text-ink-3 hover:bg-line hover:text-ink"
             >
               <X className="size-3" />
             </button>

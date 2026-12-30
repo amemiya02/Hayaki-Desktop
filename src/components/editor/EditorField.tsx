@@ -86,7 +86,7 @@ export function EditorField({
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
           aria-label={collapsed ? tr("editing-expand-field") : tr("editing-collapse-field")}
-          className="flex min-w-0 items-center gap-1 rounded-[6px] py-0.5 pe-1.5 text-start"
+          className="flex h-6 min-w-0 items-center gap-1 rounded-[6px] pe-1.5 text-start"
         >
           <ChevronRight
             aria-hidden

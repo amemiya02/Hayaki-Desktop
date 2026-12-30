@@ -30,8 +30,8 @@ export function Panel({
         className,
       )}
     >
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
-        <div className="min-w-0">
+      <header className="mb-4 flex flex-wrap items-start gap-x-2 gap-y-2.5">
+        <div className="min-w-[220px] flex-1">
           <h2 className="text-title font-semibold leading-tight text-ink">{title}</h2>
           {description && <p className="mt-1 text-caption leading-snug text-ink-3">{description}</p>}
         </div>

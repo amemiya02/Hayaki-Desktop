@@ -396,7 +396,7 @@ function DecksToolbar({ study }: { study?: DeckTreeNode }) {
           disabled={due === 0}
           label={due > 0 ? `${ts("studyDeck", { deck: leafName(study.name) })} (S)` : undefined}
           onClick={() => go({ name: "study", deckId: study.deckId })}
-          className="max-w-[240px]"
+          className="min-w-0 max-w-[240px] shrink"
         >
           <Play />
           <span className="min-w-0 truncate">{due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : ts("nothingDue")}</span>

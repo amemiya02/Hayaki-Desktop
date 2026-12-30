@@ -111,7 +111,8 @@ export function ToolbarSearch() {
   return (
     <form
       role="search"
-      className="relative w-[220px] min-w-[140px] shrink"
+      // Gives way before anything beside it, such as the Study button's Deck name.
+      className="relative w-[220px] min-w-[140px] shrink-[9999]"
       onSubmit={(e) => {
         e.preventDefault();
         go({ name: "browse", search: query });

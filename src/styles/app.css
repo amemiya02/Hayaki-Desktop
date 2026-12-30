@@ -346,8 +346,12 @@
   --ease-standard: var(--ease-standard);
 }
 
-/* The type scale. Hierarchy is size and weight only (DESIGN.md). */
 @theme {
+  /* The 4px grid (DESIGN.md › Layout), in pixels: Tailwind's own step is a
+     quarter of the root font, and the root is 14px, so h-7 was 24.5px. */
+  --spacing: 4px;
+
+  /* The type scale. Hierarchy is size and weight only (DESIGN.md). */
   --text-micro: 11px;
   --text-micro--line-height: 1.35;
   --text-caption: 12px;
