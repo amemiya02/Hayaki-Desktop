@@ -34,10 +34,12 @@ function themeLabel(id: ThemeId): string {
   return lang.startsWith("zh") ? names.zh : lang.startsWith("ja") ? names.ja : names.en;
 }
 
+const COLUMNS = 5;
+
 /**
- * The ten Themes as swatches of their accent in the current Appearance. The
- * accent ring marks the chosen one; the arrow keys choose as they move, as in
- * any radio group.
+ * The ten Themes as swatches: a window in the current Appearance, on the
+ * Theme's canvas and with its accent, over its name. The accent ring marks the
+ * chosen one; the arrow keys choose as they move, up and down by a row.
  */
 function ThemeSwatches() {
   const theme = usePrefs((s) => s.theme);
@@ -46,11 +48,9 @@ function ThemeSwatches() {
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const rtl = document.documentElement.dir === "rtl";
-    const forward = e.key === "ArrowDown" || e.key === (rtl ? "ArrowLeft" : "ArrowRight");
-    const back = e.key === "ArrowUp" || e.key === (rtl ? "ArrowRight" : "ArrowLeft");
+    const steps: Record<string, number> = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS };
     let next = -1;
-    if (forward) next = (index + 1) % themeOrder.length;
-    else if (back) next = (index - 1 + themeOrder.length) % themeOrder.length;
+    if (e.key in steps) next = (index + steps[e.key] + themeOrder.length) % themeOrder.length;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = themeOrder.length - 1;
     if (next < 0) return;
@@ -60,29 +60,36 @@ function ThemeSwatches() {
   };
 
   return (
-    <div role="radiogroup" aria-label={t("settings.theme")} className="flex shrink-0 items-center gap-2 p-1">
+    <div role="radiogroup" aria-label={t("settings.theme")} className="grid gap-x-4 gap-y-3" style={{ gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }}>
       {themeOrder.map((id, index) => {
         const selected = theme === id;
+        const { canvas, accent } = themeColors(id, resolved);
         return (
           <button
             key={id}
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={themeLabel(id)}
-            title={themeLabel(id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => setTheme(id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={cn(
-              "size-[18px] shrink-0 rounded-full outline-none",
-              // A hairline keeps pale accents (Dark, Black) apart from the group.
-              "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--ink)_14%,transparent)]",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-accent",
-              selected && "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--accent)]",
-            )}
-            style={{ background: themeColors(id, resolved).accent }}
-          />
+            className="group rounded-[8px] outline-none"
+          >
+            <span
+              className={cn(
+                "block h-16 rounded-[8px] border border-line p-2.5",
+                "group-focus-visible:outline-2 group-focus-visible:outline-offset-[6px] group-focus-visible:outline-accent",
+                selected ? "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--accent)]" : "group-hover:border-line-strong",
+              )}
+              style={{ background: canvas }}
+            >
+              <span className="flex h-full flex-col justify-between rounded-[5px] border border-line bg-surface p-2">
+                <span className="h-1 w-1/2 rounded-full bg-ink" />
+                <span className="h-2 w-6 self-end rounded-full" style={{ background: accent }} />
+              </span>
+            </span>
+            <span className={cn("mt-2 block truncate text-caption", selected ? "font-semibold text-ink" : "text-ink-2")}>{themeLabel(id)}</span>
+          </button>
         );
       })}
     </div>
@@ -91,7 +98,6 @@ function ThemeSwatches() {
 
 function AppearanceRows() {
   const appearance = usePrefs((s) => s.appearance);
-  const theme = usePrefs((s) => s.theme);
   const setAppearance = usePrefs((s) => s.setAppearance);
 
   const options: { value: Appearance; label: string }[] = [
@@ -106,9 +112,10 @@ function AppearanceRows() {
       <SettingsRow label={t("settings.mode")} hint={t("settings.appearanceHint")}>
         <Segmented label={t("settings.mode")} value={appearance} options={options} onChange={setAppearance} />
       </SettingsRow>
-      <SettingsRow label={t("settings.theme")} hint={themeLabel(theme)}>
+      <div className="space-y-2.5 px-3 pb-3 pt-2.5">
+        <div className="text-control text-ink">{t("settings.theme")}</div>
         <ThemeSwatches />
-      </SettingsRow>
+      </div>
     </>
   );
 }
