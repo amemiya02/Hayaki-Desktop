@@ -1,0 +1,185 @@
+// Copyright: Hayaki contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+import { create } from "@bufbuild/protobuf";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const core = vi.hoisted(() => ({ getNote: vi.fn(), getNotetype: vi.fn(), cardsOfNote: vi.fn(), updateNotes: vi.fn() }));
+vi.mock("@/lib/anki/generated/core", async (original) => ({ ...(await original<object>()), ...core }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
+
+import { TooltipProvider } from "@/components/ui";
+import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
+import { NotetypeSchema } from "@/lib/anki/proto/anki/notetypes_pb";
+import { closeDrafts, reopenDrafts } from "@/lib/note-draft";
+
+import { NoteReader, RUN, type Shown } from "./inspector";
+import { InspectorView } from "./NoteInspector";
+
+const A = 1n;
+const B = 2n;
+const C = 3n;
+
+/** The inspector, following a selection in a table of Cards. */
+function inspector() {
+  let row: bigint | null = null;
+  let noteId: bigint | null | undefined = null;
+  let shown: Shown | null = null;
+  const views: string[] = [];
+  const view = () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <InspectorView shown={shown} row={row} noteId={noteId} empty="EMPTY" />
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+    // A Note Type here is named after its Note.
+    const note = /title="Note (\d+)"/.exec(html)?.[1];
+    return html.includes("animate-spin") ? "spinner" : note ? (html.includes("inert") ? `${note} locked` : note) : html === "EMPTY" ? "empty" : "blank";
+  };
+  const reader = new NoteReader((next) => {
+    shown = next;
+    views.push(view());
+  });
+  const follow = (nextRow: bigint | null, nextNote: bigint | null | undefined) => {
+    row = nextRow;
+    noteId = nextNote;
+    views.push(view());
+    reader.follow(row, noteId);
+  };
+  return {
+    /** Everything that was on screen since the last look, in order. */
+    seen: () => views.splice(0).filter((each, i, all) => each !== all[i - 1]),
+    edit: (front: string) => shown!.opened!.draft.edit({ fields: [front] }),
+    /** A step to a row whose Note is known a little later. */
+    async step(to: bigint, note = to) {
+      follow(to, undefined);
+      await vi.advanceTimersByTimeAsync(5);
+      follow(to, note);
+    },
+    follow,
+  };
+}
+
+const read = () => core.getNote.mock.calls.map(([{ nid }]) => nid);
+const settle = () => vi.advanceTimersByTimeAsync(RUN);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  for (const call of Object.values(core)) call.mockReset();
+  core.getNote.mockImplementation(async ({ nid }) => create(NoteSchema, { id: nid, notetypeId: nid, fields: [`front ${nid}`] }));
+  core.getNotetype.mockImplementation(async ({ ntid }) => create(NotetypeSchema, { id: ntid, name: `Note ${ntid}`, fields: [{ name: "Front" }] }));
+  core.cardsOfNote.mockResolvedValue({ cids: [10n] });
+  core.updateNotes.mockResolvedValue({});
+});
+afterEach(async () => {
+  await closeDrafts("test");
+  reopenDrafts();
+  vi.useRealTimers();
+});
+
+it("goes from one Note to the next with nothing in between", async () => {
+  const { step, seen } = inspector();
+  await step(A);
+  await settle();
+  expect(seen()).toEqual(["blank", "1"]);
+  await step(B);
+  await settle();
+  expect(seen()).toEqual(["1 locked", "2"]);
+});
+
+it("takes edits only for the Note whose fields are shown", async () => {
+  const { step, seen, edit } = inspector();
+  await step(A);
+  await settle();
+  edit("typed in A");
+  let answer!: () => void;
+  core.getNote.mockImplementationOnce(({ nid }) => new Promise((resolve) => (answer = () => resolve(create(NoteSchema, { id: nid, notetypeId: nid, fields: ["front 2"] })))));
+  await step(B);
+  await vi.advanceTimersByTimeAsync(2000);
+  // B is slow, so A is still in view. What was typed there before the step is saved there.
+  expect(seen().at(-1)).toBe("1 locked");
+  answer();
+  await settle();
+  expect(seen()).toEqual(["2"]);
+  edit("typed in B");
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(core.updateNotes.mock.calls.map(([{ notes }]) => [notes[0].id, notes[0].fields])).toEqual([
+    [A, ["typed in A"]],
+    [B, ["typed in B"]],
+  ]);
+});
+
+it("reads a single step at once, and of a run only the row it starts with and the one it ends on", async () => {
+  const { step, seen } = inspector();
+  await step(A);
+  await settle();
+  seen();
+  // A key held as long and repeated as often as a Mac does unless told otherwise.
+  await step(B);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(read()).toEqual([A, B]);
+  await vi.advanceTimersByTimeAsync(494);
+  for (let row = 10n; row < 40n; row++) {
+    await step(row);
+    await vi.advanceTimersByTimeAsync(78);
+  }
+  await settle();
+  expect(read()).toEqual([A, B, 10n, 39n]);
+  expect(seen()).toEqual(["1 locked", "2", "2 locked", "10", "10 locked", "39"]);
+});
+
+it("does not show a Note that arrives after another row was selected", async () => {
+  const { step, seen } = inspector();
+  await step(A);
+  await settle();
+  let late!: () => void;
+  core.cardsOfNote.mockImplementationOnce(() => new Promise((resolve) => (late = () => resolve({ cids: [] }))));
+  await step(B);
+  await settle();
+  await step(C);
+  await settle();
+  late();
+  await settle();
+  expect(seen().slice(-2)).toEqual(["1 locked", "3"]);
+});
+
+it("keeps the Note for another of its Cards, and for the row it came from", async () => {
+  const { step, seen, follow } = inspector();
+  await step(A);
+  await settle();
+  await step(11n, A);
+  await settle();
+  expect(seen()).toEqual(["blank", "1", "1 locked", "1"]);
+  // Down and up again before the next one is shown.
+  await step(12n, B);
+  follow(11n, A);
+  await settle();
+  expect(seen()).toEqual(["1 locked", "1"]);
+  expect(read().filter((id) => id === A)).toEqual([A]);
+});
+
+it("says that no Note is chosen, and starts afresh after that", async () => {
+  const { step, seen, follow } = inspector();
+  await step(A);
+  await settle();
+  follow(null, null);
+  await step(B);
+  await settle();
+  expect(seen()).toEqual(["blank", "1", "empty", "blank", "2"]);
+});
+
+it("leaves it to the editor to say why a Note cannot be read", async () => {
+  const { step, seen, follow } = inspector();
+  await step(A);
+  await settle();
+  core.getNote.mockRejectedValueOnce(new Error("damaged"));
+  await step(B);
+  await settle();
+  // The editor of B, which reads it again.
+  expect(seen()).toEqual(["blank", "1", "1 locked", "blank"]);
+  follow(null, null);
+});

@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, LoadError, Spinner, Tooltip } from "@/components/ui";
+import { Button, cn, LateSpinner, LoadError, Spinner, Tooltip } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -47,11 +47,12 @@ interface Loaded {
   cards: number;
 }
 
-interface Shown extends Loaded {
+/** A Note ready to be edited: as it was read, with the draft its edits go to. */
+export interface OpenNote extends Loaded {
   draft: NoteDraft;
 }
 
-async function load(noteId: bigint): Promise<Loaded> {
+export async function loadNote(noteId: bigint): Promise<Loaded> {
   const note = await core.getNote({ nid: noteId });
   const [notetype, cards] = await Promise.all([
     core.getNotetype({ ntid: note.notetypeId }),
@@ -66,19 +67,22 @@ function sameFields(a: readonly string[], b: readonly string[]): boolean {
 
 export function NoteEditor({
   noteId,
+  opened,
   autoFocus = false,
   className,
 }: {
   noteId: bigint;
+  /** The Note, when it has been read already: it is there from the first frame. */
+  opened?: OpenNote;
   /** Puts the caret in the first field once the Note is shown. */
   autoFocus?: boolean;
   className?: string;
 }) {
-  const [phase, setPhase] = useState<Phase>("loading");
+  const [phase, setPhase] = useState<Phase>(opened ? "ready" : "loading");
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState<Shown | null>(null);
-  const [fields, setFields] = useState<string[]>([]);
-  const [tags, setTags] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState<OpenNote | null>(opened ?? null);
+  const [fields, setFields] = useState<string[]>(() => [...(opened?.draft.fields ?? [])]);
+  const [tags, setTags] = useState<string[]>(() => [...(opened?.draft.tags ?? [])]);
   const [save, setSave] = useState<SaveState>("idle");
   const [attempt, setAttempt] = useState(0);
 
@@ -87,9 +91,9 @@ export function NoteEditor({
   /** The edits of the Note on screen; they save on their own. */
   const draft = useRef<NoteDraft | null>(null);
 
-  const show = useCallback((value: Loaded, opened: NoteDraft) => {
-    const { fields, tags } = opened;
-    setLoaded({ ...value, draft: opened });
+  const show = useCallback((value: Loaded, of: NoteDraft) => {
+    const { fields, tags } = of;
+    setLoaded({ ...value, draft: of });
     // The same text keeps its array, so the fields and the caret stay put.
     setFields((shown) => (sameFields(shown, fields) ? shown : [...fields]));
     setTags((shown) => (sameTags(shown, tags) ? shown : [...tags]));
@@ -98,25 +102,27 @@ export function NoteEditor({
   // Load the Note; it is saved when another is shown or the editor closes.
   useEffect(() => {
     let live = true;
+    const start = (value: Loaded, of: NoteDraft) => {
+      of.attach({ onState: setSave, composing: () => composing.current, onAppend: (next) => setFields([...next]) });
+      draft.current = of;
+      show(value, of);
+      setPhase("ready");
+      // Left unsaved the last time it was open: try again.
+      if (of.unsaved) void of.flush();
+    };
     setSave("idle");
-    setPhase((p) => (p === "ready" ? "ready" : "loading"));
-    load(noteId)
-      .then((value) => {
-        if (!live) return;
-        const opened = openDraft(value.note);
-        opened.attach({ onState: setSave, composing: () => composing.current, onAppend: (next) => setFields([...next]) });
-        draft.current = opened;
-        show(value, opened);
-        setPhase("ready");
-        // Left unsaved the last time it was open: try again.
-        if (opened.unsaved) void opened.flush();
-      })
-      .catch((err: unknown) => {
-        if (!live) return;
-        setLoaded(null);
-        setError(err instanceof Error ? err.message : String(err));
-        setPhase(isGone(err) ? "deleted" : "error");
-      });
+    if (opened) start(opened, opened.draft);
+    else {
+      setPhase((p) => (p === "ready" ? "ready" : "loading"));
+      loadNote(noteId)
+        .then((value) => live && start(value, openDraft(value.note)))
+        .catch((err: unknown) => {
+          if (!live) return;
+          setLoaded(null);
+          setError(err instanceof Error ? err.message : String(err));
+          setPhase(isGone(err) ? "deleted" : "error");
+        });
+    }
     return () => {
       live = false;
       const left = draft.current;
@@ -125,7 +131,7 @@ export function NoteEditor({
         if (!stored) toast.error(te("notSaved"), { description: te("leftUnsaved") });
       });
     };
-  }, [noteId, attempt, show]);
+  }, [noteId, opened, attempt, show]);
 
   // Changes made elsewhere (undo, find and replace, another window) are shown
   // unless there are edits here still waiting to be saved.
@@ -136,7 +142,7 @@ export function NoteEditor({
       const shown = draft.current;
       if (!shown || shown.unsaved) return;
       const { version } = shown;
-      load(noteId)
+      loadNote(noteId)
         .then((value) => {
           if (draft.current === shown && shown.accept(value.note, version)) show(value, shown);
         })
@@ -156,7 +162,7 @@ export function NoteEditor({
   if (phase === "loading" && !loaded) {
     return (
       <div className={cn("grid h-full place-items-center", className)}>
-        <Spinner className="size-5" />
+        <LateSpinner className="size-5" />
       </div>
     );
   }

@@ -48,7 +48,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { NoteEditor } from "@/components/editor/NoteEditor";
 import {
   Button,
   cn,
@@ -96,6 +95,7 @@ import {
 import { SaveSearchDialog } from "./dialogs";
 import { accelerator, actionForKey, SHORTCUTS, type ActionId } from "./keys";
 import { CtxCheck, CtxItem, CtxSeparator, CtxSub } from "./menus";
+import { NoteInspector } from "./NoteInspector";
 import { editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
@@ -466,16 +466,18 @@ export function BrowseScreen({ search }: { search?: string }) {
     if (noteIds.length > 0) useExport.getState().show({ noteIds });
   };
 
+  const focusField = () =>
+    editorPane.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="checkbox"])')?.focus();
+  /** The selection whose Note is to take the caret, in case it is still loading or the inspector was hidden. */
+  const focusFor = useRef<Selection | null>(null);
   const focusEditor = () => {
-    const focus = () =>
-      editorPane.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="checkbox"])')?.focus();
-    if (useBrowseLayout.getState().inspectorOpen) {
-      focus();
-      return;
-    }
-    // A hidden inspector opens first; its Note loads in a moment.
     setInspectorOpen(true);
-    window.setTimeout(focus, 120);
+    focusField();
+    focusFor.current = state.current.selection;
+  };
+  const onEditorReady = () => {
+    if (focusFor.current === state.current.selection) focusField();
+    focusFor.current = null;
   };
 
   const runAction = useCallback(
@@ -845,7 +847,9 @@ export function BrowseScreen({ search }: { search?: string }) {
     : { width: bodyWidth > 0 ? inspectorWidthFor(bodyWidth, inspectorWidth, tableNeed) : inspectorWidth, minWidth: EDITOR_MIN };
 
   const single = selection.selected.size === 1 ? [...selection.selected][0] : null;
-  const editorNoteId = mode === "notes" ? single : single !== null && current?.card?.id === single ? current.noteId : null;
+  const { data: singleCard, isError: unreadable } = useCurrentState("cards", mode === "cards" ? single : null);
+  // Undefined while it is not known: the rows are being replaced, or the Card is being read.
+  const editorNoteId = ids === null ? undefined : mode === "notes" || single === null ? single : singleCard ? singleCard.noteId : unreadable ? null : undefined;
   const total = ids?.length ?? 0;
   const collectionEmpty = (active ?? "").trim() === "" || active === "deck:*";
 
@@ -1050,18 +1054,21 @@ export function BrowseScreen({ search }: { search?: string }) {
             </div>
 
             <aside ref={editorPane} aria-label={trLabel("qt-accel-note")} className="shrink-0 overflow-hidden bg-bg" style={editorStyle}>
-              {editorNoteId !== null ? (
-                <NoteEditor key={String(editorNoteId)} noteId={editorNoteId} />
-              ) : (
-                <div className="grid h-full place-items-center px-8 text-center">
-                  <div>
-                    <p className="tabular text-body font-medium text-ink">
-                      {selection.selected.size > 1 ? tb("selected", { count: selection.selected.size }) : tb("nothingSelected")}
-                    </p>
-                    {selection.selected.size > 1 && <p className="mt-1.5 text-caption leading-relaxed text-ink-3">{tb("selectedLead")}</p>}
+              <NoteInspector
+                row={single}
+                noteId={editorNoteId}
+                onReady={onEditorReady}
+                empty={
+                  <div className="grid h-full place-items-center px-8 text-center">
+                    <div>
+                      <p className="tabular text-body font-medium text-ink">
+                        {selection.selected.size > 1 ? tb("selected", { count: selection.selected.size }) : tb("nothingSelected")}
+                      </p>
+                      {selection.selected.size > 1 && <p className="mt-1.5 text-caption leading-relaxed text-ink-3">{tb("selectedLead")}</p>}
+                    </div>
                   </div>
-                </div>
-              )}
+                }
+              />
             </aside>
           </>
         )}
