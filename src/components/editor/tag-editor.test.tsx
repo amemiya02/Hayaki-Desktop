@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 /** There is no page here, so what React would keep of the field between two drawings is kept in `cells`. */
 const { cells, hook } = vi.hoisted(() => {
-  const cells = { all: [] as any[], next: 0, effects: [] as (() => void)[] };
+  const cells = { all: [] as any[], next: 0, effects: [] as (() => void)[], handle: null as any };
   const cell = (first: () => object) => (cells.all[cells.next++] ??= first());
   const hook = {
     useState: (first: unknown) => {
@@ -14,7 +14,7 @@ const { cells, hook } = vi.hoisted(() => {
       return [state.value, (next: any) => void (state.value = typeof next === "function" ? next(state.value) : next)];
     },
     useRef: (first: unknown) => cell(() => ({ current: first })),
-    useImperativeHandle: () => undefined,
+    useImperativeHandle: (_ref: unknown, make: () => object) => void (cells.handle = make()),
     useEffect: (effect: () => void | (() => void), deps: unknown[]) => {
       const last = cell(() => ({}));
       if (last.deps?.every((dep: unknown, i: number) => dep === deps[i])) return;
@@ -37,6 +37,7 @@ type Drawn = ReactElement<Record<string, any>>;
 function dialog(collection: string[]) {
   const added: string[] = [];
   const submitted: string[][] = [];
+  const closed: string[] = [];
   const draw = (): Drawn[] => {
     cells.next = 0;
     const props = {
@@ -56,14 +57,22 @@ function dialog(collection: string[]) {
   return {
     added,
     submitted,
+    closed,
     /** Types over what is there; `quickly` leaves no time for the completions. */
     async type(text: string, quickly = false) {
       input().onChange({ target: { value: text } });
       draw();
       if (!quickly) await vi.advanceTimersByTimeAsync(200);
     },
+    typed: () => input().value as string,
     press(key: string) {
-      input().onKeyDown({ key, nativeEvent: {}, preventDefault: () => undefined, stopPropagation: () => undefined });
+      // The dialog hears Escape first. It cancels the key and closes, unless the field had completions to put away.
+      const defaultPrevented = key === "Escape";
+      if (defaultPrevented) {
+        draw();
+        if (!cells.handle.closeCompletions()) closed.push(key);
+      }
+      input().onKeyDown({ key, defaultPrevented, nativeEvent: {}, preventDefault: () => undefined, stopPropagation: () => undefined });
     },
     options: () => options().map((each) => `${each.key}${each.props["aria-selected"] ? "*" : ""}`),
     /** What a page reports for the row under the pointer, there because the list opened below it or because it moved. */
@@ -114,4 +123,15 @@ it("takes the tag as typed when more was typed after a completion was highlighte
   await field.type("verbal", true);
   field.press("Enter");
   expect(field.added).toEqual(["verbal"]);
+});
+
+it("puts only the completions away on the first Escape, and keeps the dialog, its tags and what is typed", async () => {
+  const field = dialog(verbs);
+  field.added.push("noun");
+  await field.type("ver");
+  field.press("Escape");
+  expect(field.options()).toEqual([]);
+  expect([field.added, field.typed(), field.closed]).toEqual([["noun"], "ver", []]);
+  field.press("Escape");
+  expect(field.closed).toEqual(["Escape"]);
 });

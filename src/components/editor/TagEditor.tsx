@@ -21,6 +21,8 @@ export interface TagEditorHandle {
   focus(): void;
   /** Commits whatever is typed; returns the resulting tags. */
   commit(): string[];
+  /** For a dialog around the field, which hears Escape first; false when no completions are open. */
+  closeCompletions(): boolean;
 }
 
 interface Props {
@@ -67,6 +69,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
   const latest = useRef({ tags, text, complete });
   latest.current = { tags, text, complete };
 
+  const open = focused && suggestions.length > 0;
+
   const commitText = (value: string, base = latest.current.tags): string[] => {
     const added = splitTags(value);
     setText("");
@@ -81,6 +85,10 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
   useImperativeHandle(ref, () => ({
     focus: () => input.current?.focus(),
     commit: () => (latest.current.text.trim() ? commitText(latest.current.text) : latest.current.tags),
+    closeCompletions: () => {
+      if (open) setSuggestions([]);
+      return open;
+    },
   }));
 
   useEffect(() => onTyping?.(text), [text, onTyping]);
@@ -121,8 +129,6 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
     setText(tags[index]);
     requestAnimationFrame(() => input.current?.focus());
   };
-
-  const open = focused && suggestions.length > 0;
 
   return (
     <div className={cn(!onSubmit && "relative", className)}>
@@ -240,7 +246,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
               setSuggestions([]);
               return;
             }
-            if (e.key === "Escape" && (open || text)) {
+            // One that a dialog around the field has used is cancelled.
+            if (e.key === "Escape" && !e.defaultPrevented && (open || text)) {
               e.preventDefault();
               e.stopPropagation();
               if (open) setSuggestions([]);

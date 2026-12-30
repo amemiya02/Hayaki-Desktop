@@ -191,7 +191,7 @@ export function TagsDialog({
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => !o && !editor.current?.closeCompletions() && onClose()}
       title={plainLabel(tr(remove ? "browsing-remove-tags" : "browsing-add-tags2"))}
       description={about}
       footer={
