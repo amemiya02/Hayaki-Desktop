@@ -21,12 +21,16 @@ export function selectionLine(unit: Mode, count: number, mode: Mode, rows: numbe
 }
 
 const CHUNK = 100;
+/** The most Notes read for their tags. All of a large collection would take the core many seconds. */
+export const MOST_READ = 500;
 
 /**
  * Adds the tags on these Notes to `tags`, in lower case, as it reads them: the
  * core has no call for the tags of many Notes. `isCancelled` stops early.
+ * It reads none of more than `MOST_READ` Notes.
  */
 export async function readTags(noteIds: readonly bigint[], tags: Set<string>, isCancelled: () => boolean): Promise<void> {
+  if (noteIds.length > MOST_READ) return;
   for (let start = 0; start < noteIds.length && !isCancelled(); start += CHUNK) {
     const notes = await Promise.all(noteIds.slice(start, start + CHUNK).map((nid) => core.getNote({ nid })));
     for (const note of notes) for (const tag of note.tags) tags.add(tag.toLowerCase());

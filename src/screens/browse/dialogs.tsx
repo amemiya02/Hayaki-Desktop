@@ -20,7 +20,7 @@ import { localeCompare, tr, trLabel } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import { plainLabel } from "./search";
-import { readTags } from "./selected";
+import { MOST_READ, readTags } from "./selected";
 
 import { errorMessage, isComposing } from "@/lib/dom";
 
@@ -176,6 +176,7 @@ export function TagsDialog({
   const submit = (all: string[]) => all.length > 0 && void run(() => onSubmit(all.join(" ")));
 
   // Only a tag some selected Note has can be removed. They are offered from the first Notes read on.
+  // With too many Notes to read, every tag of the collection is offered, as in Add Tags.
   const present = useRef(new Set<string>());
   useEffect(() => {
     if (!remove) return;
@@ -211,7 +212,7 @@ export function TagsDialog({
         tags={tags}
         onChange={setTags}
         onTyping={setTyped}
-        complete={remove ? completePresent : undefined}
+        complete={remove && noteIds.length <= MOST_READ ? completePresent : undefined}
         onSubmit={submit}
       />
     </Dialog>

@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 const getNote = vi.fn();
 vi.mock("@/lib/anki/generated/core", () => ({ getNote: (request: unknown) => getNote(request) }));
 
-import { readTags, selectionLine } from "./selected";
+import { MOST_READ, readTags, selectionLine } from "./selected";
 
 it("names what a dialog acts on", () => {
   expect(selectionLine("cards", 1, "cards", 1)).toBe("1 Card selected");
@@ -33,4 +33,13 @@ it("reads the selected Notes' tags a hundred at a time, until its dialog closes"
   getNote.mockClear();
   await readTags(noteIds, new Set(), () => getNote.mock.calls.length >= 100);
   expect(getNote).toHaveBeenCalledTimes(100);
+});
+
+it("reads no Note of a selection that would take seconds", async () => {
+  getNote.mockClear();
+  const noteIds = Array.from({ length: MOST_READ + 1 }, (_, i) => BigInt(i));
+  await readTags(noteIds, new Set(), () => false);
+  expect(getNote).not.toHaveBeenCalled();
+  await readTags(noteIds.slice(1), new Set(), () => false);
+  expect(getNote).toHaveBeenCalledTimes(MOST_READ);
 });
