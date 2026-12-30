@@ -310,7 +310,6 @@ describe("what is left to clean up, by file", () => {
       compare(errorMessageCopy, {
         "lib/dom.ts": 1, // errorMessage itself
         "lib/updates.ts": 1,
-        "screens/add/AddScreen.tsx": 1,
         "screens/change-notetype/ChangeNotetype.tsx": 1,
         "shell/undo.ts": 1,
       }),

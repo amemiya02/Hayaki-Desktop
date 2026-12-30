@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CardPreview, type PreviewSide } from "@/components/editor/CardPreview";
-import { CheckState, FieldsCheckNotice, useFieldsCheck } from "@/components/editor/FieldsCheck";
+import { checkMessage, CheckState, FieldsCheckNotice, useFieldsCheck } from "@/components/editor/FieldsCheck";
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
 import { isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
@@ -23,12 +23,14 @@ import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { displayChord, isMacPlatform } from "@/lib/chord";
+import { errorMessage } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/shell";
 import { startImageOcclusion } from "@/screens/image-occlusion";
 import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
+import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome } from "./add-step";
 import { useAddHistory } from "./history";
 import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
@@ -72,10 +74,6 @@ const HISTORY_CHORD = isMacPlatform() ? "Ctrl+Shift+H" : "Ctrl+H";
 
 function hasContent(fields: string[], sticky: boolean[]): boolean {
   return fields.some((f, i) => !sticky[i] && htmlToText(f) !== "") || fields.some((f, i) => !sticky[i] && /<img|\[sound:/i.test(f));
-}
-
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 /** The last Add, for the status line under the toolbar. */
@@ -210,7 +208,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     let live = true;
     const enqueue = (task: () => Promise<void>) => {
       chain.current = chain.current.then(task).catch((err: unknown) => {
-        toast.error(message(err));
+        toast.error(errorMessage(err));
       });
     };
     // (Strict Mode runs this twice; the second run reuses what the first took.)
@@ -225,7 +223,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           setDeckId(d.deckId);
           selectNotetype(d.notetypeId);
         } catch (err) {
-          if (live) setStartError(message(err));
+          if (live) setStartError(errorMessage(err));
           return;
         }
       }
@@ -266,7 +264,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         if (typeKept) setReload((n) => n + 1);
       })
       .catch((err: unknown) => {
-        toast.error(message(err));
+        toast.error(errorMessage(err));
       });
   }, [selectNotetype]);
 
@@ -311,8 +309,8 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       .catch((err: unknown) => {
         if (!live) return;
         // Read again, not first shown: what is typed stays on screen.
-        if (latest.current.notetype?.id === notetypeId) toast.error(message(err));
-        else setStartError(message(err));
+        if (latest.current.notetype?.id === notetypeId) toast.error(errorMessage(err));
+        else setStartError(errorMessage(err));
       });
     return () => {
       live = false;
@@ -354,29 +352,41 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
 
   const check = useFieldsCheck(0n, notetype?.id, fields);
 
-  const resetAfterAdd = useCallback(() => {
-    const { template: base, sticky: keep, fields: current } = latest.current;
-    const next = current.map((value, i) => (keep[i] ? value : (base?.fields[i] ?? "")));
+  const resetAfterAdd = (sent: Note) => {
+    const { template: base, sticky: pinned, fields: current } = latest.current;
+    // Text an input method has not finished is not in `current` yet; emptying its field would lose it.
+    const composingIn = composing.current ? document.activeElement?.closest<HTMLElement>("[data-field-index]")?.dataset.fieldIndex : undefined;
+    const keep = pinned.map((pin, i) => pin || String(i) === composingIn);
+    const next = fieldsAfterAdd(current, sent.fields, keep, base?.fields ?? []);
+    const typing = composing.current || current.some((value, i) => value !== sent.fields[i]);
     latest.current.fields = next;
     setFields(next);
     setTriedAdd(false);
-    editor.current?.focusField(0);
-  }, []);
+    // Whoever has begun the next Note keeps the caret.
+    if (!typing) editor.current?.focusField(0);
+  };
 
-  const commitAdd = useCallback(
-    async (note: Note) => {
-      const deck = latest.current.deckId;
-      if (deck === null) return;
-      setAdding(true);
-      try {
-        const result = await core.addNote({ note, deckId: deck }, { origin: ORIGIN });
-        resetAfterAdd();
-        const deckName = decks.data?.find((d) => d.id === deck)?.name ?? "";
+  const onOutcome = async (outcome: AddOutcome) => {
+    switch (outcome.kind) {
+      case "refused":
+        toast.error(checkMessage(outcome.state));
+        if (outcome.state === CheckState.EMPTY) editor.current?.focusField(0);
+        return;
+      case "noCloze":
+        setConfirmCloze(outcome.note);
+        return;
+      case "failed":
+        toast.error(te("addFailed"), { description: errorMessage(outcome.error) });
+        return;
+      case "added": {
+        const { note, noteId } = outcome;
+        resetAfterAdd(note);
+        const deck = decks.data?.find((d) => d.id === outcome.deckId)?.name ?? "";
         useAddHistory.getState().push({
-          id: result.noteId,
+          id: noteId,
           text: htmlToText(note.fields[0] ?? "") || htmlToText(note.fields.join(" ")),
-          notetype: latest.current.notetype?.name ?? "",
-          deck: deckName,
+          notetype: notetypes.data?.find((n) => n.id === note.notetypeId)?.name ?? "",
+          deck,
         });
         let step: number | null = null;
         try {
@@ -384,15 +394,25 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         } catch {
           // Undo then takes back the last step without checking it.
         }
-        setAdded({ deck: deckName, noteId: result.noteId, step, undone: null });
-      } catch (err) {
-        toast.error(te("addFailed"), { description: message(err) });
-      } finally {
-        setAdding(false);
+        setAdded({ deck, noteId, step, undone: null });
       }
+    }
+  };
+
+  const form = useRef<AddForm | null>(null);
+  form.current = {
+    note: () => {
+      const { template: base, notetype: nt } = latest.current;
+      if (!base || !nt || isImageOcclusion(nt) || composing.current) return null;
+      const committedTags = editor.current?.commitTags() ?? latest.current.tags;
+      setTriedAdd(true);
+      return { ...base, fields: [...latest.current.fields], tags: [...committedTags] };
     },
-    [decks.data, resetAfterAdd],
-  );
+    deckId: () => latest.current.deckId,
+    onRunning: setAdding,
+    onOutcome,
+  };
+  const [adder] = useState(() => new AddStep(() => form.current!));
 
   const undoAdd = useCallback(async () => {
     const last = added;
@@ -410,40 +430,9 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       setHoldStatus(false);
       editor.current?.focusField(0);
     } catch (err) {
-      toast.error(message(err));
+      toast.error(errorMessage(err));
     }
   }, [added]);
-
-  const add = useCallback(async () => {
-    const { template: base, notetype: nt } = latest.current;
-    if (!base || !nt || isImageOcclusion(nt) || adding || composing.current) return;
-    const committedTags = editor.current?.commitTags() ?? latest.current.tags;
-    const note: Note = { ...base, fields: [...latest.current.fields], tags: [...committedTags] };
-    setTriedAdd(true);
-    let state: CheckState;
-    try {
-      state = (await core.noteFieldsCheck(note)).state;
-    } catch {
-      state = CheckState.NORMAL;
-    }
-    switch (state) {
-      case CheckState.EMPTY:
-        toast.error(tr("adding-the-first-field-is-empty"));
-        editor.current?.focusField(0);
-        return;
-      case CheckState.NOTETYPE_NOT_CLOZE:
-        toast.error(tr("adding-cloze-outside-cloze-notetype"));
-        return;
-      case CheckState.FIELD_NOT_CLOZE:
-        toast.error(tr("adding-cloze-outside-cloze-field"));
-        return;
-      case CheckState.MISSING_CLOZE:
-        setConfirmCloze(note);
-        return;
-      default:
-        await commitAdd(note);
-    }
-  }, [adding, commitAdd]);
 
   // Anki's Add shortcuts. They stand down while Image Occlusion covers the screen.
   const narrowPanel = panel.open && !wide;
@@ -456,7 +445,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       if (mod && e.key === "Enter") {
         if (overlay && !overlay.closest("[data-tag-suggestions]")) return;
         e.preventDefault();
-        void add();
+        void adder.add();
         return;
       }
       // The Note Type and Deck lists are popovers (`data-side`): one may give way to the other.
@@ -490,7 +479,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [active, add, onClose, narrowPanel, setPanel]);
+  }, [active, adder, onClose, narrowPanel, setPanel]);
 
   // Back from Image Occlusion: the caret returns to the first field.
   const wasActive = useRef(active);
@@ -651,13 +640,18 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         <Button
           variant="primary"
           className="ms-1.5 h-7 shrink-0 gap-1.5 rounded-[8px] px-2.5 shadow-none"
-          disabled={!template || adding || io}
+          // Busy rather than disabled: a disabled button would drop the focus.
+          disabled={!template || io}
+          aria-busy={adding}
           aria-keyshortcuts={isMacPlatform() ? "Meta+Enter" : "Control+Enter"}
-          onClick={() => void add()}
+          onClick={() => void adder.add()}
         >
-          {adding && <Spinner className="text-on-accent" />}
           {tr("actions-add")}
-          <Kbd className={onAccentKbd}>{addChord}</Kbd>
+          {/* In the chord's place, so the toolbar does not move with every Add. */}
+          <span className="relative grid place-items-center">
+            <Kbd className={cn(onAccentKbd, adding && "invisible")}>{addChord}</Kbd>
+            {adding && <Spinner className="absolute text-on-accent" />}
+          </span>
         </Button>
       </WindowToolbar>
 
@@ -722,7 +716,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
               onClick={() => {
                 const note = confirmCloze;
                 setConfirmCloze(null);
-                if (note) void commitAdd(note);
+                if (note) void adder.addAnyway(note);
               }}
             >
               {tr("actions-add")}
