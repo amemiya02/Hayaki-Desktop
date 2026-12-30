@@ -74,8 +74,8 @@ export interface RichTextInputProps {
   rtl?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
-  /** Stores pasted or dropped files; resolves to the HTML to insert for each. */
-  onFiles: (files: File[]) => Promise<string[]>;
+  /** Stores pasted or dropped files, by name, and puts them where the caret is now. */
+  onFiles: (names: string[], files: Promise<File>[]) => void;
   elementRef?: (element: HTMLDivElement | null) => void;
   className?: string;
 }
@@ -133,17 +133,12 @@ export function RichTextInput({
 
   /** Pasted bitmaps are saved as PNG or JPEG as Anki's preference says; other files are stored as they are. */
   const insertFiles = (files: File[], pasted = false) => {
-    const el = element.current;
-    if (!el) return;
-    rememberSelection(el);
-    const prepared = files.map((file) =>
-      pasted && isClipboardBitmap(file) ? encodePastedImage(file, latestPrefs.current.imagesAsPng).catch(() => file) : file,
+    onFiles(
+      files.map((file) => file.name),
+      files.map(async (file) =>
+        pasted && isClipboardBitmap(file) ? encodePastedImage(file, latestPrefs.current.imagesAsPng).catch(() => file) : file,
+      ),
     );
-    void Promise.all(prepared)
-      .then(onFiles)
-      .then((snippets) => {
-        if (snippets.length) insertHtml(el, snippets.join(""));
-      });
   };
 
   /** Copy and cut keep a MathJax chip's `\\( \\)` form on the clipboard, as text and as HTML. */

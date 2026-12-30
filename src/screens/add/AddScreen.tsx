@@ -25,6 +25,7 @@ import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { displayChord, isMacPlatform } from "@/lib/chord";
 import { errorMessage } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
+import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/shell";
 import { startImageOcclusion } from "@/screens/image-occlusion";
@@ -368,6 +369,9 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
 
   const onOutcome = async (outcome: AddOutcome) => {
     switch (outcome.kind) {
+      case "filesFailed":
+        toast.error(te("addFailed"), { description: outcome.names.map((name) => te("attachFailed", { name })).join("\n") });
+        return;
       case "refused":
         toast.error(checkMessage(outcome.state));
         if (outcome.state === CheckState.EMPTY) editor.current?.focusField(0);
@@ -381,7 +385,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       case "added": {
         const { note, noteId } = outcome;
         resetAfterAdd(note);
-        const deck = decks.data?.find((d) => d.id === outcome.deckId)?.name ?? "";
+        const deck = deckItems.find((d) => d.id === outcome.deckId)?.name ?? "";
         useAddHistory.getState().push({
           id: noteId,
           text: htmlToText(note.fields[0] ?? "") || htmlToText(note.fields.join(" ")),
@@ -399,8 +403,10 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     }
   };
 
+  const [arriving] = useState(() => new Arrivals());
   const form = useRef<AddForm | null>(null);
   form.current = {
+    arriving,
     note: () => {
       const { template: base, notetype: nt } = latest.current;
       if (!base || !nt || isImageOcclusion(nt) || composing.current) return null;
@@ -572,6 +578,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           next[index] = value;
           latest.current.fields = next;
           setFields(next);
+          arriving.acknowledge();
         }}
         tags={tags}
         onTagsChange={(next) => {
@@ -581,6 +588,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         sticky={sticky}
         onToggleSticky={(index) => void toggleSticky(index)}
         notices={notices}
+        onInserting={(work) => arriving.track(work)}
         composingRef={composing}
         autoFocus
       />

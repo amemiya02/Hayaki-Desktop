@@ -5,15 +5,18 @@
  * One Add, from the press to the Note in the collection. The core can keep it
  * waiting for as long as a sync or a database check runs, and the person goes
  * on: a second press must not add the Note twice, and what is typed meanwhile
- * belongs to the next Note.
+ * belongs to the next Note. A picture still being stored belongs to this one.
  */
 import * as core from "@/lib/anki/generated/core";
 import { NoteFieldsCheckResponse_State as CheckState, type Note } from "@/lib/anki/proto/anki/notes_pb";
+import type { Arrivals } from "@/lib/note-draft";
 
 import { ORIGIN } from "./notetype";
 
 export type AddOutcome =
   | { kind: "added"; note: Note; deckId: bigint; noteId: bigint }
+  /** Pictures or sounds of this Note, by name, could not be stored. */
+  | { kind: "filesFailed"; names: string[] }
   /** The fields cannot make a Note as they are. */
   | { kind: "refused"; state: CheckState }
   /** A cloze Note Type without a cloze deletion: Anki asks first. */
@@ -22,6 +25,8 @@ export type AddOutcome =
 
 /** What the step needs from the screen, asked at the moment it is needed. */
 export interface AddForm {
+  /** The files still being stored for a field. */
+  readonly arriving: Arrivals;
   /** The Note as it is typed now, or null when there is none to add. */
   note(): Note | null;
   deckId(): bigint | null;
@@ -38,6 +43,8 @@ export class AddStep {
   /** Adds the Note in the fields. Another press before it is done is the same press. */
   add(): Promise<void> {
     return this.run(async () => {
+      const names = await this.form().arriving.settled();
+      if (names.length) return { kind: "filesFailed", names };
       const note = this.form().note();
       if (!note) return null;
       const { state } = await core.noteFieldsCheck(note).catch(() => ({ state: CheckState.NORMAL }));

@@ -9,6 +9,7 @@ vi.mock("@/lib/anki/generated/core", () => core);
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { NoteFieldsCheckResponse_State as CheckState, NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
+import { Arrivals } from "@/lib/note-draft";
 
 import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome } from "./add-step";
 
@@ -23,8 +24,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 /** The Add window's side: two fields, the second one pinned. */
 function open(fields = ["cat", "pinned"]) {
-  const screen = { fields, running: [] as boolean[], outcomes: [] as AddOutcome[] };
+  const screen = { fields, arriving: new Arrivals(), running: [] as boolean[], outcomes: [] as AddOutcome[] };
   const form: AddForm = {
+    arriving: screen.arriving,
     note: () => create(NoteSchema, { notetypeId: 1n, fields: [...screen.fields] }),
     deckId: () => 1n,
     onRunning: (running) => screen.running.push(running),
@@ -73,6 +75,47 @@ describe("adding while the collection is busy", () => {
 
     await step.add();
     expect(screen.fields).toEqual(["", "pinned"]);
+  });
+});
+
+describe("a picture still being stored when Add is pressed", () => {
+  it("is waited for and goes with its own Note", async () => {
+    const { screen, step } = open();
+    const store = held<void>();
+    screen.arriving.track(store.promise.then(() => ((screen.fields = ["cat<img>", "pinned"]), [])));
+    const added = step.add();
+    await settle();
+    const whileStoring = sent();
+    store.release();
+    await added;
+    expect(sent()).toEqual([["cat<img>", "pinned"]]);
+    expect(whileStoring).toEqual([]);
+    expect(screen.fields).toEqual(["", "pinned"]);
+  });
+
+  it("stops the Add when it cannot be stored, and the next press adds the Note without it", async () => {
+    const { screen, step } = open();
+    screen.arriving.track(Promise.resolve(["diagram.png"]));
+    await step.add();
+    expect(sent()).toEqual([]);
+    expect(screen.outcomes).toEqual([{ kind: "filesFailed", names: ["diagram.png"] }]);
+    expect(screen.fields).toEqual(["cat", "pinned"]);
+    await step.add();
+    expect(sent()).toEqual([["cat", "pinned"]]);
+  });
+
+  it("stops the Add when it failed just before the press, but not once the person has gone on typing", async () => {
+    const { screen, step } = open();
+    screen.arriving.track(Promise.resolve(["diagram.png"]));
+    await settle();
+    await step.add();
+    expect(screen.outcomes.map(({ kind }) => kind)).toEqual(["filesFailed"]);
+
+    screen.arriving.track(Promise.resolve(["again.png"]));
+    await settle();
+    screen.arriving.acknowledge();
+    await step.add();
+    expect(sent()).toEqual([["cat", "pinned"]]);
   });
 });
 

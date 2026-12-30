@@ -12,7 +12,7 @@ import { BackendError_Kind, BackendErrorSchema } from "@/lib/anki/proto/anki/bac
 import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { CoreError } from "@/lib/anki/transport";
 
-import { closeDrafts, discardUnsaved, openDraft, reopenDrafts, SAVE_DELAY, saveDrafts, type SaveState } from "./note-draft";
+import { Arrivals, closeDrafts, discardUnsaved, openDraft, reopenDrafts, SAVE_DELAY, saveDrafts, type SaveState } from "./note-draft";
 
 let nextId = 1n;
 const note = (front: string, id = nextId++) => create(NoteSchema, { id, fields: [front, "back"], tags: [] });
@@ -25,8 +25,17 @@ function open(of = note("old")) {
   const states: SaveState[] = [];
   const host = { composing: false };
   const draft = openDraft(of);
-  draft.attach({ onState: (s) => states.push(s), composing: () => host.composing });
-  return { draft, states, host, type: (front: string) => draft.edit({ fields: [front, "back"] }) };
+  const shown: { fields?: readonly string[] } = {};
+  draft.attach({ onState: (s) => states.push(s), composing: () => host.composing, onAppend: (fields) => (shown.fields = fields) });
+  return { draft, states, host, shown, type: (front: string) => draft.edit({ fields: [front, "back"] }) };
+}
+
+/** A picture pasted into the front field, whose input is gone by the time `store` has it stored. */
+function paste({ draft }: ReturnType<typeof open>) {
+  let store!: () => void;
+  const stored = new Promise<void>((resolve) => (store = resolve));
+  draft.arriving.track(stored.then(() => (draft.append(0, "<img>"), [])));
+  return store;
 }
 
 beforeEach(() => {
@@ -208,5 +217,65 @@ describe("a Note's edits", () => {
     type("typed");
     await expect(draft.leave()).resolves.toBe(true);
     expect(draft.unsaved).toBe(false);
+  });
+});
+
+describe("a picture still being stored", () => {
+  it("goes into the Note it was pasted into when that is left meanwhile", async () => {
+    const one = open();
+    one.type("typed");
+    const store = paste(one);
+    const left = one.draft.leave();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent()).toEqual(["typed"]);
+    store();
+    await expect(left).resolves.toBe(true);
+    expect(sent()).toEqual(["typed", "typed<img>"]);
+  });
+
+  it("joins what was typed since, in the editor too, when the Note is opened again", async () => {
+    const one = open();
+    const store = paste(one);
+    const left = one.draft.leave();
+    const again = open(note("old", one.draft.id));
+    again.type("typed since");
+    store();
+    await left;
+    await saveDrafts();
+    expect(again.shown.fields).toEqual(["typed since<img>", "back"]);
+    expect(sent().at(-1)).toBe("typed since<img>");
+  });
+
+  it("does not hide what changed elsewhere before the Note was opened again", async () => {
+    const one = open();
+    const store = paste(one);
+    const left = one.draft.leave();
+    expect(openDraft(note("changed elsewhere", one.draft.id)).fields[0]).toBe("changed elsewhere");
+    store();
+    await left;
+    expect(sent()).toEqual(["changed elsewhere<img>"]);
+  });
+
+  it("is never saved into another profile", async () => {
+    const one = open();
+    const store = paste(one);
+    const left = one.draft.leave();
+    await closeDrafts("test");
+    reopenDrafts();
+    store();
+    await left;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY * 2);
+    expect(sent()).toEqual([]);
+  });
+
+  it("is waited for together with one pasted while waiting, and the ones that failed are named", async () => {
+    const arriving = new Arrivals();
+    let finish!: (failed: string[]) => void;
+    arriving.track(new Promise((resolve) => (finish = resolve)));
+    const settled = arriving.settled();
+    arriving.track(Promise.resolve(["b.png"]));
+    finish(["a.png"]);
+    await expect(settled).resolves.toEqual(["b.png", "a.png"]);
+    await expect(arriving.settled()).resolves.toEqual([]);
   });
 });

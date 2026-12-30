@@ -58,6 +58,10 @@ export interface FieldsEditorProps {
   onToggleSticky?: (index: number) => void;
   /** A notice under a field, such as the duplicate warning under the first. */
   notices?: (ReactNode | undefined)[];
+  /** Files are being stored for a field. `work` ends once they are in it, with the names of those that could not be stored. */
+  onInserting?: (work: Promise<string[]>) => void;
+  /** Takes the files for a field whose input is gone by the time they are stored; without it they go through `onFieldChange`. */
+  onAppend?: (index: number, html: string) => void;
   /** Called when an input loses focus, so the host can save at once. */
   onInputBlur?: () => void;
   /** Set while an IME composition is open in any input. */
@@ -71,6 +75,13 @@ export interface FieldsEditorProps {
 }
 
 type InputKind = "rich" | "plain";
+
+/** The input something goes into. */
+interface Target {
+  element: HTMLElement;
+  kind: InputKind;
+  index: number;
+}
 
 const COMMANDS_SHOWN = ["bold", "italic", "underline", "superscript", "subscript", "insertUnorderedList", "insertOrderedList", "justifyCenter", "justifyRight", "justifyFull"];
 
@@ -119,6 +130,8 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     sticky,
     onToggleSticky,
     notices,
+    onInserting,
+    onAppend,
     onInputBlur,
     composingRef,
     autoFocus,
@@ -158,13 +171,13 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   const chord = useRef<{ lead: "m" | "t"; at: number } | null>(null);
   const tagEditor = useRef<TagEditorHandle>(null);
   const root = useRef<HTMLDivElement>(null);
-  const latest = useRef({ fields, collapsed, richOpen, htmlOpen });
-  latest.current = { fields, collapsed, richOpen, htmlOpen };
+  const latest = useRef({ fields, collapsed, richOpen, htmlOpen, onFieldChange, onAppend });
+  latest.current = { fields, collapsed, richOpen, htmlOpen, onFieldChange, onAppend };
   const localComposing = useRef(false);
   const composing = composingRef ?? localComposing;
 
   /** The element commands go to: the last focused input, or the first field. */
-  const target = useCallback((): { element: HTMLElement; kind: InputKind; index: number } | null => {
+  const target = useCallback((): Target | null => {
     const { index, kind } = active.current;
     const element = kind === "rich" ? rich.current[index] : plain.current[index];
     if (element) return { element, kind, index };
@@ -276,34 +289,51 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     surround(t.element, mathSurround(kind));
   };
 
-  /** Stores files and returns references to insert: display URLs for rich text, bare names for HTML. */
-  const storeFiles = async (store: () => Promise<string>[], kind: InputKind, names: string[]): Promise<string[]> => {
-    const results = await Promise.allSettled(store());
-    const refs: string[] = [];
-    results.forEach((result, i) => {
-      if (result.status === "fulfilled") refs.push(mediaReference(result.value, kind === "rich" ? mediaUrl : undefined));
-      else toast.error(te("attachFailed", { name: names[i] }), { description: String(result.reason) });
-    });
-    return refs;
+  /** Puts stored files where the caret was: display URLs in rich text, bare names in HTML. */
+  const place = ({ element, kind, index }: Target, names: string[]) => {
+    const html = (url?: typeof mediaUrl) => names.map((name) => mediaReference(name, url)).join("");
+    if (element.isConnected) {
+      if (kind === "rich") insertHtml(element, html(mediaUrl));
+      else insertText(element as HTMLTextAreaElement, html());
+      return;
+    }
+    // The field was collapsed or shows its other input, or another Note or Note Type is open.
+    const { fields: current, onFieldChange: change, onAppend: append } = latest.current;
+    const at = Math.min(index, current.length - 1);
+    if (append) append(at, html());
+    else change(at, current[at] + html());
   };
 
-  const onFiles = (files: File[]) =>
-    storeFiles(
-      () => files.map(async (file) => {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        return addMediaBytes(await pastedName(file, bytes), bytes);
-      }),
-      "rich",
-      files.map((f) => f.name),
-    );
-
-  const insertPaths = async (paths: string[], into: { element: HTMLElement; kind: InputKind }) => {
+  /** Stores files for a field, then puts them there. The host hears of it at once: it may be about to use the field. */
+  const insertFiles = (into: Target, names: string[], stored: Promise<string>[]) => {
     if (into.kind === "rich") rememberSelection(into.element);
-    const refs = await storeFiles(() => paths.map((p) => addMediaFromPath(p)), into.kind, paths.map((p) => p.split(/[\\/]/).pop() ?? p));
-    if (!refs.length) return;
-    if (into.kind === "rich") insertHtml(into.element, refs.join(""));
-    else insertText(into.element as HTMLTextAreaElement, refs.join(""));
+    const work = Promise.allSettled(stored).then((results) => {
+      const files: string[] = [];
+      const failed: string[] = [];
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") return files.push(result.value);
+        failed.push(names[i]);
+        toast.error(te("attachFailed", { name: names[i] }), { description: String(result.reason) });
+      });
+      if (files.length) place(into, files);
+      return failed;
+    });
+    onInserting?.(work);
   };
+
+  const onFiles = (index: number, names: string[], files: Promise<File>[]) => {
+    const element = rich.current[index];
+    if (!element) return;
+    const stored = files.map(async (prepared) => {
+      const file = await prepared;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      return addMediaBytes(await pastedName(file, bytes), bytes);
+    });
+    insertFiles({ element, kind: "rich", index }, names, stored);
+  };
+
+  const insertPaths = (paths: string[], into: Target) =>
+    insertFiles(into, paths.map((p) => p.split(/[\\/]/).pop() ?? p), paths.map(addMediaFromPath));
 
   const attach = async () => {
     const into = target();
@@ -316,7 +346,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
       filters: [{ name: tr("editing-media"), extensions: MEDIA_EXTENSIONS }],
     });
     const paths = chosen === null ? [] : Array.isArray(chosen) ? chosen : [chosen];
-    if (paths.length) await insertPaths(paths, into);
+    if (paths.length) insertPaths(paths, into);
     else into.element.focus();
   };
 
@@ -340,7 +370,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
       }
     }
     active.current = { index, kind };
-    void insertPaths(paths.filter(isMediaPath), { element, kind });
+    insertPaths(paths.filter(isMediaPath), { element, kind, index });
   };
 
   useEffect(() => {
@@ -526,7 +556,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
               setFocusedIndex((current) => (current === index ? null : current));
               onInputBlur?.();
             }}
-            onFiles={onFiles}
+            onFiles={(names, files) => onFiles(index, names, files)}
             registerRich={(el) => {
               rich.current[index] = el;
             }}

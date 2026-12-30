@@ -47,6 +47,10 @@ interface Loaded {
   cards: number;
 }
 
+interface Shown extends Loaded {
+  draft: NoteDraft;
+}
+
 async function load(noteId: bigint): Promise<Loaded> {
   const note = await core.getNote({ nid: noteId });
   const [notetype, cards] = await Promise.all([
@@ -72,7 +76,7 @@ export function NoteEditor({
 }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loaded, setLoaded] = useState<Shown | null>(null);
   const [fields, setFields] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [save, setSave] = useState<SaveState>("idle");
@@ -83,8 +87,9 @@ export function NoteEditor({
   /** The edits of the Note on screen; they save on their own. */
   const draft = useRef<NoteDraft | null>(null);
 
-  const show = useCallback((value: Loaded, { fields, tags }: NoteDraft) => {
-    setLoaded(value);
+  const show = useCallback((value: Loaded, opened: NoteDraft) => {
+    const { fields, tags } = opened;
+    setLoaded({ ...value, draft: opened });
     // The same text keeps its array, so the fields and the caret stay put.
     setFields((shown) => (sameFields(shown, fields) ? shown : [...fields]));
     setTags((shown) => (sameTags(shown, tags) ? shown : [...tags]));
@@ -99,7 +104,7 @@ export function NoteEditor({
       .then((value) => {
         if (!live) return;
         const opened = openDraft(value.note);
-        opened.attach({ onState: setSave, composing: () => composing.current });
+        opened.attach({ onState: setSave, composing: () => composing.current, onAppend: (next) => setFields([...next]) });
         draft.current = opened;
         show(value, opened);
         setPhase("ready");
@@ -218,6 +223,9 @@ export function NoteEditor({
             showEmpty
           />,
         ]}
+        // For the draft of the Note these fields show, which may be left by the time a file is stored.
+        onInserting={(work) => loaded.draft.arriving.track(work)}
+        onAppend={(index, html) => loaded.draft.append(index, html)}
         onInputBlur={() => void draft.current?.flush()}
         composingRef={composing}
       />

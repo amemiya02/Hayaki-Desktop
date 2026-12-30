@@ -43,7 +43,7 @@ export interface EditorFieldProps {
   dropTarget: boolean;
   onFocusInput: (kind: "rich" | "plain") => void;
   onBlurInput: () => void;
-  onFiles: (files: File[]) => Promise<string[]>;
+  onFiles: (names: string[], files: Promise<File>[]) => void;
   registerRich: (element: HTMLDivElement | null) => void;
   registerPlain: (element: HTMLTextAreaElement | null) => void;
   notice?: ReactNode;

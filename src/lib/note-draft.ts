@@ -29,9 +29,43 @@ export interface DraftHost {
   onState(state: SaveState): void;
   /** Whether an input method is composing: its unfinished text waits. */
   composing(): boolean;
+  /** The fields changed other than by typing in them. */
+  onAppend(fields: readonly string[]): void;
 }
 
-const nobody: DraftHost = { onState: () => undefined, composing: () => false };
+const nobody: DraftHost = { onState: () => undefined, composing: () => false, onAppend: () => undefined };
+
+/** Pictures and sounds on their way into a Note: each is stored first, and only then is there something to insert. */
+export class Arrivals {
+  private readonly running = new Set<Promise<void>>();
+  /** The names of all files that could not be stored, in the order they failed. */
+  private readonly failed: string[] = [];
+  /** How many of those the person knows about. */
+  private known = 0;
+
+  get pending(): boolean {
+    return this.running.size > 0;
+  }
+
+  /** `work` ends once its files are in their field, with the names of those that could not be stored. */
+  track(work: Promise<string[]>): void {
+    const done = work.then((names) => void this.failed.push(...names)).finally(() => this.running.delete(done));
+    this.running.add(done);
+  }
+
+  /** The person went on after what has failed so far. */
+  acknowledge(): void {
+    this.known = this.failed.length;
+  }
+
+  /** Resolves when nothing is on its way any more, to the names of the files that failed and were not acknowledged. */
+  async settled(): Promise<string[]> {
+    const from = this.known;
+    while (this.pending) await Promise.all(this.running);
+    this.acknowledge();
+    return this.failed.slice(from);
+  }
+}
 
 /** Drafts being edited, and those left with text the core has not taken. */
 const drafts = new Map<bigint, NoteDraft>();
@@ -46,6 +80,8 @@ export const useReplacing = create(() => ({ running: 0, what: "" }));
 export class NoteDraft {
   fields: readonly string[];
   tags: readonly string[];
+  /** The files still being stored for this Note. */
+  readonly arriving = new Arrivals();
   /** Counts edits; compare it to tell whether anything was typed in between. */
   version = 0;
   private savedVersion = 0;
@@ -84,6 +120,12 @@ export class NoteDraft {
     this.schedule();
   }
 
+  /** Adds to a field whose input is not on screen any more. */
+  append(index: number, html: string): void {
+    this.edit({ fields: this.fields.map((text, i) => (i === index ? text + html : text)) });
+    this.host.onAppend(this.fields);
+  }
+
   /** Takes the Note as read when the draft was at `version`; false when the text here is newer. */
   accept(note: Note, version: number): boolean {
     if (this.unsaved || this.version !== version) return false;
@@ -105,7 +147,12 @@ export class NoteDraft {
   /** The editor is done with this Note. Text that cannot be saved is kept for when it is opened again. */
   async leave(): Promise<boolean> {
     this.host = nobody;
-    const stored = await this.save();
+    let stored = await this.save();
+    // A picture still being stored belongs to this Note all the same, and `closeDrafts` must find the draft until then.
+    while (this.arriving.pending) {
+      await this.arriving.settled();
+      stored = await this.save();
+    }
     if (stored && this.host === nobody && drafts.get(this.id) === this) drafts.delete(this.id);
     return stored;
   }
@@ -163,11 +210,14 @@ export class NoteDraft {
   }
 }
 
-/** The draft of a Note just read: the one left behind with unsaved text if there is one, or a new one. */
+/** The draft of a Note just read: the one left behind with unsaved text or a file on its way if there is one, or a new one. */
 export function openDraft(note: Note): NoteDraft {
   const kept = drafts.get(note.id);
   // Under another Note Type its fields are other fields, and could not be saved.
-  if (kept?.unsaved && kept.notetypeId === note.notetypeId) return kept;
+  if (kept && (kept.unsaved || kept.arriving.pending) && kept.notetypeId === note.notetypeId) {
+    kept.accept(note, kept.version);
+    return kept;
+  }
   const draft = new NoteDraft(note);
   if (useReplacing.getState().running > 0) draft.close();
   else drafts.set(note.id, draft);
