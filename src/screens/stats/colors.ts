@@ -15,7 +15,7 @@ export const stateColor: Record<CardState, string> = {
   young: "var(--count-due)",
   mature: "var(--mature)",
   suspended: "color-mix(in oklab, var(--ink) 42%, var(--surface))",
-  buried: "color-mix(in oklab, var(--ink) 20%, var(--surface))",
+  buried: "var(--buried)",
 };
 
 /** Reviews in filtered Decks, which are not a Card state. */

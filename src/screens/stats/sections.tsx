@@ -70,6 +70,9 @@ export interface SectionProps {
 
 const noData = () => <ChartEmpty>{ts("noData")}</ChartEmpty>;
 
+/** A number that says there is nothing steps back behind those that count something. */
+const figureClass = (value: number, weight = "font-medium") => (value > 0 ? `${weight} text-ink` : "text-ink-3");
+
 /** Bars for a one-colour histogram with an optional running total. */
 function histogramBars(
   h: Histogram,
@@ -424,13 +427,18 @@ export function CardCountsSection({ data, prefs, setPref, browse }: SectionProps
                   {tr(STATE_LABEL[c.state])}
                 </button>
               </td>
-              <td className="py-1.5 text-right tabular font-medium text-ink">{num(c.count)}</td>
-              <td className="w-[84px] py-1.5 text-right tabular text-ink-3">{num((c.count / xMax) * 100, 2)}%</td>
+              <td className={`py-1.5 text-end tabular ${figureClass(c.count)}`}>{num(c.count)}</td>
+              <td className="w-[84px] py-1.5 text-end tabular text-ink-3">{num((c.count / xMax) * 100, 2, c.count > 0 ? 2 : 0)}%</td>
             </tr>
           ))}
           <tr className="border-t border-line-strong">
-            <td className="pt-2 pl-[18px] font-medium text-ink">{tr("statistics-counts-total-cards")}</td>
-            <td className="pt-2 text-right tabular font-semibold text-ink">{num(total)}</td>
+            <td className="pt-2 font-medium text-ink">
+              <span className="inline-flex items-center gap-2">
+                <span className="size-2.5" aria-hidden="true" />
+                {tr("statistics-counts-total-cards")}
+              </span>
+            </td>
+            <td className={`pt-2 text-end tabular ${figureClass(total, "font-semibold")}`}>{num(total)}</td>
             <td />
           </tr>
         </tbody>
@@ -647,8 +655,8 @@ function retention(passed: number, failed: number): string {
 export function TrueRetentionSection({ data, revlogRange }: SectionProps) {
   const [mode, setMode] = useState<"young" | "mature" | "summary">("summary");
   const rows = buildTrueRetention(data, revlogRange);
-  const th = "pb-2 text-right text-caption font-medium text-ink-3";
-  const td = "py-1.5 text-right tabular";
+  const th = "pb-2 text-end text-caption font-medium text-ink-3";
+  const td = "py-1.5 text-end tabular";
   return (
     <Panel
       title={tr("statistics-true-retention-title")}
@@ -710,21 +718,21 @@ export function TrueRetentionSection({ data, revlogRange }: SectionProps) {
                 const totalFailed = row.youngFailed + row.matureFailed;
                 return (
                   <tr key={row.period} className="border-b border-line last:border-b-0">
-                    <th scope="row" className="py-1.5 pr-3 text-left font-normal text-ink-2">
+                    <th scope="row" className="py-1.5 pe-3 text-start font-normal text-ink-2">
                       {tr(PERIOD_LABEL[row.period])}
                     </th>
                     {mode === "summary" ? (
                       <>
-                        <td className={`${td} text-ink`}>{retention(row.youngPassed, row.youngFailed)}</td>
-                        <td className={`${td} text-ink`}>{retention(row.maturePassed, row.matureFailed)}</td>
-                        <td className={`${td} font-semibold text-ink`}>{retention(totalPassed, totalFailed)}</td>
+                        <td className={`${td} ${figureClass(row.youngPassed + row.youngFailed, "")}`}>{retention(row.youngPassed, row.youngFailed)}</td>
+                        <td className={`${td} ${figureClass(row.maturePassed + row.matureFailed, "")}`}>{retention(row.maturePassed, row.matureFailed)}</td>
+                        <td className={`${td} ${figureClass(totalPassed + totalFailed, "font-semibold")}`}>{retention(totalPassed, totalFailed)}</td>
                         <td className={`${td} text-ink-3`}>{num(totalPassed + totalFailed)}</td>
                       </>
                     ) : (
                       <>
-                        <td className={`${td} text-ink`}>{num(passed)}</td>
-                        <td className={`${td} text-ink`}>{num(failed)}</td>
-                        <td className={`${td} font-semibold text-ink`}>{retention(passed, failed)}</td>
+                        <td className={`${td} ${figureClass(passed, "")}`}>{num(passed)}</td>
+                        <td className={`${td} ${figureClass(failed, "")}`}>{num(failed)}</td>
+                        <td className={`${td} ${figureClass(passed + failed, "font-semibold")}`}>{retention(passed, failed)}</td>
                       </>
                     )}
                   </tr>

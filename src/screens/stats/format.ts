@@ -19,10 +19,10 @@ export function trs(key: string, args?: Record<string, string | number>): string
   return tr(key, out);
 }
 
-/** Upstream's `localizedNumber`: rounded to `precision` places, then localized. */
-export function num(n: number, precision = 2): string {
+/** Upstream's `localizedNumber`: rounded to `precision` places, then localized. In a column, `places` keeps the decimals under each other. */
+export function num(n: number, precision = 2, places = 0): string {
   const round = Math.pow(10, precision);
-  return (Math.round(n * round) / round).toLocaleString(languages());
+  return (Math.round(n * round) / round).toLocaleString(languages(), { minimumFractionDigits: places });
 }
 
 export function capitalize(text: string): string {

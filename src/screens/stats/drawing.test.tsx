@@ -22,7 +22,7 @@ vi.mock("./Heatmap", async (importOriginal) => {
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
-import { CalendarSection, type SectionProps } from "./sections";
+import { CalendarSection, CardCountsSection, TrueRetentionSection, type SectionProps } from "./sections";
 
 const props: Omit<SectionProps, "data"> = {
   range: "month",
@@ -41,6 +41,31 @@ function draw(Section: (props: SectionProps) => React.ReactNode, fields: Record<
   ).replaceAll("<!-- -->", "");
   return { html };
 }
+
+describe("zeros", () => {
+  it("are quiet in Card Counts, and percentages line up", () => {
+    const counts = { newCards: 1, learn: 0, relearn: 0, young: 3, mature: 4, suspended: 0, buried: 0 };
+    const { html } = draw(CardCountsSection, { cardCounts: { excludingInactive: counts, includingInactive: counts } });
+    const rows = [...html.matchAll(/<td class="([^"]*)">([\d.]+)<\/td><td class="[^"]*">([\d.]+%)<\/td>/g)].map(([, cls, count, percent]) => [count, percent, /\btext-ink-3\b/.test(cls), /\bfont-medium\b/.test(cls)]);
+    expect(rows).toEqual([
+      ["1", "12.50%", false, true],
+      ["0", "0%", true, false],
+      ["0", "0%", true, false],
+      ["3", "37.50%", false, true],
+      ["4", "50.00%", false, true],
+      ["0", "0%", true, false],
+      ["0", "0%", true, false],
+    ]);
+  });
+
+  it("are quiet in Retention, N/A included", () => {
+    const none = { youngPassed: 0, youngFailed: 0, maturePassed: 0, matureFailed: 0 };
+    const { html } = draw(TrueRetentionSection, { trueRetention: { today: none, yesterday: none, week: none, month: none, year: none, allTime: none } });
+    const cells = [...html.matchAll(/<td class="([^"]*)">statistics-true-retention-not-applicable</g)].map(([, cls]) => cls);
+    expect(cells).toHaveLength(18);
+    expect(cells.filter((cls) => !/\btext-ink-3\b/.test(cls) || /\bfont-(?:medium|semibold)\b/.test(cls))).toEqual([]);
+  });
+});
 
 describe("Calendar", () => {
   /** How many days wear each shade, darkest last; the empty shade is left out. */
