@@ -26,6 +26,7 @@ import {
   type Notetype,
 } from "@/lib/anki/proto/anki/notetypes_pb";
 import { displayChord } from "@/lib/chord";
+import { isComposing } from "@/lib/dom";
 import { localeCompare, tr } from "@/lib/i18n";
 import { addMediaBytes } from "@/lib/media";
 import { setLeaveGuard, useNav } from "@/lib/nav";
@@ -416,7 +417,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
   // Ctrl+Enter adds or saves from anywhere on the screen; Escape leaves.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.isComposing || document.querySelector("[role=dialog]")) return;
+      if (isComposing(e) || document.querySelector("[role=dialog]")) return;
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         void save();

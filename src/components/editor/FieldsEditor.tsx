@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { cn } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { Notetype_Config_Kind, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { addMediaBytes, addMediaFromPath } from "@/lib/media";
 import { Arrivals } from "@/lib/note-draft";
@@ -451,7 +452,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.nativeEvent.isComposing || composing.current) return;
+    if (isComposing(e.nativeEvent) || composing.current) return;
     // Field shortcuts apply only while a field has focus, not in the tags.
     if (!(e.target as HTMLElement).closest?.("[data-field-index]")) return;
     const mod = e.ctrlKey || e.metaKey;

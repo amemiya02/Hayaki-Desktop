@@ -15,6 +15,7 @@ import { ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { confirm } from "@/components/confirm";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
@@ -177,7 +178,7 @@ export function AddWindow() {
   // ⌘W (Ctrl+W) closes the window; ⌘[ (Ctrl+[) returns from Image Occlusion, as Back does in the main window.
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.isComposing) return;
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || isComposing(e)) return;
       if (document.querySelector("[role=dialog]")) return;
       if (e.code === "KeyW") {
         e.preventDefault();

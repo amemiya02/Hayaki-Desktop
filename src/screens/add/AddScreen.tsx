@@ -23,7 +23,7 @@ import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { displayChord, isMacPlatform } from "@/lib/chord";
-import { errorMessage } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
@@ -452,7 +452,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   useEffect(() => {
     if (!active) return;
     const listener = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (isComposing(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       const overlay = document.querySelector("[role=dialog], [role=menu], [role=listbox]");
       if (mod && e.key === "Enter") {

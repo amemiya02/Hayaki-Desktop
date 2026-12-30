@@ -255,7 +255,7 @@ describe("what is left to clean up, by file", () => {
   it("an Enter on a text field that may be confirming a candidate", () => {
     expect(
       compare(unguardedEnter),
-      "Start the handler with `if (e.nativeEvent.isComposing || e.keyCode === 229) return;`, as shell/StudyDeck.tsx does, or typing Chinese or Japanese submits half a word.",
+      "Start the handler with `if (isComposing(e.nativeEvent)) return;` from lib/dom.ts, as screens/decks/MoveDeckDialog.tsx does, or typing Chinese or Japanese submits half a word.",
     ).toEqual([]);
   });
 
