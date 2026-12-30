@@ -37,6 +37,7 @@ import {
   PanelBottom,
   PanelRight,
   Replace,
+  RotateCcw,
   Search,
   Star,
   Tag,
@@ -651,6 +652,7 @@ export function BrowseScreen({ search }: { search?: string }) {
     lastCard: <ArrowDownToLine />,
     zoomIn: <ZoomIn />,
     zoomOut: <ZoomOut />,
+    zoomReset: <RotateCcw />,
     changeDeck: <FolderInput />,
     setDue: <CalendarClock />,
     forget: <ListRestart />,
@@ -789,7 +791,22 @@ export function BrowseScreen({ search }: { search?: string }) {
         {icons.lastCard}
         {actionLabel("lastCard")}
       </MenuItem>
-      <MenuSeparator />
+    </MenuContent>
+  );
+
+  /** How the table looks, at the end of the scope bar. */
+  const viewMenu = (
+    <>
+      <SubMenu label={tb("columns")} icon={<Columns3 />}>
+        {[...(allColumns ?? [])]
+          .map((c) => ({ key: c.key, label: mode === "notes" ? c.notesModeLabel : c.cardsModeLabel }))
+          .sort((a, b) => a.label.localeCompare(b.label))
+          .map((c) => (
+            <MenuCheckItem key={c.key} checked={columns.includes(c.key)} onSelect={() => void onToggleColumn(c.key)}>
+              {c.label}
+            </MenuCheckItem>
+          ))}
+      </SubMenu>
       <SubMenu label={trLabel("qt-accel-layout")} icon={<PanelBottom />}>
         {(["auto", "vertical", "horizontal"] as const).map((value) => (
           <MenuCheckItem key={value} checked={layout === value} onSelect={() => setLayout(value)}>
@@ -797,25 +814,14 @@ export function BrowseScreen({ search }: { search?: string }) {
           </MenuCheckItem>
         ))}
       </SubMenu>
+      <MenuSeparator />
       {(["zoomIn", "zoomOut", "zoomReset"] as const).map((id) => (
         <MenuItem key={id} onSelect={() => runAction(id)} shortcut={keyLabel(id)}>
           {icons[id]}
           {actionLabel(id)}
         </MenuItem>
       ))}
-      <SubMenu label={tb("columns")} icon={<Columns3 />}>
-        <div className="max-h-[60vh] overflow-y-auto">
-          {[...(allColumns ?? [])]
-            .map((c) => ({ key: c.key, label: mode === "notes" ? c.notesModeLabel : c.cardsModeLabel }))
-            .sort((a, b) => a.label.localeCompare(b.label))
-            .map((c) => (
-              <MenuCheckItem key={c.key} checked={columns.includes(c.key)} onSelect={() => void onToggleColumn(c.key)}>
-                {c.label}
-              </MenuCheckItem>
-            ))}
-        </div>
-      </SubMenu>
-    </MenuContent>
+    </>
   );
 
   /* ------------------------------ Layout ------------------------------ */
@@ -880,6 +886,9 @@ export function BrowseScreen({ search }: { search?: string }) {
     </div>
   );
 
+  // A narrow toolbar keeps its buttons and the count under the title whole: Suspend and Delete are then in More only,
+  // and the search field gets what the rest leaves.
+  const narrow = bodyWidth > 0 && bodyWidth < 780;
   const shortcutTitle = (id: ActionId) => withChord(actionLabel(id), keyLabel(id));
 
   return (
@@ -889,6 +898,7 @@ export function BrowseScreen({ search }: { search?: string }) {
           <form
             role="search"
             className="relative w-[240px] min-w-[140px] shrink"
+            style={narrow ? { width: Math.min(240, bodyWidth - 490) } : undefined}
             onSubmit={(e) => {
               e.preventDefault();
               submitSearch(text);
@@ -953,17 +963,21 @@ export function BrowseScreen({ search }: { search?: string }) {
               </MenuItem>
             </MenuContent>
           </Menu>
-          <ToolIconButton
-            label={shortcutTitle("toggleSuspend")}
-            aria-pressed={isSuspended(card)}
-            disabled={!hasSelection}
-            onClick={() => runAction("toggleSuspend")}
-          >
-            <CirclePause />
-          </ToolIconButton>
-          <ToolIconButton label={shortcutTitle("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
-            <Trash2 />
-          </ToolIconButton>
+          {!narrow && (
+            <>
+              <ToolIconButton
+                label={shortcutTitle("toggleSuspend")}
+                aria-pressed={isSuspended(card)}
+                disabled={!hasSelection}
+                onClick={() => runAction("toggleSuspend")}
+              >
+                <CirclePause />
+              </ToolIconButton>
+              <ToolIconButton label={shortcutTitle("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
+                <Trash2 />
+              </ToolIconButton>
+            </>
+          )}
           <Menu>
             <MenuTrigger asChild>
               <ToolIconButton label={t("study.more")}>
@@ -983,7 +997,7 @@ export function BrowseScreen({ search }: { search?: string }) {
         </div>
       </ToolbarItems>
 
-      <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} />
+      <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} view={viewMenu} />
 
       {searchError && mode && (
         <p id="browse-search-error" role="alert" className="selectable shrink-0 border-b border-line bg-[color-mix(in_oklab,var(--danger)_7%,transparent)] px-4 py-1.5 text-caption text-danger">

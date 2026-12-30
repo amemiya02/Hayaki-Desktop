@@ -13,8 +13,8 @@ import { cn, keepFocusTaken } from "@/components/ui";
 import { displayChord } from "@/lib/chord";
 
 const surface =
-  "z-50 min-w-[220px] rounded-[10px] border border-line bg-raised p-1 shadow-pop " +
-  "data-[state=open]:animate-pop-in";
+  "z-50 max-h-[var(--radix-context-menu-content-available-height)] min-w-[220px] overflow-y-auto overscroll-contain scroll-py-1 " +
+  "rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in";
 
 const item =
   "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
@@ -71,6 +71,13 @@ export function CtxCheck({
   shortcut?: string;
   icon?: ReactNode;
 }) {
+  const check = (
+    <span className={cn("size-4 shrink-0", icon && "ms-auto")}>
+      <ContextMenu.ItemIndicator>
+        <Check />
+      </ContextMenu.ItemIndicator>
+    </span>
+  );
   return (
     <ContextMenu.CheckboxItem
       checked={checked}
@@ -78,28 +85,12 @@ export function CtxCheck({
         e.preventDefault();
         onSelect();
       }}
-      className={cn(item, !icon && "ps-8")}
+      className={item}
     >
-      {icon ? (
-        <>
-          {icon}
-          {children}
-          {shortcut && <span className="tabular ms-auto ps-6 text-caption text-ink-3">{displayChord(shortcut)}</span>}
-          <span className={cn("grid size-4 shrink-0 place-items-center", shortcut ? "ms-2" : "ms-auto")}>
-            <ContextMenu.ItemIndicator className="inline-flex">
-              <Check />
-            </ContextMenu.ItemIndicator>
-          </span>
-        </>
-      ) : (
-        <>
-          <ContextMenu.ItemIndicator className="absolute start-2.5 inline-flex">
-            <Check />
-          </ContextMenu.ItemIndicator>
-          {children}
-          {shortcut && <span className="tabular ms-auto ps-6 text-caption text-ink-3">{displayChord(shortcut)}</span>}
-        </>
-      )}
+      {icon ?? check}
+      {children}
+      {icon && check}
+      {shortcut && <span className={cn("tabular text-caption text-ink-3", !icon && "ms-auto ps-6")}>{displayChord(shortcut)}</span>}
     </ContextMenu.CheckboxItem>
   );
 }
@@ -121,7 +112,7 @@ export function CtxSub({ label, icon, children }: { label: string; icon?: ReactN
         <ChevronRight className="ms-auto rtl:rotate-180" />
       </ContextMenu.SubTrigger>
       <ContextMenu.Portal>
-        <ContextMenu.SubContent sideOffset={4} className={surface}>
+        <ContextMenu.SubContent sideOffset={4} collisionPadding={8} className={surface}>
           {children}
         </ContextMenu.SubContent>
       </ContextMenu.Portal>

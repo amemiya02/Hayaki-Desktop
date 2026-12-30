@@ -331,13 +331,11 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       </CtxTrigger>
       <CtxContent>
         <CtxLabel>{tb("columns")}</CtxLabel>
-        <div className="max-h-[60vh] overflow-y-auto">
-          {pickerColumns.map((c) => (
-            <CtxCheck key={c.key} checked={columns.includes(c.key)} onSelect={() => onToggleColumn(c.key)}>
-              {label(c, c.key)}
-            </CtxCheck>
-          ))}
-        </div>
+        {pickerColumns.map((c) => (
+          <CtxCheck key={c.key} checked={columns.includes(c.key)} onSelect={() => onToggleColumn(c.key)}>
+            {label(c, c.key)}
+          </CtxCheck>
+        ))}
       </CtxContent>
     </CtxRoot>
   );

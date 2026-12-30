@@ -4,25 +4,26 @@
 /**
  * The 36 px scope bar under Browse's toolbar (DESIGN.md › Layout):
  * Deck, Note Type, Card State, Flag and Added pop-ups, each owning one clause
- * of the search, and Save Current Search. The app sidebar's Searches, Tags
- * and Note Types are the sources; this bar narrows what they show.
+ * of the search, then Save Current Search and View, how the table looks. The
+ * app sidebar's Searches, Tags and Note Types are the sources; this bar
+ * narrows what they show.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, Flag, FlagOff } from "lucide-react";
+import { BookmarkPlus, Columns3, Flag, FlagOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { cn, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { SearchNode_CardState } from "@/lib/anki/proto/anki/search_pb";
-import { tr } from "@/lib/i18n";
+import { tr, trLabel } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import { FLAG_KEYS } from "./config";
 import { negated, nodes, type NodeInit } from "./search";
 import { clauseOf, OVERDUE, type ClauseKind } from "./scope";
 import { setFlagName } from "./sidebar-ops";
-import { PopUpButton } from "./toolbar";
+import { PopUpButton, ToolIconButton } from "./toolbar";
 
 interface Props {
   /** The search the table shows, as the core writes it. */
@@ -31,6 +32,8 @@ interface Props {
   onClause: (kind: ClauseKind, node: NodeInit | null) => void;
   onSave: () => void;
   flagLabels: string[] | undefined;
+  /** What View holds. */
+  view: ReactNode;
 }
 
 const STATES: { value: string; state: SearchNode_CardState; label: () => string; colour: string }[] = [
@@ -63,7 +66,7 @@ function flagIcon(n: number) {
   return <Flag style={{ color: `var(--flag-${n})`, fill: `var(--flag-${n})` }} />;
 }
 
-export function ScopeBar({ search, onClause, onSave, flagLabels }: Props) {
+export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) {
   const client = useQueryClient();
   const [renaming, setRenaming] = useState<number | null>(null);
   const { data: decks } = useQuery({
@@ -241,6 +244,15 @@ export function ScopeBar({ search, onClause, onSave, flagLabels }: Props) {
         <BookmarkPlus aria-hidden />
         <span className="hidden @[760px]:inline">{tr("browsing-sidebar-save-current-search")}</span>
       </button>
+
+      <Menu>
+        <MenuTrigger asChild>
+          <ToolIconButton label={trLabel("qt-accel-view")} className="h-[26px] rounded-[6px]">
+            <Columns3 />
+          </ToolIconButton>
+        </MenuTrigger>
+        <MenuContent>{view}</MenuContent>
+      </Menu>
 
       <PromptDialog
         open={renaming !== null}

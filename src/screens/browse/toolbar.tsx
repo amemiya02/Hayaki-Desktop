@@ -20,7 +20,7 @@ export const ToolIconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes
   { className, ...props },
   ref,
 ) {
-  return <IconButton ref={ref} size="sm" className={cn("size-7", toolState, className)} {...props} />;
+  return <IconButton ref={ref} size="sm" className={cn("size-7 shrink-0", toolState, className)} {...props} />;
 });
 
 /** A pop-up button: a label, the current choice and a chevron. */

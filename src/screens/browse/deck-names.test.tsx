@@ -34,7 +34,7 @@ it("Change Deck opens beside the scope bar, which lists the Decks in its own way
   // Rendering on the server starts no reads, so the ones it asked for are made here.
   const read = () => Promise.all(client.getQueryCache().getAll().map((query) => query.fetch()));
 
-  const scopeBar = <ScopeBar search="" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} />;
+  const scopeBar = <ScopeBar search="" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} view={null} />;
   const dialog = <ChangeDeckDialog onClose={() => undefined} onSubmit={async () => undefined} />;
   render(scopeBar);
   await read();
