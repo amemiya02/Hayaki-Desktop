@@ -7,6 +7,9 @@
 
 use std::fs;
 use std::io::ErrorKind;
+use std::io::Read;
+use std::io::Seek;
+use std::io::SeekFrom;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
@@ -238,13 +241,23 @@ fn back_up_copy(core: &Core, profile: &OpenProfile) -> Result<(), String> {
     let path = folder.join("collection.anki2");
     let back_up = || {
         fs::create_dir_all(&folder).map_err(|err| err.to_string())?;
-        fs::copy(&profile.collection_path, &path).map_err(|err| err.to_string())?;
-        // The check refuses a copy that a write in the middle of it tore.
-        let mut copy = CollectionBuilder::new(&path)
-            .set_tr(core.backend().i18n().clone())
-            .set_check_integrity(true)
-            .build()
-            .map_err(error_text)?;
+        copy_open_file(&profile.collection_path, &path).map_err(|err| err.to_string())?;
+        let open = |check| {
+            CollectionBuilder::new(&path)
+                .set_tr(core.backend().i18n().clone())
+                .set_check_integrity(check)
+                .build()
+                .map_err(error_text)
+        };
+        // The check refuses a copy that a write in the middle of it tore. A
+        // collection damaged before that is backed up as it is, as the core does.
+        let mut copy = open(true).or_else(|err| {
+            let damaged_before = damage(core).is_some_and(|damage| err == format!("corrupt: {damage}"));
+            match (read_open_file(&profile.collection_path), fs::read(&path)) {
+                (Ok(file), Ok(copy)) if damaged_before && file == copy => open(false),
+                _ => Err(err),
+            }
+        })?;
         let writing = copy.maybe_backup(profile.backup_folder.clone(), true).map_err(error_text)?;
         match writing.ok_or("no-backup")?.join() {
             Ok(written) => written.map_err(error_text),
@@ -256,6 +269,42 @@ fn back_up_copy(core: &Core, profile: &OpenProfile) -> Result<(), String> {
     let result = back_up();
     let _ = fs::remove_dir_all(&folder);
     result
+}
+
+/// What SQLite finds wrong with the open collection first; "ok" when nothing is.
+fn damage(core: &Core) -> Option<String> {
+    let request = r#"{"kind":"query","sql":"select integrity_check from pragma_integrity_check","args":[],"first_row_only":true}"#;
+    let answer = core.backend().run_db_command_bytes(request.as_bytes()).ok()?;
+    let [[found]]: [[String; 1]; 1] = serde_json::from_slice(&answer).ok()?;
+    Some(found)
+}
+
+/// Copies the file of an open collection, on Windows without the bytes that
+/// cannot be read there.
+fn copy_open_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    if cfg!(windows) {
+        fs::write(to, read_open_file(from)?)
+    } else {
+        fs::copy(from, to).map(|_| ())
+    }
+}
+
+/// Reads the file of an open collection as the core does for a backup: past
+/// the bytes after the first GB, which hold no data. SQLite locks them, and on
+/// Windows nobody else can read them then.
+fn read_open_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    const LOCKED_START: usize = 1 << 30;
+    const LOCKED_END: usize = LOCKED_START + 512;
+    let mut file = fs::File::open(path)?;
+    let mut data = vec![0; file.metadata()?.len() as usize];
+    if data.len() < LOCKED_END {
+        file.read_exact(&mut data)?;
+    } else {
+        file.read_exact(&mut data[..LOCKED_START])?;
+        file.seek(SeekFrom::Start(LOCKED_END as u64))?;
+        file.read_exact(&mut data[LOCKED_END..])?;
+    }
+    Ok(data)
 }
 
 /// Why the core did not open, back up, export or import a collection. Its own
@@ -1224,6 +1273,71 @@ mod tests {
 
         fs::write(&a.collection_path, whole).unwrap();
         assert_eq!(session.hold().back_up(&core, &a), Ok(true));
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// The collection in the only backup, as it is stored there.
+    fn backed_up(profile: &OpenProfile) -> Vec<u8> {
+        let backup = fs::read_dir(&profile.backup_folder).unwrap().next().unwrap().unwrap().path();
+        let mut package = zip::ZipArchive::new(fs::File::open(backup).unwrap()).unwrap();
+        let mut stored = Vec::new();
+        package.by_name("collection.anki21b").unwrap().read_to_end(&mut stored).unwrap();
+        stored
+    }
+
+    #[test]
+    fn a_damaged_collection_can_be_replaced_once_backups_work_again() {
+        let root = temp_root("damaged-collection");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let a = profile_at(root.join("a"), "a");
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        let file = root.join("whole.colpkg").to_string_lossy().into_owned();
+        export_collection(&core, &session.hold(), file.clone(), false, false).unwrap();
+        let root_page = ask(&core, "select rootpage from sqlite_master where name = 'ix_cards_nid'");
+        let end = 4096 * root_page.trim_matches(['[', ']']).parse::<usize>().unwrap();
+        session.hold().close(&core, OnClose::Reopen);
+        let mut damaged = fs::read(&a.collection_path).unwrap();
+        damaged[end - 4096..end].fill(0);
+        fs::write(&a.collection_path, &damaged).unwrap();
+
+        // What the core's own backup of it holds, made on the first try.
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        assert_eq!(session.hold().back_up(&core, &a), Ok(true));
+        let whole_backup = backed_up(&a);
+        session.hold().close(&core, OnClose::Reopen);
+        fs::remove_dir_all(&a.backup_folder).unwrap();
+        session.hold().switch_to(&core, a.clone()).unwrap();
+
+        let repair = break_backups(&a);
+        assert!(replace_collection(&core, &session.hold(), file.clone()).is_err());
+        repair();
+
+        // While something writes to the file, here into the damaged page, a copy may be torn as well.
+        let written = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let mut open = fs::OpenOptions::new().write(true).open(&a.collection_path).unwrap();
+                for n in (1u64..).take_while(|_| !written.load(Ordering::SeqCst)) {
+                    open.seek(SeekFrom::Start(end as u64 - 8)).unwrap();
+                    open.write_all(&n.to_le_bytes()).unwrap();
+                }
+                open.seek(SeekFrom::Start(end as u64 - 8)).unwrap();
+                open.write_all(&[0; 8]).unwrap();
+            });
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            let refused = replace_collection(&core, &session.hold(), file.clone());
+            written.store(true, Ordering::SeqCst);
+            assert!(refused.as_ref().is_err_and(|err| err.starts_with("corrupt")), "{refused:?}");
+        });
+        assert_eq!(backups_in(&a), 0);
+
+        assert!(fs::read(&a.collection_path).unwrap() == damaged, "it was not replaced");
+        replace_collection(&core, &session.hold(), file).unwrap();
+        assert_eq!(backups_in(&a), 1);
+        assert!(backed_up(&a) == whole_backup, "the backup holds the collection as it was, damage and all");
+        assert_eq!(ask(&core, "select integrity_check from pragma_integrity_check"), "[[\"ok\"]]");
         close_current(&core, &session, OnClose::Unload);
         let _ = fs::remove_dir_all(root);
     }
