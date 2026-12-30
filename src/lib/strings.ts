@@ -128,7 +128,7 @@ const zh: Partial<Record<HayakiKey, string>> = {
   "decks.empty.title": "还没有牌组",
   "decks.import": "导入",
   "decks.create": "新建牌组",
-  "decks.newCount": "新卡片",
+  "decks.newCount": "未学习",
   "decks.learnCount": "学习中",
   "decks.dueCount": "待复习",
   "study.back": "返回牌组",
