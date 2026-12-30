@@ -433,10 +433,16 @@ export const menuSurface =
 /**
  * For a menu that has closed: the focus goes back to where it was, unless what
  * the item opened has it already. An `autoFocus` field takes it before its
- * dialog's focus trap listens, so the trap would not bring it back.
+ * dialog's focus trap listens, so the trap would not bring it back. A button of
+ * a page marked `data-focus-home` leaves it to the page, as after a dialog.
  */
 export function keepFocusTaken(event: Event): void {
-  if (document.activeElement !== document.body) event.preventDefault();
+  if (document.activeElement !== document.body) return event.preventDefault();
+  const trigger = (event.currentTarget as Element).getAttribute("aria-labelledby") ?? "";
+  const home = document.getElementById(trigger)?.closest<HTMLElement>("[data-focus-home]");
+  if (!home) return;
+  event.preventDefault();
+  home.focus({ preventScroll: true });
 }
 
 export function MenuContent({ children, align = "end", side }: { children: ReactNode; align?: "start" | "end" | "center"; side?: "top" | "bottom" | "left" | "right" }) {
