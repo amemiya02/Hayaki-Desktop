@@ -8,7 +8,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { Button, cn, IconButton, Kbd, ModalContent, scrimClass } from "@/components/ui";
-import { isTyping } from "@/lib/dom";
+import { isTyping, popupOpen } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
@@ -43,7 +43,7 @@ export function ShortcutsSheet() {
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (e.key === "F1" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target, e))) {
-        if (e.key === "?" && document.querySelector("[role=dialog]") && !useShortcutsSheet.getState().open) return;
+        if (e.key === "?" && popupOpen() && !useShortcutsSheet.getState().open) return;
         e.preventDefault();
         useShortcutsSheet.getState().toggle();
       }

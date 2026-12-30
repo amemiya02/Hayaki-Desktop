@@ -11,7 +11,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { isTyping } from "@/lib/dom";
+import { isTyping, popupOpen } from "@/lib/dom";
 import { useNav } from "@/lib/nav";
 import { useApp } from "@/lib/session-store";
 
@@ -61,7 +61,7 @@ export function handleWindowChord(e: KeyLike, target: EventTarget | null = null)
       zoom("reset");
       return true;
     case "studyDeck":
-      if (blocked || route === "browse") return false;
+      if (blocked || popupOpen() || route === "browse") return false;
       openStudyDeck();
       return true;
     case "undo":

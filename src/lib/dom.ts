@@ -30,6 +30,15 @@ export function dialogCovered(): boolean {
   return document.querySelectorAll("[role=dialog]").length > 1;
 }
 
+/**
+ * For the one-letter keys of the page: whether a dialog, menu, list or pop-up is open over it.
+ * Those find an item by its letters. A list that is part of the page, such as the Fields of a
+ * Note Type, has no state.
+ */
+export function popupOpen(): boolean {
+  return !!document.querySelector("[role=dialog], [role=menu], [role=listbox][data-state=open]");
+}
+
 /** A Deck search clause that matches `name` literally (escaping Anki search metacharacters). */
 export function deckSearch(name: string): string {
   return `deck:"${name.replace(/[\\"*_]/g, (c) => `\\${c}`)}"`;

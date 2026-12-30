@@ -17,7 +17,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
 import { displayChord } from "@/lib/chord";
-import { errorMessage, isTyping } from "@/lib/dom";
+import { errorMessage, isTyping, popupOpen } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { beforeProfileClose, beforeProfileCloseFirst } from "@/lib/lifecycle";
@@ -378,7 +378,7 @@ function useGlobalShortcuts() {
       // Study and Browse own their single-key shortcuts; the Decks area owns S, B
       // and T, which act on its selected Deck.
       if (route.name === "study" || route.name === "browse") return;
-      if (mod || e.altKey) return;
+      if (mod || e.altKey || popupOpen()) return;
       if (route.name === "decks" && "sbt".includes(e.key)) return;
       // A held key does not open a window again and again.
       if (e.repeat) return;
@@ -502,7 +502,7 @@ function Workspace() {
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (handledByPage(e) || isTyping(e.target)) return;
-      if (e.key === "y" && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector("[role=dialog]")) {
+      if (e.key === "y" && !e.ctrlKey && !e.metaKey && !e.altKey && !popupOpen()) {
         e.preventDefault();
         void runSync();
       }

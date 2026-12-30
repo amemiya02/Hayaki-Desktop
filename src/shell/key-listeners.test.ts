@@ -23,7 +23,7 @@ describe("a key heard by the whole window", () => {
   it("does nothing while a dialog is open: it asks something, or another collection is on its way in", () => {
     const unchecked = Object.entries(sources).flatMap(([path, text]) => {
       const listeners = count(text, /addEventListener\(\s*["'`]key(?:down|up|press)/g);
-      const checks = count(text, /\[role=dialog\]|\|\| dialogCovered\(\)/g);
+      const checks = count(text, /\[role=dialog\]|\|\| dialogCovered\(\)|popupOpen\(\)/g);
       return listeners > checks ? [[path, listeners - checks]] : [];
     });
     expect(Object.fromEntries(unchecked)).toEqual(Object.fromEntries(Object.entries(HEARS_THROUGH_DIALOGS).map(([path, [listeners]]) => [path, listeners])));
