@@ -44,18 +44,18 @@ export function ImportLog({ response, onBrowse, maxTableHeight = 420 }: { respon
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="import-overview">
-        <h2 id="import-overview" className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">
+        <h2 id="import-overview" className="mb-2.5 px-1 text-control font-semibold text-ink-2">
           {tr("importing-overview")}
         </h2>
         <div className="rounded-[12px] border border-line bg-surface px-4 py-3">
-          <p className="text-[13.5px] text-ink">{tr("importing-notes-found-in-file2", { notes: log.foundNotes })}</p>
+          <p className="text-control text-ink">{tr("importing-notes-found-in-file2", { notes: log.foundNotes })}</p>
           <ul className="mt-2 flex flex-col">
             {list.map((summary) => {
               const count = summaryCount(summary);
               if (!count) return null;
               const Icon = ICONS[summary.kind];
               return (
-                <li key={summary.kind} className="flex min-h-8 items-center gap-2.5 text-[13px] text-ink">
+                <li key={summary.kind} className="flex min-h-8 items-center gap-2.5 text-control text-ink">
                   <Icon className={cn("size-4 shrink-0", ICON_TONE[summary.kind])} aria-hidden="true" />
                   <span className="tabular flex-1">{tr(summary.summary, { count })}</span>
                   {summary.canBrowse && (
@@ -72,11 +72,11 @@ export function ImportLog({ response, onBrowse, maxTableHeight = 420 }: { respon
 
       {rows.length > 0 && (
         <section aria-labelledby="import-details">
-          <h2 id="import-details" className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">
+          <h2 id="import-details" className="mb-2.5 px-1 text-control font-semibold text-ink-2">
             {tr("importing-details")}
           </h2>
           <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
-            <div role="row" className="grid h-8 grid-cols-[56px_120px_1fr_44px] items-center border-b border-line bg-surface-2 px-2 text-[12px] font-medium text-ink-3">
+            <div role="row" className="grid h-8 grid-cols-[56px_120px_1fr_44px] items-center border-b border-line bg-surface-2 px-2 text-caption font-medium text-ink-3">
               <span role="columnheader" className="px-2 text-right">
                 #
               </span>
@@ -97,7 +97,7 @@ export function ImportLog({ response, onBrowse, maxTableHeight = 420 }: { respon
                     <div
                       key={item.key}
                       role="row"
-                      className="absolute inset-x-0 grid grid-cols-[56px_120px_1fr_44px] items-center border-b border-line px-2 text-[13px] last:border-b-0"
+                      className="absolute inset-x-0 grid grid-cols-[56px_120px_1fr_44px] items-center border-b border-line px-2 text-control last:border-b-0"
                       style={{ top: item.start, height: ROW }}
                     >
                       <span role="cell" className="tabular px-2 text-right text-ink-3">

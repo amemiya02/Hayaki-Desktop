@@ -281,7 +281,7 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
                 <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-surface-3 text-danger">
                   <MicOff className="size-4" />
                 </span>
-                <p role="alert" className="whitespace-pre-line text-[12.5px] leading-snug text-ink">
+                <p role="alert" className="whitespace-pre-line text-caption leading-snug text-ink">
                   {error}
                 </p>
               </div>
@@ -305,10 +305,10 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
                   )}
                 </span>
                 <div className="min-w-0 flex-1" aria-live="polite">
-                  <p className="text-[13px] font-medium text-ink">
+                  <p className="text-control font-medium text-ink">
                     {phase === "starting" ? trec("starting") : phase === "saving" ? trec("saving") : title}
                   </p>
-                  <p className="tabular text-[12px] text-ink-3">{time}</p>
+                  <p className="tabular text-caption text-ink-3">{time}</p>
                 </div>
               </div>
               <div

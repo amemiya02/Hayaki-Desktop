@@ -82,7 +82,7 @@ function choicesOf<T extends number>(list: [T, string][]): Choice<T>[] {
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-title`} className="pt-8 first:pt-0">
-      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">
+      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
         {title}
       </h2>
       <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">{children}</div>
@@ -95,7 +95,7 @@ function Row({ label, help, htmlFor, children, below }: { label: string; help?: 
     <div>
       <div className="flex min-h-[52px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
         <div className="flex min-w-[180px] flex-1 items-center gap-1.5">
-          <label htmlFor={htmlFor} className="text-[13.5px] text-ink">
+          <label htmlFor={htmlFor} className="text-control text-ink">
             {label}
           </label>
           {help && <HelpButton title={label} text={help} />}
@@ -110,7 +110,7 @@ function Row({ label, help, htmlFor, children, below }: { label: string; help?: 
 function Notice({ text, tone = "info" }: { text: string; tone?: "info" | "warning" }) {
   const Icon = tone === "info" ? Info : AlertTriangle;
   return (
-    <p className={cn("flex items-start gap-2 px-4 py-2.5 text-[12.5px] leading-snug", tone === "info" ? "text-ink-2" : "text-danger")}>
+    <p className={cn("flex items-start gap-2 px-4 py-2.5 text-caption leading-snug", tone === "info" ? "text-ink-2" : "text-danger")}>
       <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
       <span className="selectable">{text}</span>
     </p>
@@ -258,10 +258,10 @@ export function ImportCsvScreen({ path }: { path: string }) {
     <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-3">
       <FileText className="size-5 shrink-0 text-ink-3" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[15px] font-semibold text-ink" title={path}>
+        <h1 className="truncate text-title font-semibold text-ink" title={path}>
           {fileName(path)}
         </h1>
-        <p className="selectable truncate text-[12px] text-ink-3" title={path}>
+        <p className="selectable truncate text-caption text-ink-3" title={path}>
           {path}
         </p>
       </div>
@@ -312,7 +312,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
         <div className="grid flex-1 place-items-center px-8" aria-busy="true">
           <div className="flex w-[360px] flex-col items-center gap-4 text-center">
             <Spinner className="size-6" />
-            <p className="tabular min-h-[20px] text-[13px] text-ink-2" aria-live="polite">
+            <p className="tabular min-h-[20px] text-control text-ink-2" aria-live="polite">
               {phase.progress}
             </p>
             <Button size="sm" onClick={() => void core.setWantsAbort()}>
@@ -418,15 +418,15 @@ function CsvOptions({
           </span>
         </Row>
         <div className="px-4 py-3">
-          <div className="mb-2 flex items-center gap-2 text-[12.5px] font-medium text-ink-2">
+          <div className="mb-2 flex items-center gap-2 text-caption font-medium text-ink-2">
             {ti("preview")}
             {refreshing && <Spinner className="size-3.5" />}
           </div>
           {rows.length === 0 ? (
-            <p className="text-[12.5px] text-ink-3">{ti("noPreview")}</p>
+            <p className="text-caption text-ink-3">{ti("noPreview")}</p>
           ) : (
             <div className={cn("max-h-[260px] overflow-auto rounded-[8px] border border-line transition-opacity", refreshing && "opacity-60")}>
-              <table className="min-w-full border-collapse text-[12.5px]">
+              <table className="min-w-full border-collapse text-caption">
                 <thead className="sticky top-0 bg-surface-2">
                   <tr>
                     {options.slice(1, MAX_PREVIEW_COLUMNS + 1).map((o) => (

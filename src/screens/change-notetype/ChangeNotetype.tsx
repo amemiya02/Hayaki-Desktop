@@ -123,7 +123,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
   if (!state || !notetypes) {
     return (
       <div className="grid h-full place-items-center" aria-busy="true">
-        <div className="flex items-center gap-2 text-[13px] text-ink-3">
+        <div className="flex items-center gap-2 text-control text-ink-3">
           <Spinner />
           {t("common.loading")}
         </div>
@@ -137,7 +137,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-5 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="max-w-[260px] truncate rounded-[8px] border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] text-ink-2" title={state.info.oldNotetypeName}>
+          <span className="max-w-[260px] truncate rounded-[8px] border border-line bg-surface-2 px-2.5 py-1.5 text-control text-ink-2" title={state.info.oldNotetypeName}>
             {state.info.oldNotetypeName}
           </span>
           <ArrowRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden="true" />
@@ -149,13 +149,13 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
           />
           {switching && <Spinner />}
         </div>
-        <span className="tabular ml-auto text-[12.5px] text-ink-3">{tr("browsing-note-count", { count: noteIds.length })}</span>
+        <span className="tabular ml-auto text-caption text-ink-3">{tr("browsing-note-count", { count: noteIds.length })}</span>
       </div>
 
       <div className="min-h-0 flex-1 basis-0 overflow-y-auto">
         <div className="mx-auto max-w-[760px] space-y-8 px-8 pb-16 pt-6" aria-busy={switching}>
           {needsFullSync && (
-            <p className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-[12.5px] leading-snug text-ink-2">
+            <p className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-caption leading-snug text-ink-2">
               <AlertTriangle className="mt-px size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
               <span>{tr("deck-config-will-require-full-sync").replace(/\s+/g, " ")}</span>
             </p>
@@ -167,7 +167,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
 
       <footer className="flex h-[56px] shrink-0 items-center justify-end gap-3 border-t border-line bg-bg px-5">
         {saving && (
-          <span className="mr-auto flex items-center gap-2 text-[12.5px] text-ink-2" aria-live="polite">
+          <span className="mr-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
             <Spinner />
             {tcn("applying")}
           </span>
@@ -197,13 +197,13 @@ function Mapper({ state, ctx, onChange }: { state: MappingState; ctx: MapContext
 
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">
+      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
         {title}
       </h2>
       {unused.length > 0 && <Unused names={unused} ctx={ctx} />}
       {showMapping ? (
         <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
-          <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-3 border-b border-line bg-surface-2 px-4 py-1.5 text-[12px] font-medium text-ink-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-3 border-b border-line bg-surface-2 px-4 py-1.5 text-caption font-medium text-ink-2">
             <span>{tr("change-notetype-current")}</span>
             <span aria-hidden="true" />
             <span>{tr("change-notetype-new")}</span>
@@ -220,13 +220,13 @@ function Mapper({ state, ctx, onChange }: { state: MappingState; ctx: MapContext
                   />
                 </div>
                 <ArrowRight className="size-4 text-ink-3 rtl:rotate-180" aria-hidden="true" />
-                <span className={old === null ? "truncate text-[13.5px] text-ink-3" : "truncate text-[13.5px] text-ink"}>{news[newIndex]}</span>
+                <span className={old === null ? "truncate text-control text-ink-3" : "truncate text-control text-ink"}>{news[newIndex]}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : (
-        <p className="flex items-start gap-2 whitespace-pre-line rounded-[12px] border border-line bg-surface px-4 py-3 text-[13px] leading-relaxed text-ink-2">
+        <p className="flex items-start gap-2 whitespace-pre-line rounded-[12px] border border-line bg-surface px-4 py-3 text-control leading-relaxed text-ink-2">
           <Info className="mt-1 size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
           <span>{tr("change-notetype-to-from-cloze").replace(/([^\n])\n(?!\n)/g, "$1 ")}</span>
         </p>
@@ -244,7 +244,7 @@ function Unused({ names, ctx }: { names: string[]; ctx: MapContext }) {
   const max = 3;
   const lead = ctx === MapContext.Field ? tr("change-notetype-will-discard-content") : tr("change-notetype-will-discard-cards");
   return (
-    <div role="status" className="mb-3 flex items-start gap-2 rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-[12.5px] text-danger">
+    <div role="status" className="mb-3 flex items-start gap-2 rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-caption text-danger">
       <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
       <div className="min-w-0">
         <p>{lead}</p>

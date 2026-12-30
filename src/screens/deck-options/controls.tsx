@@ -19,7 +19,7 @@ import type { Warning } from "./warnings";
 export function Section({ id, title, children, footer }: { id: string; title: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 pt-8 first:pt-0">
-      <h2 id={`${id}-title`} tabIndex={-1} className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">
+      <h2 id={`${id}-title`} tabIndex={-1} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
         {title}
       </h2>
       <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">{children}</div>
@@ -51,11 +51,11 @@ export function Row({ label, name, help, global, messages, onRestore, children, 
       <div className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         <div className="flex min-w-[150px] flex-1 items-center gap-1.5">
           {typeof label === "string" ? (
-            <label htmlFor={id} className="text-[13.5px] text-ink">
+            <label htmlFor={id} className="text-control text-ink">
               {label}
             </label>
           ) : (
-            <div className="text-[13.5px] text-ink">{label}</div>
+            <div className="text-control text-ink">{label}</div>
           )}
           {global && <GlobalMark />}
           {help && <HelpButton title={name} text={help} />}
@@ -88,7 +88,7 @@ export function Message({ warning }: { warning: Warning }) {
   return (
     <p
       className={cn(
-        "flex items-start gap-2 text-[12.5px] leading-snug whitespace-pre-line",
+        "flex items-start gap-2 text-caption leading-snug whitespace-pre-line",
         warning.level === "info" ? "text-ink-2" : "text-danger",
       )}
     >
@@ -128,8 +128,8 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
           collisionPadding={16}
           className="z-50 w-[360px] max-w-[calc(100vw-32px)] rounded-[10px] border border-line bg-raised p-4 shadow-pop outline-none data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
         >
-          <p className="mb-1.5 text-[13px] font-semibold text-ink">{title}</p>
-          <p className="selectable max-h-[50vh] overflow-y-auto whitespace-pre-line text-[12.5px] leading-relaxed text-ink-2">{text}</p>
+          <p className="mb-1.5 text-control font-semibold text-ink">{title}</p>
+          <p className="selectable max-h-[50vh] overflow-y-auto whitespace-pre-line text-caption leading-relaxed text-ink-2">{text}</p>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -187,7 +187,7 @@ export function SelectField<T extends number>({
         id={id}
         aria-label={label}
         className={cn(
-          "inline-flex h-8 w-[260px] max-w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-left text-[13px] text-ink outline-none",
+          "inline-flex h-8 w-[260px] max-w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-left text-control text-ink outline-none",
           "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong",
           "focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)] focus-visible:outline-none data-[state=open]:border-accent",
         )}
@@ -212,7 +212,7 @@ export function SelectField<T extends number>({
                 key={choice.value}
                 value={String(choice.value)}
                 disabled={choice.disabled}
-                className="relative flex min-h-8 cursor-default select-none items-center rounded-[6px] py-1.5 pl-8 pr-3 text-[13px] text-ink outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-accent-soft"
+                className="relative flex min-h-8 cursor-default select-none items-center rounded-[6px] py-1.5 pl-8 pr-3 text-control text-ink outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-accent-soft"
               >
                 <Select.ItemIndicator className="absolute left-2.5 inline-flex">
                   <Check className="size-4 text-accent-ink" />

@@ -33,7 +33,7 @@ function Row({ label, help, htmlFor, children }: { label: string; help: string; 
   return (
     <div className="flex min-h-[48px] items-center gap-4 px-3.5 py-2">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <label htmlFor={htmlFor} className="text-[13px] text-ink">
+        <label htmlFor={htmlFor} className="text-control text-ink">
           {label}
         </label>
         <HelpButton title={label} text={help} />
@@ -111,7 +111,7 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
       {phase.name === "importing" ? (
         <div className="flex h-[160px] flex-col items-center justify-center gap-4" aria-busy="true">
           <Spinner className="size-6" />
-          <p className="tabular text-[13px] text-ink-2" aria-live="polite">
+          <p className="tabular text-control text-ink-2" aria-live="polite">
             {phase.progress}
           </p>
         </div>
@@ -119,11 +119,11 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
         <ImportLog response={phase.response} onBrowse={browse} maxTableHeight={300} />
       ) : phase.name === "failed" ? (
         <div className="flex flex-col gap-2 py-2">
-          <p className="text-[13.5px] font-semibold text-ink">{t("import.failed")}</p>
-          <p className="selectable whitespace-pre-line text-[13px] text-ink-2">{phase.message}</p>
+          <p className="text-control font-semibold text-ink">{t("import.failed")}</p>
+          <p className="selectable whitespace-pre-line text-control text-ink-2">{phase.message}</p>
         </div>
       ) : loadError ? (
-        <p className="selectable py-2 text-[13px] text-danger">{loadError}</p>
+        <p className="selectable py-2 text-control text-danger">{loadError}</p>
       ) : !options ? (
         <div className="grid h-[200px] place-items-center">
           <Spinner className="size-5" />
@@ -139,7 +139,7 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
             </Row>
           </div>
           <div>
-            <h3 className="mb-2 px-1 text-[12.5px] font-semibold text-ink-2">{tr("importing-updates")}</h3>
+            <h3 className="mb-2 px-1 text-caption font-semibold text-ink-2">{tr("importing-updates")}</h3>
             <div className="divide-y divide-line rounded-[10px] border border-line">
               <Row label={tr("importing-merge-notetypes")} help={tr("importing-merge-notetypes-help")}>
                 <Switch label={tr("importing-merge-notetypes")} checked={options.mergeNotetypes} onChange={(mergeNotetypes) => patch({ mergeNotetypes })} />

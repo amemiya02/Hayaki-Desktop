@@ -142,7 +142,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
   if (!loaded || !working) {
     return (
       <div className="grid h-full place-items-center" aria-busy="true">
-        <div className="flex items-center gap-2 text-[13px] text-ink-3">
+        <div className="flex items-center gap-2 text-control text-ink-3">
           <Spinner />
           {t("common.loading")}
         </div>
@@ -154,10 +154,10 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-semibold text-ink" title={working.name}>
+          <h2 className="truncate text-title font-semibold text-ink" title={working.name}>
             {working.name}
           </h2>
-          <p className="tabular truncate text-[12px] text-ink-3">{tr("card-templates-changes-will-affect-notes", { count: loaded.noteCount })}</p>
+          <p className="tabular truncate text-caption text-ink-3">{tr("card-templates-changes-will-affect-notes", { count: loaded.noteCount })}</p>
         </div>
         <Segmented
           label={tr("notetypes-notetype")}
@@ -179,7 +179,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
       </div>
 
       <footer className="flex h-[56px] shrink-0 items-center gap-3 border-t border-line bg-bg px-5">
-        <div className="mr-auto flex min-w-0 items-center gap-2 text-[12.5px] text-ink-2" aria-live="polite">
+        <div className="mr-auto flex min-w-0 items-center gap-2 text-caption text-ink-2" aria-live="polite">
           {saving ? (
             <>
               <Spinner />

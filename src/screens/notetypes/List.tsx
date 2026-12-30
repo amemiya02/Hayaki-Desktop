@@ -92,7 +92,7 @@ export function NotetypeList() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-[760px] px-8 pb-16 pt-8">
         <div className="mb-5 flex items-center gap-4">
-          <p className="min-w-0 flex-1 text-[13px] text-ink-2">{tn("listLead")}</p>
+          <p className="min-w-0 flex-1 text-control text-ink-2">{tn("listLead")}</p>
           <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus />
             {tr("actions-add-notetype")}
@@ -102,12 +102,12 @@ export function NotetypeList() {
         {query.isError ? (
           <LoadError className="rounded-[12px] border border-line bg-surface" title={tn("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
         ) : !query.data ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-ink-3" aria-busy="true">
+          <div className="flex items-center justify-center gap-2 py-16 text-control text-ink-3" aria-busy="true">
             <Spinner />
             {t("common.loading")}
           </div>
         ) : entries.length === 0 ? (
-          <p className="rounded-[12px] border border-line bg-surface px-6 py-10 text-center text-[13px] text-ink-3">{tn("empty")}</p>
+          <p className="rounded-[12px] border border-line bg-surface px-6 py-10 text-center text-control text-ink-3">{tn("empty")}</p>
         ) : (
           <ul
             ref={list}
@@ -132,8 +132,8 @@ export function NotetypeList() {
                   }}
                   className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 text-left outline-offset-[-2px]"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{entry.name}</span>
-                  <span className={cn("tabular shrink-0 text-[12.5px]", entry.useCount ? "text-ink-2" : "text-ink-3")}>
+                  <span className="min-w-0 flex-1 truncate text-body text-ink">{entry.name}</span>
+                  <span className={cn("tabular shrink-0 text-caption", entry.useCount ? "text-ink-2" : "text-ink-3")}>
                     {tr("browsing-note-count", { count: entry.useCount })}
                   </span>
                 </button>
@@ -300,9 +300,9 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
       }
     >
       {stock.isError ? (
-        <p className="selectable py-6 text-center text-[13px] text-danger">{errorMessage(stock.error)}</p>
+        <p className="selectable py-6 text-center text-control text-danger">{errorMessage(stock.error)}</p>
       ) : !stock.data ? (
-        <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-ink-3">
+        <div className="flex items-center justify-center gap-2 py-10 text-control text-ink-3">
           <Spinner />
           {t("common.loading")}
         </div>
@@ -330,7 +330,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
                 }}
                 onDoubleClick={() => void submit()}
                 className={cn(
-                  "flex h-8 cursor-default items-center truncate rounded-[6px] px-2.5 text-[13px] text-ink",
+                  "flex h-8 cursor-default items-center truncate rounded-[6px] px-2.5 text-control text-ink",
                   index === selected ? "bg-accent-soft text-accent-ink" : "hover:bg-surface-2",
                   index === STOCK_KINDS.length && "mt-1",
                 )}
@@ -340,7 +340,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
             ))}
           </div>
           <label className="mt-4 block">
-            <span className="mb-1.5 block text-[12.5px] text-ink-2">{plainLabel(tr("actions-name"))}</span>
+            <span className="mb-1.5 block text-caption text-ink-2">{plainLabel(tr("actions-name"))}</span>
             <TextField
               value={shownName}
               onChange={(e) => setName(e.target.value)}
@@ -404,13 +404,13 @@ function OptionsDialog({ entry, onClose }: { entry: NotetypeNameIdUseCount; onCl
       }
     >
       {!value ? (
-        <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-ink-3">
+        <div className="flex items-center justify-center gap-2 py-10 text-control text-ink-3">
           <Spinner />
           {t("common.loading")}
         </div>
       ) : (
         <div className="space-y-4 pb-1">
-          <p className="text-[12.5px] font-semibold text-ink-2">{tn("latex")}</p>
+          <p className="text-caption font-semibold text-ink-2">{tn("latex")}</p>
           <TextArea label={tr("notetypes-header")} value={value.pre} mono rows={7} onChange={(pre) => setDraft({ ...value, pre })} />
           <TextArea label={tr("notetypes-footer")} value={value.post} mono rows={3} onChange={(post) => setDraft({ ...value, post })} />
           <Check checked={value.svg} onChange={(svg) => setDraft({ ...value, svg })}>

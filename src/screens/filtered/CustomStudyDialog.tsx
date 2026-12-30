@@ -62,7 +62,7 @@ function RadioList({ label, options, value, onChange }: { label: string; options
             onChange(next);
             (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
           }}
-          className="group flex min-h-8 items-center gap-2.5 rounded-[7px] px-1.5 text-left text-[13px] text-ink outline-none hover:bg-surface-2 focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+          className="group flex min-h-8 items-center gap-2.5 rounded-[7px] px-1.5 text-left text-control text-ink outline-none hover:bg-surface-2 focus-visible:shadow-[0_0_0_2px_var(--accent)]"
         >
           <span
             className={cn(
@@ -94,7 +94,7 @@ function TagChips({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-[12.5px] font-medium text-ink-2">{title}</p>
+      <p className="text-caption font-medium text-ink-2">{title}</p>
       <div role="group" aria-label={title} className="flex max-h-[120px] flex-wrap gap-1.5 overflow-y-auto">
         {tags.map((tag) => {
           const on = selected.includes(tag);
@@ -105,7 +105,7 @@ function TagChips({
               aria-pressed={on}
               onClick={() => onToggle(tag)}
               className={cn(
-                "inline-flex h-7 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] transition-colors duration-[var(--dur-fast)]",
+                "inline-flex h-7 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors duration-[var(--dur-fast)]",
                 "outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
                 on
                   ? tone === "include"
@@ -237,8 +237,8 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
           <RadioList label={tr("actions-custom-study")} options={STUDY_MODES.map((m) => tr(MODE_LABELS[m]))} value={modeIndex} onChange={chooseMode} />
 
           <div className="flex flex-col gap-2.5 rounded-[10px] bg-surface-2 px-3.5 py-3">
-            {hint && <p className="tabular text-[12.5px] text-ink-2">{hint}</p>}
-            <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-ink">
+            {hint && <p className="tabular text-caption text-ink-2">{hint}</p>}
+            <div className="flex flex-wrap items-center gap-2.5 text-control text-ink">
               <label htmlFor="custom-study-amount">{tr(spinner.before)}</label>
               <NumberField
                 key={mode}
@@ -258,7 +258,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
               <RadioList label={tf("cardState")} options={CRAM_LABELS.map((k) => tr(k))} value={cramIndex} onChange={setCramIndex} />
               <div className="flex flex-col gap-3 border-t border-line pt-3">
                 <div className="flex items-center gap-3">
-                  <h3 className="flex-1 text-[13px] font-semibold text-ink">{tr("custom-study-selective-study")}</h3>
+                  <h3 className="flex-1 text-control font-semibold text-ink">{tr("custom-study-selective-study")}</h3>
                   {allTags.length > 12 && (
                     <TextField
                       aria-label={tf("filterTags")}
@@ -271,7 +271,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
                   )}
                 </div>
                 {allTags.length === 0 ? (
-                  <p className="text-[12.5px] text-ink-3">{tf("noTags")}</p>
+                  <p className="text-caption text-ink-3">{tf("noTags")}</p>
                 ) : (
                   <>
                     <TagChips
@@ -288,7 +288,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
                       tone="exclude"
                       onToggle={(tag) => setTags((l) => toggleTag(l, "exclude", tag))}
                     />
-                    <p className="text-[12px] text-ink-3">{tf("tagsHint")}</p>
+                    <p className="text-caption text-ink-3">{tf("tagsHint")}</p>
                   </>
                 )}
               </div>

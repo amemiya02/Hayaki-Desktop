@@ -145,7 +145,7 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
       {isSubpage(route) && <BackButton />}
       {/* The title takes the room the items leave, and never less than its own width: their search field gives way first. */}
       <div data-tauri-drag-region className="flex min-w-min flex-1 flex-col justify-center ps-1.5">
-        <h1 data-tauri-drag-region className="max-w-[240px] truncate text-[15px] font-semibold leading-[1.2] text-ink">
+        <h1 data-tauri-drag-region className="max-w-[240px] truncate text-title font-semibold leading-[1.2] text-ink">
           {routeTitle(route)}
         </h1>
         {subtitle && (

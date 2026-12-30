@@ -120,7 +120,7 @@ export function ForgettingCurve({ revlog, desiredRetention, decay }: { revlog: R
   return (
     <section aria-labelledby={titleId}>
       <div className="mb-2 flex flex-wrap items-center gap-3 px-1">
-        <h3 id={titleId} className="mr-auto text-[13px] font-semibold text-ink-2">
+        <h3 id={titleId} className="mr-auto text-control font-semibold text-ink-2">
           {tr("card-stats-fsrs-forgetting-curve-title")}
         </h3>
         {ranges.length > 0 && (
@@ -136,7 +136,7 @@ export function ForgettingCurve({ revlog, desiredRetention, decay }: { revlog: R
         )}
       </div>
       <div className="rounded-[12px] border border-line bg-surface px-3 pb-3 pt-3">
-        <p className="mb-2 px-1 text-[12.5px] text-ink-3">{tci("curveLead")}</p>
+        <p className="mb-2 px-1 text-caption text-ink-3">{tci("curveLead")}</p>
         <div ref={ref} className="relative">
           {width > 0 && (
             <svg
@@ -210,7 +210,7 @@ export function ForgettingCurve({ revlog, desiredRetention, decay }: { revlog: R
           {point && (
             <div
               role="status"
-              className="pointer-events-none absolute top-2 z-10 rounded-[8px] border border-line bg-raised px-3 py-2 text-[12px] text-ink shadow-pop"
+              className="pointer-events-none absolute top-2 z-10 rounded-[8px] border border-line bg-raised px-3 py-2 text-caption text-ink shadow-pop"
               style={x(point.time) > width / 2 ? { right: width - x(point.time) + 12 } : { left: x(point.time) + 12 }}
             >
               {tipLines.map((line) => (

@@ -1132,10 +1132,10 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
           )}
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-3 pb-2.5">
-            <p id="io-editor-hint" className="rounded-[6px] bg-raised/90 px-2 py-0.5 text-[12px] text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
+            <p id="io-editor-hint" className="rounded-[6px] bg-raised/90 px-2 py-0.5 text-caption text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
               {hint}
             </p>
-            <p className="tabular shrink-0 rounded-[6px] bg-raised/90 px-2 py-0.5 text-[12px] text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]" aria-live="polite">
+            <p className="tabular shrink-0 rounded-[6px] bg-raised/90 px-2 py-0.5 text-caption text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]" aria-live="polite">
               {maskCount(value.filter((o) => !(o.shapes.length === 1 && o.shapes[0].kind === "text")).length)} · {tio("zoom", { percent: Math.round(view.zoom * 100) })}
             </p>
           </div>
@@ -1249,8 +1249,8 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
             aria-label={label}
             className="z-50 w-[206px] rounded-[10px] border border-line bg-raised p-3 shadow-pop outline-none data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
           >
-            <p className="text-[12px] font-semibold text-ink-2">{label}</p>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-ink-3">{tio("maskColourHint")}</p>
+            <p className="text-caption font-semibold text-ink-2">{label}</p>
+            <p className="mt-0.5 text-caption leading-snug text-ink-3">{tio("maskColourHint")}</p>
             <div role="group" aria-label={label} className="mt-2.5 grid grid-cols-4 gap-1">
               {FILL_COLOURS.map((swatch) => {
                 const on = swatch.value === colour.toLowerCase();
@@ -1276,7 +1276,7 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
             <button
               type="button"
               onClick={() => custom.current?.click()}
-              className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-[12.5px] text-ink transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+              className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
             >
               <Pipette aria-hidden className="size-3.5 text-ink-2" />
               {tio("customColour")}

@@ -190,13 +190,13 @@ export function CardsTab({
   return (
     <div className="@container flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 py-2.5">
-        <span className="text-[12.5px] text-ink-3">{plainLabel(tr("card-templates-card-type"))}</span>
+        <span className="text-caption text-ink-3">{plainLabel(tr("card-templates-card-type"))}</span>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button className="max-w-[420px] justify-between" aria-label={`${plainLabel(tr("card-templates-card-type"))}: ${template.name}`}>
               <span className="tabular shrink-0 text-ink-3">{index + 1}</span>
               <span className="truncate">{template.name}</span>
-              <span className="hidden truncate text-[12px] font-normal text-ink-3 @min-[720px]:inline">{summary(index)}</span>
+              <span className="hidden truncate text-caption font-normal text-ink-3 @min-[720px]:inline">{summary(index)}</span>
               <ChevronDown className="text-ink-3" />
             </Button>
           </DropdownMenu.Trigger>
@@ -211,14 +211,14 @@ export function CardsTab({
                   <DropdownMenu.RadioItem
                     key={`${t.ord?.val ?? "new"}-${i}`}
                     value={String(i)}
-                    className="relative flex min-h-8 cursor-default select-none items-center gap-3 rounded-[6px] py-1 pl-8 pr-2.5 text-[13px] text-ink outline-none data-[highlighted]:bg-accent-soft"
+                    className="relative flex min-h-8 cursor-default select-none items-center gap-3 rounded-[6px] py-1 pl-8 pr-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
                   >
                     <DropdownMenu.ItemIndicator className="absolute left-2.5 inline-flex">
                       <CheckIcon className="size-4 text-accent-ink" />
                     </DropdownMenu.ItemIndicator>
                     <span className="tabular w-4 shrink-0 text-ink-3">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                    <span className="max-w-[220px] shrink-0 truncate text-[12px] text-ink-3">{summary(i)}</span>
+                    <span className="max-w-[220px] shrink-0 truncate text-caption text-ink-3">{summary(i)}</span>
                   </DropdownMenu.RadioItem>
                 ))}
               </DropdownMenu.RadioGroup>
@@ -254,7 +254,7 @@ export function CardsTab({
                 <MenuItem onSelect={() => setDeckDialog(true)}>
                   <FolderInput />
                   {tr("card-templates-deck-override")}
-                  <span className="ml-auto pl-4 text-[12px] text-ink-3">{config?.targetDeckId ? tr("card-templates-on") : tr("card-templates-off")}</span>
+                  <span className="ml-auto pl-4 text-caption text-ink-3">{config?.targetDeckId ? tr("card-templates-on") : tr("card-templates-off")}</span>
                 </MenuItem>
               </>
             )}
@@ -481,11 +481,11 @@ function BrowserAppearanceDialog({
     >
       <div className="space-y-4 pb-2">
         <label className="block">
-          <span className="mb-1.5 block text-[12.5px] text-ink-2">{plainLabel(tr("browsing-override-front-template"))}</span>
+          <span className="mb-1.5 block text-caption text-ink-2">{plainLabel(tr("browsing-override-front-template"))}</span>
           <TextField className="font-mono" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[12.5px] text-ink-2">{plainLabel(tr("browsing-override-back-template"))}</span>
+          <span className="mb-1.5 block text-caption text-ink-2">{plainLabel(tr("browsing-override-back-template"))}</span>
           <TextField className="font-mono" spellCheck={false} value={a} onChange={(e) => setA(e.target.value)} />
         </label>
         <Check checked={override} onChange={setOverride}>
@@ -494,11 +494,11 @@ function BrowserAppearanceDialog({
         {override && (
           <div className="flex items-end gap-3 pl-6">
             <label className="block flex-1">
-              <span className="mb-1.5 block text-[12.5px] text-ink-2">{tn("font")}</span>
+              <span className="mb-1.5 block text-caption text-ink-2">{tn("font")}</span>
               <TextField spellCheck={false} value={font} onChange={(e) => setFont(e.target.value)} />
             </label>
             <div>
-              <span className="mb-1.5 block text-[12.5px] text-ink-2">{tn("fontSize")}</span>
+              <span className="mb-1.5 block text-caption text-ink-2">{tn("fontSize")}</span>
               <NumberField label={tn("fontSize")} min={1} max={300} value={size} onChange={setSize} />
             </div>
           </div>

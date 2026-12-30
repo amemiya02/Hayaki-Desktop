@@ -32,7 +32,7 @@ export function CardInfoDialog({ cardId, onClose }: { cardId: bigint; onClose: (
           <LoadError className="min-h-[240px]" title={tci("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
         ) : !query.data ? (
           <div className="grid min-h-[240px] place-items-center" aria-busy="true">
-            <div className="flex items-center gap-2 text-[13px] text-ink-3">
+            <div className="flex items-center gap-2 text-control text-ink-3">
               <Spinner />
               {t("common.loading")}
             </div>
@@ -57,8 +57,8 @@ function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
               key={row.key}
               className="flex min-h-[38px] items-center gap-4 border-b border-line/60 px-4 py-2 sm:odd:border-r"
             >
-              <dt className="w-[42%] shrink-0 text-[12.5px] text-ink-2">{row.label}</dt>
-              <dd className="selectable tabular flex min-w-0 flex-1 items-center gap-1 text-[13px] text-ink">
+              <dt className="w-[42%] shrink-0 text-caption text-ink-2">{row.label}</dt>
+              <dd className="selectable tabular flex min-w-0 flex-1 items-center gap-1 text-control text-ink">
                 <span className="min-w-0 break-words">{row.value}</span>
                 {row.copyable && (
                   <IconButton
@@ -104,16 +104,16 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
   const rows = useMemo(() => revlogRows(stats.revlog), [stats.revlog]);
   return (
     <section aria-labelledby="card-info-revlog">
-      <h3 id="card-info-revlog" className="mb-2 px-1 text-[13px] font-semibold text-ink-2">
+      <h3 id="card-info-revlog" className="mb-2 px-1 text-control font-semibold text-ink-2">
         {tci("reviewLog")}
       </h3>
       {rows.length === 0 ? (
-        <p className="rounded-[12px] border border-line bg-surface px-4 py-6 text-center text-[13px] text-ink-3">{tci("noReviews")}</p>
+        <p className="rounded-[12px] border border-line bg-surface px-4 py-6 text-center text-control text-ink-3">{tci("noReviews")}</p>
       ) : (
         <div className="max-h-[320px] overflow-auto rounded-[12px] border border-line bg-surface">
-          <table className="tabular w-full border-collapse text-[13px]">
+          <table className="tabular w-full border-collapse text-control">
             <thead className="sticky top-0 bg-surface-2">
-              <tr className="text-left text-[12px] font-medium text-ink-2">
+              <tr className="text-left text-caption font-medium text-ink-2">
                 <th scope="col" className="h-8 px-4 font-medium">{tr("card-stats-review-log-date")}</th>
                 <th scope="col" className="h-8 px-3 font-medium">{tr("card-stats-review-log-type")}</th>
                 <th scope="col" className="h-8 px-3 text-center font-medium">{tr("card-stats-review-log-rating")}</th>

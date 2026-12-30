@@ -223,31 +223,7 @@ describe("what is left to clean up, by file", () => {
   it("a text size outside the scale", () => {
     expect(
       compare(inStrings(/\btext-\[[\d.]+px\]/g), {
-        "App.tsx": 1,
-        "components/editor/AudioRecorder.tsx": 3,
-        "components/editor/EditorToolbar.tsx": 3,
         "screens/Decks.tsx": 1, // the Inspector's Deck name, which DESIGN.md keeps off the scale
-        "screens/card-info/CardInfoDialog.tsx": 7,
-        "screens/card-info/ForgettingCurve.tsx": 3,
-        "screens/change-notetype/ChangeNotetype.tsx": 11,
-        "screens/deck-options/DeckOptions.tsx": 10,
-        "screens/deck-options/FsrsSection.tsx": 2,
-        "screens/deck-options/Simulator.tsx": 7,
-        "screens/deck-options/controls.tsx": 8,
-        "screens/deck-options/sections.tsx": 2,
-        "screens/filtered/CustomStudyDialog.tsx": 8,
-        "screens/filtered/FilteredDeckDialog.tsx": 10,
-        "screens/image-occlusion/MaskEditor.tsx": 5,
-        "screens/image-occlusion/index.tsx": 4,
-        "screens/import-csv/ImportLog.tsx": 6,
-        "screens/import-csv/PackageImport.tsx": 6,
-        "screens/import-csv/index.tsx": 9,
-        "screens/notetypes/CardsTab.tsx": 9,
-        "screens/notetypes/Editor.tsx": 4,
-        "screens/notetypes/FieldsTab.tsx": 5,
-        "screens/notetypes/List.tsx": 11,
-        "screens/notetypes/TemplatePreview.tsx": 2,
-        "screens/notetypes/dialogs.tsx": 6,
       }),
       "Use the scale: text-micro 11, caption 12, control 13, body 14, title 15, heading 18, headline 22, display 28 (DESIGN.md › Hierarchy).",
     ).toEqual([]);

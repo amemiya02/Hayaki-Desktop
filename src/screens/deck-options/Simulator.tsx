@@ -228,7 +228,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
       footer={
         <>
           {running && (
-            <span className="me-auto flex items-center gap-2 text-[12.5px] text-ink-2" aria-live="polite">
+            <span className="me-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
               <Spinner />
               {tr("actions-processing")}
             </span>
@@ -287,7 +287,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
           <Disclosure title={tr("deck-config-advanced-settings")}>
             {numberRow(tr("scheduling-maximum-interval"), "maxInterval", 1, 36500)}
             <div className="space-y-1.5 px-3 py-2.5">
-              <div className="text-[13px] text-ink">{tr("deck-config-review-sort-order")}</div>
+              <div className="text-control text-ink">{tr("deck-config-review-sort-order")}</div>
               <SelectField<ReviewOrder>
                 label={tr("deck-config-review-sort-order")}
                 value={settings.reviewOrder}
@@ -339,13 +339,13 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
           )}
 
           {error && (
-            <p role="alert" className="selectable rounded-[8px] bg-surface-2 px-3 py-2 text-[12.5px] text-danger">
+            <p role="alert" className="selectable rounded-[8px] bg-surface-2 px-3 py-2 text-caption text-danger">
               {td("simFailed")} {error}
             </p>
           )}
 
           {series.length === 0 ? (
-            <div className="grid h-[280px] place-items-center rounded-[10px] border border-dashed border-line px-6 text-center text-[13px] text-ink-3">
+            <div className="grid h-[280px] place-items-center rounded-[10px] border border-dashed border-line px-6 text-center text-control text-ink-3">
               {running ? <Spinner className="size-5" /> : td("simEmpty")}
             </div>
           ) : workload ? (
@@ -380,7 +380,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
 function SimRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-[46px] items-center justify-between gap-3 px-3 py-1.5">
-      <span className="min-w-0 text-[13px] leading-snug text-ink">{label}</span>
+      <span className="min-w-0 text-control leading-snug text-ink">{label}</span>
       <div className="shrink-0">{children}</div>
     </div>
   );
@@ -396,7 +396,7 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-2 px-3 text-start text-[13px] font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+        className="flex h-10 w-full items-center gap-2 px-3 text-start text-control font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
       >
         <ChevronRight aria-hidden className={cn("size-4 text-ink-3 transition-transform duration-[var(--dur-fast)]", open && "rotate-90")} />
         {title}
@@ -452,7 +452,7 @@ function RunList({
 }) {
   return (
     <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
-      <table className="w-full border-collapse text-[12.5px]">
+      <table className="w-full border-collapse text-caption">
         {summary && (
           <thead>
             <tr className="border-b border-line text-ink-3">

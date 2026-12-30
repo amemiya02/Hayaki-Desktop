@@ -123,7 +123,7 @@ export function FieldsTab({
     <div className="@container h-full overflow-y-auto">
       <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-8 px-8 pb-16 pt-6 @min-[760px]:grid-cols-[280px_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-ink-2">{tr("notetypes-fields")}</h3>
+          <h3 className="mb-2.5 px-1 text-control font-semibold text-ink-2">{tr("notetypes-fields")}</h3>
           <div
             ref={list}
             role="listbox"
@@ -147,16 +147,16 @@ export function FieldsTab({
                   onClick={() => setSelected(i)}
                   onDoubleClick={() => setPrompt({ kind: "rename", index: i })}
                   className={cn(
-                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] pl-1.5 pr-2.5 text-[13px] outline-offset-[-2px]",
+                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] pl-1.5 pr-2.5 text-control outline-offset-[-2px]",
                     i === index ? "bg-accent-soft text-accent-ink" : "text-ink hover:bg-surface-2",
                     dragFrom === i && "opacity-50",
                   )}
                 >
                   <GripVertical className="size-4 shrink-0 cursor-grab text-ink-3" aria-hidden="true" />
-                  <span className="tabular w-5 shrink-0 text-right text-[12px] text-ink-3">{i + 1}</span>
+                  <span className="tabular w-5 shrink-0 text-right text-caption text-ink-3">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
                   {i === sortIdx && (
-                    <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-[11.5px] font-medium text-ink-2">{tn("sortField")}</span>
+                    <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-caption font-medium text-ink-2">{tn("sortField")}</span>
                   )}
                 </div>
                 {drag.valid && drag.over === String(i) && drag.edge === "after" && (
@@ -184,7 +184,7 @@ export function FieldsTab({
               <ArrowDown />
             </IconButton>
           </div>
-          <p id="fields-reorder-hint" className="mt-2 px-1 text-[12px] text-ink-3">
+          <p id="fields-reorder-hint" className="mt-2 px-1 text-caption text-ink-3">
             {tn("reorderHint", { up: displayChord("Alt+Up"), down: displayChord("Alt+Down") })}
           </p>
         </div>

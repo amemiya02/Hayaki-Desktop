@@ -541,7 +541,7 @@ function DateField({ value, onChange, label }: { value: string; onChange: (v: st
       max={new Date().toLocaleDateString("en-CA")}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        "tabular h-8 w-[160px] rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-ink outline-none",
+        "tabular h-8 w-[160px] rounded-[8px] border border-line bg-surface px-2.5 text-control text-ink outline-none",
         "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
         !shown && "text-ink-3",
       )}
@@ -671,7 +671,7 @@ export function AdvancedSection(props: SectionProps) {
               autoCapitalize="none"
               value={state.cardStateCustomizer}
               onChange={(e) => update((s) => setCardStateCustomizer(s, e.target.value))}
-              className="selectable h-40 w-full resize-y rounded-[8px] border border-line bg-surface-2 p-2.5 font-mono text-[12.5px] text-ink outline-none focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+              className="selectable h-40 w-full resize-y rounded-[8px] border border-line bg-surface-2 p-2.5 font-mono text-caption text-ink outline-none focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
             />
           )
         }

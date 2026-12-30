@@ -187,7 +187,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
   if (!state || !loaded) {
     return (
       <div className="grid h-full place-items-center" aria-busy="true">
-        <div className="flex items-center gap-2 text-[13px] text-ink-3">
+        <div className="flex items-center gap-2 text-control text-ink-3">
           <Spinner />
           {t("common.loading")}
         </div>
@@ -254,7 +254,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
       </Body>
 
       <footer className="flex h-[56px] shrink-0 items-center gap-3 border-t border-line bg-bg px-5">
-        <div className="mr-auto flex items-center gap-2 text-[12.5px] text-ink-2" aria-live="polite">
+        <div className="mr-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
           {saving ? (
             <>
               <Spinner />
@@ -381,18 +381,18 @@ function Header({
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-3">
       <div className="min-w-0 flex-1">
-        {parts.length > 1 && <p className="truncate text-[12px] text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
-        <h2 className="truncate text-[15px] font-semibold text-ink" title={state.deckName}>
+        {parts.length > 1 && <p className="truncate text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
+        <h2 className="truncate text-title font-semibold text-ink" title={state.deckName}>
           {parts[parts.length - 1]}
         </h2>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-[12.5px] text-ink-3">{td("preset")}</span>
+        <span className="text-caption text-ink-3">{td("preset")}</span>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button className="max-w-[360px] justify-between" aria-label={`${td("preset")}: ${current.name}`}>
               <span className="truncate">{current.name}</span>
-              <span className="tabular shrink-0 text-[12px] font-normal text-ink-3">
+              <span className="tabular shrink-0 text-caption font-normal text-ink-3">
                 {tr("deck-config-used-by-decks", { decks: current.useCount })}
               </span>
               <ChevronDown className="text-ink-3" />
@@ -409,13 +409,13 @@ function Header({
                   <DropdownMenu.RadioItem
                     key={`${entry.index}-${entry.name}`}
                     value={String(entry.index)}
-                    className="relative flex h-8 cursor-default select-none items-center gap-4 rounded-[6px] pl-8 pr-2.5 text-[13px] text-ink outline-none data-[highlighted]:bg-accent-soft"
+                    className="relative flex h-8 cursor-default select-none items-center gap-4 rounded-[6px] pl-8 pr-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
                   >
                     <DropdownMenu.ItemIndicator className="absolute left-2.5 inline-flex">
                       <Check className="size-4 text-accent-ink" />
                     </DropdownMenu.ItemIndicator>
                     <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                    <span className="tabular shrink-0 text-[12px] text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
+                    <span className="tabular shrink-0 text-caption text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
                   </DropdownMenu.RadioItem>
                 ))}
               </DropdownMenu.RadioGroup>
@@ -509,7 +509,7 @@ function Body({ children }: { children: ReactNode }) {
       <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-10 px-6 pb-16 pt-8 @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:px-8">
         <nav aria-label={td("onThisPage")} className="hidden @min-[960px]:block">
           <div className="sticky top-8">
-            <p className="mb-2 px-2.5 text-[12px] font-medium text-ink-3">{td("onThisPage")}</p>
+            <p className="mb-2 px-2.5 text-caption font-medium text-ink-3">{td("onThisPage")}</p>
             <ul className="space-y-px">
               {sections.map(({ id, title }) => (
                 <li key={id}>
@@ -518,7 +518,7 @@ function Body({ children }: { children: ReactNode }) {
                     aria-current={active === id ? "location" : undefined}
                     onClick={() => jump(id)}
                     className={cn(
-                      "w-full truncate rounded-[7px] px-2.5 py-1.5 text-left text-[13px] transition-colors duration-[var(--dur-fast)]",
+                      "w-full truncate rounded-[7px] px-2.5 py-1.5 text-left text-control transition-colors duration-[var(--dur-fast)]",
                       active === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
                     )}
                   >

@@ -34,7 +34,7 @@ async function fsrsEnabled(): Promise<boolean> {
 export function InlineError({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p role="alert" className="flex items-start gap-2 text-[12.5px] leading-snug text-danger">
+    <p role="alert" className="flex items-start gap-2 text-caption leading-snug text-danger">
       <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
       <span className="selectable whitespace-pre-line">{text}</span>
     </p>
@@ -45,7 +45,7 @@ export function InlineError({ text }: { text: string | null }) {
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section>
-      {title && <h3 className="mb-1.5 px-1 text-[12px] font-semibold text-ink-2">{title}</h3>}
+      {title && <h3 className="mb-1.5 px-1 text-caption font-semibold text-ink-2">{title}</h3>}
       <div className="divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-2">{children}</div>
     </section>
   );
@@ -58,7 +58,7 @@ function GroupRow({ children, className }: { children: ReactNode; className?: st
 function SwitchRow({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2">
-      <label htmlFor={id} className="min-w-0 flex-1 text-[13px] text-ink">
+      <label htmlFor={id} className="min-w-0 flex-1 text-control text-ink">
         {label}
       </label>
       <Switch id={id} label={label} checked={checked} onChange={onChange} />
@@ -113,7 +113,7 @@ function FilterFields({
   return (
     <>
       <GroupRow className="flex flex-col gap-1.5">
-        <label htmlFor={`filter-search-${n}`} className="text-[12.5px] font-medium text-ink-2">
+        <label htmlFor={`filter-search-${n}`} className="text-caption font-medium text-ink-2">
           {tr("actions-search")}
         </label>
         <TextField
@@ -126,17 +126,17 @@ function FilterFields({
           aria-invalid={!!error}
           onChange={(e) => onSearch(e.target.value)}
           onBlur={onValidate}
-          className={cn("font-mono text-[12.5px]", error && "border-danger")}
+          className={cn("font-mono text-caption", error && "border-danger")}
         />
         <InlineError text={error} />
       </GroupRow>
-      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-[13px] text-ink">
+      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-control text-ink">
         <label htmlFor={`filter-limit-${n}`} className="min-w-0 flex-1">
           {tr("decks-limit-to")}
         </label>
         <NumberField id={`filter-limit-${n}`} label={tf("limit")} value={limit} min={1} max={DYN_MAX_SIZE} onChange={onLimit} />
       </div>
-      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-[13px] text-ink">
+      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-control text-ink">
         <label htmlFor={`filter-order-${n}`} className="min-w-0 flex-1">
           {tf("order")}
         </label>
@@ -272,7 +272,7 @@ export function FilteredDeckDialog({
             }
           }}
         >
-          <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-ink-2">
+          <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
             {tr("actions-name")}
             <TextField data-submit="" value={form.name} placeholder={loaded.deck.name} onChange={(e) => patch({ name: e.target.value })} />
           </label>
@@ -328,7 +328,7 @@ export function FilteredDeckDialog({
                     ["goodSecs", "studying-good"],
                   ] as const
                 ).map(([key, button]) => (
-                  <GroupRow key={key} className="flex items-center gap-2.5 py-2 text-[13px] text-ink">
+                  <GroupRow key={key} className="flex items-center gap-2.5 py-2 text-control text-ink">
                     <label htmlFor={`filter-${key}`} className="min-w-0 flex-1">
                       {tr("decks-delay-for-button", { button: tr(button) })}
                     </label>
@@ -337,7 +337,7 @@ export function FilteredDeckDialog({
                   </GroupRow>
                 ))}
                 <GroupRow className="py-2">
-                  <p className="text-[12px] text-ink-3">{tr("decks-zero-minutes-hint")}</p>
+                  <p className="text-caption text-ink-3">{tr("decks-zero-minutes-hint")}</p>
                 </GroupRow>
               </Expand>
             </div>

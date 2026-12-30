@@ -518,7 +518,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
           />
         )}
         <div className="space-y-1.5">
-          <div className="text-[12px] font-medium text-ink-2">{tr("editing-image-occlusion-mode")}</div>
+          <div className="text-caption font-medium text-ink-2">{tr("editing-image-occlusion-mode")}</div>
           {modeControl}
         </div>
       </div>
@@ -584,8 +584,8 @@ function ImagePicker({ loading, onPick, onPaste }: { loading: boolean; onPick: (
         <span className="mb-4 grid size-12 place-items-center rounded-full bg-accent-soft text-accent-ink">
           {loading ? <Spinner className="size-5 text-accent-ink" /> : <ImagePlus className="size-5" />}
         </span>
-        <h2 className="text-[15px] font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{tio("chooseLead")}</p>
+        <h2 className="text-title font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
+        <p className="mt-1.5 text-control leading-relaxed text-ink-2">{tio("chooseLead")}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Button variant="primary" onClick={onPick} disabled={loading} autoFocus>
             <ImagePlus />
@@ -596,7 +596,7 @@ function ImagePicker({ loading, onPick, onPaste }: { loading: boolean; onPick: (
             {tr("notetypes-io-paste-image-from-clipboard")}
           </Button>
         </div>
-        <p className="mt-4 text-[12px] text-ink-3">{tio("dropHint")}</p>
+        <p className="mt-4 text-caption text-ink-3">{tio("dropHint")}</p>
       </div>
     </div>
   );

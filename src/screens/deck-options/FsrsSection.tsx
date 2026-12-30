@@ -117,7 +117,7 @@ function ParamsRow({ state, update, notify }: FsrsSectionProps) {
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
             className={cn(
-              "selectable tabular block w-full resize-none overflow-y-auto rounded-[8px] border border-line px-2.5 py-2 font-mono text-[12px] leading-relaxed outline-none",
+              "selectable tabular block w-full resize-none overflow-y-auto rounded-[8px] border border-line px-2.5 py-2 font-mono text-caption leading-relaxed outline-none",
               unlocked
                 ? "bg-surface text-ink focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
                 : "bg-surface-2 text-ink-2",
@@ -246,7 +246,7 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
             {running === "evaluate" ? tr("actions-cancel") : tr("deck-config-evaluate-button")}
           </Button>
         )}
-        {status && <span className="tabular text-[12.5px] text-ink-2" aria-live="polite">{status}</span>}
+        {status && <span className="tabular text-caption text-ink-2" aria-live="polite">{status}</span>}
       </div>
       {running && (
         <div

@@ -164,7 +164,7 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
           <div
             role="alert"
             className={cn(
-              "absolute inset-x-2 bottom-2 flex items-start gap-2 rounded-[10px] border border-line bg-raised px-3 py-2 text-[12.5px] text-danger shadow-pop",
+              "absolute inset-x-2 bottom-2 flex items-start gap-2 rounded-[10px] border border-line bg-raised px-3 py-2 text-caption text-danger shadow-pop",
             )}
           >
             <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
         )}
       </div>
       {notice && (
-        <p className="flex items-start gap-1.5 text-[12px] text-ink-3">
+        <p className="flex items-start gap-1.5 text-caption text-ink-3">
           <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />
           {notice}
         </p>

@@ -149,11 +149,11 @@ function MenuRow({ label, shortcut, onClick, icon }: { label: string; shortcut?:
       tabIndex={-1}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-[13px] text-ink hover:bg-accent-soft [&_svg]:size-4 [&_svg]:text-ink-2"
+      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft [&_svg]:size-4 [&_svg]:text-ink-2"
     >
       {icon}
       <span className="flex-1">{label}</span>
-      {shortcut && <span className="tabular ps-6 text-[12px] text-ink-3">{displayChord(shortcut)}</span>}
+      {shortcut && <span className="tabular ps-6 text-caption text-ink-3">{displayChord(shortcut)}</span>}
     </button>
   );
 }
@@ -232,7 +232,7 @@ function ColourControl({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => custom.current?.click()}
         >
-          <span aria-hidden className="text-[14px] leading-none">+</span>
+          <span aria-hidden className="text-body leading-none">+</span>
           <input
             ref={custom}
             type="color"

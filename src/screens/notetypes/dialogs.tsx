@@ -68,7 +68,7 @@ export function NameDialog({
       }
     >
       <label className="block">
-        <span className="mb-1.5 block text-[12.5px] text-ink-2">{plainLabel(label)}</span>
+        <span className="mb-1.5 block text-caption text-ink-2">{plainLabel(label)}</span>
         <TextField
           ref={input}
           autoFocus
@@ -89,7 +89,7 @@ export function NameDialog({
         />
       </label>
       {error && (
-        <p id="name-dialog-error" role="alert" className="mt-2 text-[12.5px] text-danger">
+        <p id="name-dialog-error" role="alert" className="mt-2 text-caption text-danger">
           {error}
         </p>
       )}
@@ -113,14 +113,14 @@ export function TextArea({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[12.5px] text-ink-2">{label}</span>
+      <span className="mb-1.5 block text-caption text-ink-2">{label}</span>
       <textarea
         value={value}
         rows={rows}
         spellCheck={false}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "w-full resize-y rounded-[8px] border border-line bg-surface px-2.5 py-2 text-[12.5px] text-ink outline-none",
+          "w-full resize-y rounded-[8px] border border-line bg-surface px-2.5 py-2 text-caption text-ink outline-none",
           "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
           mono && "font-mono",
         )}
@@ -150,8 +150,8 @@ export function Check({
         className="mt-[3px] size-4 shrink-0 accent-[var(--accent)]"
       />
       <span className="min-w-0">
-        <span className="block text-[13px] text-ink">{children}</span>
-        {hint && <span className="mt-0.5 block text-[12px] text-ink-3">{hint}</span>}
+        <span className="block text-control text-ink">{children}</span>
+        {hint && <span className="mt-0.5 block text-caption text-ink-3">{hint}</span>}
       </span>
     </label>
   );
