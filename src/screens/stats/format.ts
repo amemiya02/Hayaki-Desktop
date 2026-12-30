@@ -70,6 +70,11 @@ export function timeSpan(seconds: number, short = false, precise = true, maxUnit
   return trs((short ? shortKeys : longKeys)[unit], { amount });
 }
 
+/** A time beside a gridline, in milliseconds. Every line reads in the unit of the step between them: 30m, 60m, 90m. */
+export function timeTick(ms: number, step: number): string {
+  return ms ? timeSpan(ms / 1000, true, true, Math.min(naturalUnit(step / 1000), Unit.Hours)) : num(0);
+}
+
 export function studiedToday(cards: number, secs: number): string {
   const unit = Math.min(naturalUnit(secs), Unit.Minutes) as Unit;
   const amount = secs / unitSeconds[unit];

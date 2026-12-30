@@ -2,15 +2,20 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Server rendering has no layout, so draw the charts at a fixed width.
+const charts: import("./Chart").BarChartProps[] = [];
+
+// Server rendering has no layout, so draw the charts at a fixed width, and keep what each was given.
 vi.mock("./Chart", async (importOriginal) => {
   const { createElement } = await import("react");
   const m = await importOriginal<typeof import("./Chart")>();
   return {
     ...m,
-    BarChart: (p: import("./Chart").BarChartProps) => createElement(m.BarChartBody, { ...p, width: 600, shown: true }),
+    BarChart: (p: import("./Chart").BarChartProps) => {
+      charts.push(p);
+      return createElement(m.BarChartBody, { ...p, width: 600, shown: true });
+    },
   };
 });
 vi.mock("./Heatmap", async (importOriginal) => {
@@ -22,7 +27,16 @@ vi.mock("./Heatmap", async (importOriginal) => {
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
-import { CalendarSection, CardCountsSection, TrueRetentionSection, type SectionProps } from "./sections";
+import {
+  AddedSection,
+  CalendarSection,
+  CardCountsSection,
+  HoursSection,
+  IntervalsSection,
+  ReviewsSection,
+  TrueRetentionSection,
+  type SectionProps,
+} from "./sections";
 
 const props: Omit<SectionProps, "data"> = {
   range: "month",
@@ -32,15 +46,63 @@ const props: Omit<SectionProps, "data"> = {
   browse: () => {},
 };
 
-/** The section's markup. */
+/** The section's markup and, when it has one, what its bar chart was given. */
 function draw(Section: (props: SectionProps) => React.ReactNode, fields: Record<string, unknown>, over: Partial<SectionProps> = {}) {
   const html = renderToString(
     <TooltipProvider>
       <Section {...props} data={fields as unknown as GraphsResponse} {...over} />
     </TooltipProvider>,
   ).replaceAll("<!-- -->", "");
-  return { html };
+  const texts = [...html.matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text);
+  return { html, texts, chart: charts.at(-1)! };
 }
+
+beforeEach(() => {
+  charts.length = 0;
+});
+
+describe("axes", () => {
+  it("never reads above 100% on a running share, in even steps on the gridlines", () => {
+    const { texts } = draw(IntervalsSection, { intervals: { intervals: { 1: 3, 5: 2, 30: 1, 80: 7 } } });
+    expect(texts.filter((text) => text.endsWith("%"))).toEqual(["0%", "25%", "50%", "75%", "100%"]);
+  });
+
+  it("has no parts of a day", () => {
+    const { texts } = draw(IntervalsSection, { intervals: { intervals: { 1: 3, 2: 2 } } });
+    expect(texts.filter((text) => /\d\.\d/.test(text))).toEqual([]);
+  });
+
+  it("puts a one-day bar's number under the middle of it, and names the ends", () => {
+    const { chart, html } = draw(AddedSection, { added: { added: { 0: 2, [-3]: 1, [-9]: 4 } } });
+    expect(chart.xEnds).toHaveLength(2);
+    expect(html).toContain("statistics-days-ago-single");
+    const bar = [...html.matchAll(/<rect x="([\d.]+)" y="12" width="([\d.]+)"[^>]*fill="transparent"/g)].map(([, x, w]) => +x + +w / 2);
+    const label = +html.match(/<text x="([\d.]+)"[^>]*>-10</)![1];
+    expect(bar.some((middle) => Math.abs(middle - label) < 0.01)).toBe(true);
+  });
+});
+
+describe("the line and the legend", () => {
+  const day = (young: number, learn = 0) => ({ learn, relearn: 0, young, mature: 0, filtered: 0 });
+
+  it("names the kinds that have reviews and the line", () => {
+    const { html } = draw(ReviewsSection, { reviews: { count: { 0: day(3, 1), [-1]: day(4) }, time: {} } });
+    const legend = html.match(/<ul.*?<\/ul>/s)![0];
+    expect(legend.match(/statistics-[\w-]+/g)).toEqual(["statistics-counts-learning-cards", "statistics-counts-young-cards", "statistics-running-total"]);
+  });
+
+  it("leaves out a running total that would repeat the only bar", () => {
+    expect(draw(AddedSection, { added: { added: { 0: 8 } } }).chart.line).toBeUndefined();
+    expect(draw(ReviewsSection, { reviews: { count: { 0: day(3) }, time: {} } }).chart.line).toBeUndefined();
+    expect(draw(AddedSection, { added: { added: { 0: 8, [-4]: 1 } } }).chart.line).toBeDefined();
+  });
+
+  it("says which mark of Hourly Breakdown is the success rate", () => {
+    const hours = Array.from({ length: 24 }, (_, i) => ({ total: i, correct: Math.floor(i / 2) }));
+    const { html } = draw(HoursSection, { hours: { oneMonth: hours } });
+    expect(html).toMatch(/<ul.*statistics-reviews-title.*Correct.*<\/ul>/s);
+  });
+});
 
 describe("zeros", () => {
   it("are quiet in Card Counts, and percentages line up", () => {

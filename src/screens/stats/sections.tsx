@@ -10,9 +10,10 @@ import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 import { tr } from "@/lib/i18n";
 import { ts } from "@/lib/strings/stats";
 
+import { timeStep } from "./axis";
 import { buildCalendar, dailyTotals } from "./calendar";
-import { BarChart, ChartEmpty, Legend, type Bar, type Tip } from "./Chart";
-import { answerColor, filteredColor, measureColor, stateColor } from "./colors";
+import { BarChart, ChartEmpty, Legend, type Bar, type ChartLine, type LegendItem, type Tip } from "./Chart";
+import { answerColor, filteredColor, lineColor, measureColor, stateColor } from "./colors";
 import {
   addedQuery,
   buildAdded,
@@ -48,7 +49,20 @@ import {
   type RetentionPeriod,
   type RevlogRange,
 } from "./data";
-import { capitalize, dayLabel, HOURS_UNIT, intervalLabel, MONTH, num, percentFormat, studiedToday as studiedTodayText, timeSpan, trs, weekdayLabel } from "./format";
+import {
+  capitalize,
+  dayLabel,
+  HOURS_UNIT,
+  intervalLabel,
+  MONTH,
+  num,
+  percentFormat,
+  studiedToday as studiedTodayText,
+  timeSpan,
+  timeTick,
+  trs,
+  weekdayLabel,
+} from "./format";
 import { Heatmap } from "./Heatmap";
 import { Figures, Panel, Toggle } from "./Panel";
 
@@ -73,6 +87,19 @@ const noData = () => <ChartEmpty>{ts("noData")}</ChartEmpty>;
 /** A number that says there is nothing steps back behind those that count something. */
 const figureClass = (value: number, weight = "font-medium") => (value > 0 ? `${weight} text-ink` : "text-ink-3");
 
+/** The first and the last label of an axis of days. */
+const dayEnds = (first: number, last: number): [string, string] => [dayLabel(first, first + 1), dayLabel(last, last + 1)];
+
+/** The total so far at the end of each bin, unless it would only repeat a single bar. */
+function runningLine(bins: { x0: number; x1: number; value: number }[], running: number[]): ChartLine | undefined {
+  if (bins.filter((b) => b.value > 0).length < 2) return undefined;
+  const points: [number, number][] = [[bins[0].x0, 0], ...bins.map((b, i): [number, number] => [b.x1, running[i]])];
+  // Anki's last bin has no width; its Cards belong to the end of the bar before it.
+  return { points: points.filter(([x], i) => x !== points[i + 1]?.[0]) };
+}
+
+const runningTotalKey = (): LegendItem => ({ label: tr("statistics-running-total"), color: lineColor, line: true });
+
 /** Bars for a one-colour histogram with an optional running total. */
 function histogramBars(
   h: Histogram,
@@ -80,7 +107,7 @@ function histogramBars(
   tip: (b: Histogram["bins"][number], running: number) => Tip,
   query?: (b: Histogram["bins"][number]) => string,
   browse?: (q: string) => void,
-): { bars: Bar[]; line?: { points: [number, number][]; max: number; format: (n: number) => string } } {
+): { bars: Bar[]; line?: ChartLine } {
   const running = cumulative(h.bins);
   const bars = h.bins.map((b, i) => ({
     x0: b.x0,
@@ -89,9 +116,7 @@ function histogramBars(
     tip: tip(b, running[i]),
     onActivate: query && browse && b.entries > 0 ? () => browse(query(b)) : undefined,
   }));
-  if (!h.showArea || !h.total) return { bars };
-  const points: [number, number][] = [[h.bins[0]?.x0 ?? h.domain[0], 0], ...h.bins.map((b, i): [number, number] => [b.x1, running[i]])];
-  return { bars, line: { points, max: h.total, format: (n) => num(n) } };
+  return { bars, line: h.showArea ? runningLine(h.bins, running) : undefined };
 }
 
 /* ------------------------------ Today ------------------------------ */
@@ -165,6 +190,7 @@ export function FutureDueSection({ data, range, prefs, setPref, browse }: Sectio
       {r && chart ? (
         <>
           <BarChart label={tr("statistics-future-due-title")} bars={chart.bars} domain={r.histogram.domain} line={chart.line} />
+          {chart.line && <Legend items={[runningTotalKey()]} />}
           <Figures
             items={[
               { label: tr("statistics-total"), value: trs("statistics-reviews", { reviews: r.total }) },
@@ -279,7 +305,6 @@ export function ReviewsSection({ data, range }: SectionProps) {
   const r = buildReviews(source, range, showTime);
 
   const valueLabel = (n: number) => (showTime ? timeSpan(n / 1000, false, true, HOURS_UNIT) : trs("statistics-reviews", { reviews: n }));
-  const yFormat = (n: number) => (showTime ? timeSpan(n / 1000, true, true, HOURS_UNIT) : Math.round(n) !== n ? "" : num(n));
 
   let content = noData();
   if (r) {
@@ -300,7 +325,7 @@ export function ReviewsSection({ data, range }: SectionProps) {
         },
       };
     });
-    const points: [number, number][] = [[r.bins[0].x0, 0], ...r.bins.map((b, i): [number, number] => [b.x1, running[i]])];
+    const line = runningLine(r.bins, running);
     const precision = studiedPercentPrecision(r.studiedPercent);
     const figures = [
       {
@@ -343,12 +368,16 @@ export function ReviewsSection({ data, range }: SectionProps) {
           label={tr("statistics-reviews-title")}
           bars={bars}
           domain={r.domain}
-          yFormat={yFormat}
-          line={{ points, max: r.total, format: yFormat }}
+          xEnds={dayEnds(r.originalXMin, 0)}
+          {...(showTime && { step: timeStep, yFormat: timeTick })}
+          line={line}
         />
-        <div className="mt-3">
-          <Legend items={REVIEW_KINDS.map((k) => ({ label: tr(k.label), color: k.color }))} />
-        </div>
+        <Legend
+          items={[
+            ...REVIEW_KINDS.filter((k) => r.bins.some((b) => b.totals[k.key] > 0)).map((k) => ({ label: tr(k.label), color: k.color })),
+            ...(line ? [runningTotalKey()] : []),
+          ]}
+        />
         <Figures items={figures} />
       </>
     );
@@ -470,11 +499,12 @@ function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean })
   const raw = fsrs ? data.stability?.intervals : data.intervals?.intervals;
   const r = useMemo(() => buildIntervalsFromMap(raw, range, fsrs), [raw, range, fsrs]);
   const title = tr(fsrs ? "statistics-card-stability-title" : "statistics-intervals-title");
+  const color = (days: number) => (fsrs ? measureColor : days >= 21 ? stateColor.mature : stateColor.young);
   const chart =
     r &&
     histogramBars(
       r.histogram,
-      (x0) => (fsrs ? measureColor : x0 >= 21 ? stateColor.mature : stateColor.young),
+      color,
       (b, running) => ({
         title: intervalLabel(b.x0, b.x1, b.value, fsrs),
         lines: [`${tr("statistics-running-total")}: ‎${num((running / r.histogram.total) * 100, 1)}%`],
@@ -494,8 +524,18 @@ function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean })
             label={title}
             bars={chart.bars}
             domain={r.histogram.domain}
-            line={chart.line && { ...chart.line, format: (n) => `${num((n / r.histogram.total) * 100, 0)}%` }}
+            line={chart.line && { points: chart.line.points.map(([day, cards]) => [day, cards / r.histogram.total]), share: true }}
           />
+          {chart.line && (
+            <Legend
+              items={[
+                ...(["young", "mature"] as const)
+                  .filter((state) => r.histogram.bins.some((b) => b.value > 0 && color(b.x0) === stateColor[state]))
+                  .map((state) => ({ label: tr(STATE_LABEL[state]), color: stateColor[state] })),
+                runningTotalKey(),
+              ]}
+            />
+          )}
           <Figures
             items={[
               {
@@ -773,19 +813,22 @@ export function HoursSection({ data, range }: SectionProps) {
     }));
     const points = r.hours.map((h): [number, number] => [h.hour + 0.5, h.total ? h.correct / h.total : 0]);
     content = (
-      <BarChart
-        label={tr("statistics-hours-title")}
-        bars={bars}
-        domain={[0, 24]}
-        gap={0.2}
-        xTicks={r.hours.filter((h) => h.hour % 2 === 0).map((h) => ({ value: h.hour + 0.5, label: String(h.hour) }))}
-        line={{
-          points,
-          max: 1,
-          format: (n) => `${Math.round(n * 100)}%`,
-          defined: (i) => r.hours[i].total > 0,
-        }}
-      />
+      <>
+        <BarChart
+          label={tr("statistics-hours-title")}
+          bars={bars}
+          domain={[0, 24]}
+          gap={0.2}
+          xTicks={r.hours.filter((h) => h.hour % 2 === 0).map((h) => ({ value: h.hour + 0.5, label: String(h.hour) }))}
+          line={{ points, share: true, defined: (i) => r.hours[i].total > 0 }}
+        />
+        <Legend
+          items={[
+            { label: tr("statistics-reviews-title"), color: measureColor },
+            { label: ts("correct"), color: lineColor, line: true },
+          ]}
+        />
+      </>
     );
   }
   return (
@@ -840,9 +883,7 @@ export function ButtonsSection({ data, range }: SectionProps) {
           gap={0.16}
           xTicks={groups.map((g, i) => ({ value: i * 6 + 3, label: tr(GROUP_LABEL[g]) }))}
         />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <Legend items={BUTTON_LABEL.map((key, i) => ({ label: tr(key), color: answerColor[i] }))} />
-        </div>
+        <Legend items={BUTTON_LABEL.map((key, i) => ({ label: tr(key), color: answerColor[i] }))} />
         <Figures
           items={groups.map((g) => ({
             label: tr(GROUP_LABEL[g]),
@@ -886,7 +927,14 @@ export function AddedSection({ data, range, browse }: SectionProps) {
     <Panel title={tr("statistics-added-title")} description={tr("statistics-added-subtitle")} wide>
       {r && chart ? (
         <>
-          <BarChart label={tr("statistics-added-title")} bars={chart.bars} domain={r.histogram.domain} line={chart.line} />
+          <BarChart
+            label={tr("statistics-added-title")}
+            bars={chart.bars}
+            domain={r.histogram.domain}
+            xEnds={dayEnds(r.histogram.domain[0], 0)}
+            line={chart.line}
+          />
+          {chart.line && <Legend items={[runningTotalKey()]} />}
           <Figures
             items={[
               { label: tr("statistics-total"), value: trs("statistics-cards", { cards: r.total }) },

@@ -6,9 +6,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 
 import { ts } from "@/lib/strings/stats";
 
+import { countStep, labelWidth, LABEL_SIZE, placeLabels, type RoundStep } from "./axis";
 import { lineColor } from "./colors";
 import { num } from "./format";
-import { linear, nice, ticks } from "./scale";
+import { linear, ticks } from "./scale";
 
 /* ------------------------------ Hooks ------------------------------ */
 
@@ -141,17 +142,10 @@ export interface Bar {
 export interface ChartLine {
   /** Points in domain units and line units. */
   points: [number, number][];
-  max: number;
-  format: (n: number) => string;
+  /** The points are shares from 0 to 1, read as percentages. */
+  share?: boolean;
   /** Skip points where this is false (gaps in the line). */
   defined?: (index: number) => boolean;
-}
-
-const FONT = 11;
-const CHAR = 6.4;
-
-function labelWidth(labels: string[]): number {
-  return Math.ceil(Math.max(0, ...labels.map((l) => l.length)) * CHAR);
 }
 
 function topRounded(x: number, y: number, w: number, h: number, radius: number): string {
@@ -159,12 +153,18 @@ function topRounded(x: number, y: number, w: number, h: number, radius: number):
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
+const barTotal = (bar: Bar) => bar.segments.reduce((s, seg) => s + seg.value, 0);
+
 export interface BarChartProps {
   bars: Bar[];
   domain: [number, number];
   xTicks?: { value: number; label: string }[];
+  /** What the first and the last label say, on an axis of days. */
+  xEnds?: [string, string];
   xFormat?: (n: number) => string;
-  yFormat?: (n: number) => string;
+  /** The steps between gridlines, in the unit they are read in. */
+  step?: RoundStep;
+  yFormat?: (n: number, step: number) => string;
   line?: ChartLine;
   /** Space between neighbouring bars, in pixels or as a fraction of the bar's slot (below 1). */
   gap?: number;
@@ -191,7 +191,9 @@ export function BarChartBody({
   bars,
   domain,
   xTicks,
+  xEnds,
   xFormat = (n) => num(n),
+  step = countStep,
   yFormat = (n) => num(n),
   line,
   gap = 1,
@@ -204,21 +206,22 @@ export function BarChartBody({
   const [keyboard, setKeyboard] = useState(false);
   const descId = useId();
 
-  const yMax = Math.max(0, ...bars.map((b) => b.segments.reduce((s, seg) => s + seg.value, 0)));
-  const yDomain = nice([0, yMax || 1], 4);
-  const yTicks = ticks(yDomain[0], yDomain[1], 4);
-  const yLabels = yTicks.map(yFormat);
-  const lineDomain = line ? nice([0, line.max || 1], 4) : null;
-  const lineTicks = lineDomain ? ticks(0, lineDomain[1], 4) : [];
-  const lineLabels = line ? lineTicks.map(line.format) : [];
+  const most = Math.max(0, ...bars.map(barTotal)) || 1;
+  // Percentages have four steps, so then the bars do too: every label is on a gridline.
+  const yStep = line?.share ? step(most / 4, true) : step(most / 5);
+  const rows = line?.share ? 4 : Math.ceil(most / yStep);
+  const yTicks = Array.from({ length: rows + 1 }, (_, i) => i * yStep);
+  const yLabels = yTicks.map((t) => yFormat(t, yStep));
+  const lineStep = line ? (line.share ? 1 / rows : step(Math.max(...line.points.map(([, v]) => v)) / rows, true)) : 0;
+  const lineLabels = line ? yTicks.map((_, i) => (line.share ? `${num(i * lineStep * 100, 0)}%` : yFormat(i * lineStep, lineStep))) : [];
 
   const top = 12;
   const bottom = height - 22;
-  const left = labelWidth(yLabels) + 10;
-  const right = width - (line ? labelWidth(lineLabels) + 10 : 6);
+  const left = Math.max(...yLabels.map(labelWidth)) + 10;
+  const right = width - (line ? Math.max(...lineLabels.map(labelWidth)) + 10 : 0);
   const x = linear(domain, [left, right]);
-  const y = linear(yDomain, [bottom, top]);
-  const yl = lineDomain ? linear(lineDomain, [bottom, top]) : null;
+  const y = linear([0, rows * yStep], [bottom, top]);
+  const yl = linear([0, rows * lineStep], [bottom, top]);
 
   const geometry = bars.map((b) => {
     const px0 = x(b.x0);
@@ -230,9 +233,20 @@ export function BarChartBody({
   });
   const focusable = bars.map((_, i) => i).filter((i) => geometry[i].w > 0);
 
-  const autoTicks =
-    xTicks ??
-    ticks(domain[0], domain[1], Math.max(2, Math.floor((right - left) / 72))).map((value) => ({ value, label: xFormat(value) }));
+  // One day's number stands under the middle of its bar.
+  const [first, last] = domain;
+  const middle = bars[0].x1 - bars[0].x0 === 1 ? 0.5 : 0;
+  const xLabels = placeLabels(
+    xTicks?.map((t) => ({ at: x(t.value), text: t.label })) ?? [
+      ...(xEnds ? [{ at: x(first + middle), text: xEnds[0] }] : []),
+      ...ticks(first, last, Math.max(2, Math.floor((right - left) / 72)))
+        .filter((value) => Number.isInteger(value) && value + middle <= last)
+        .map((value) => ({ at: x(value + middle), text: xFormat(value) })),
+      ...(xEnds ? [{ at: x(last - middle), text: xEnds[1] }] : []),
+    ],
+    0,
+    right,
+  );
 
   const move = (e: KeyboardEvent) => {
     if (!focusable.length) return;
@@ -254,22 +268,21 @@ export function BarChartBody({
     }
   };
 
-  const linePath =
-    line && yl
-      ? line.points
-          .map(([px, v], i) => ({ px: x(px), py: yl(v), ok: line.defined ? line.defined(i) : true }))
-          .reduce<{ d: string; pen: boolean }>(
-            (acc, p) => {
-              if (!p.ok) return { d: acc.d, pen: false };
-              return { d: `${acc.d}${acc.pen ? "L" : "M"}${p.px.toFixed(1)},${p.py.toFixed(1)}`, pen: true };
-            },
-            { d: "", pen: false },
-          ).d
-      : "";
+  const linePath = line
+    ? line.points
+        .map(([px, v], i) => ({ px: x(px), py: yl(v), ok: line.defined ? line.defined(i) : true }))
+        .reduce<{ d: string; pen: boolean }>(
+          (acc, p) => {
+            if (!p.ok) return { d: acc.d, pen: false };
+            return { d: `${acc.d}${acc.pen ? "L" : "M"}${p.px.toFixed(1)},${p.py.toFixed(1)}`, pen: true };
+          },
+          { d: "", pen: false },
+        ).d
+    : "";
 
   const activeBar = active !== null ? bars[active] : null;
   const activeGeom = active !== null ? geometry[active] : null;
-  const activeTop = activeBar ? y(activeBar.segments.reduce((s, seg) => s + seg.value, 0)) : 0;
+  const activeTop = activeBar ? y(barTotal(activeBar)) : 0;
 
   return (
     <>
@@ -297,45 +310,21 @@ export function BarChartBody({
         >
           {/* grid */}
           {yTicks.map((t, i) => (
-            <g key={`y${t}`}>
+            <g key={`y${t}`} fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
               <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-              <text
-                x={left - 8}
-                y={y(t)}
-                dy="0.35em"
-                textAnchor="end"
-                fontSize={FONT}
-                fill="var(--ink-3)"
-                className="tabular"
-              >
+              <text x={left - 8} y={y(t)} dy="0.35em" textAnchor="end">
                 {yLabels[i]}
               </text>
+              {line && (
+                <text x={right + 8} y={y(t)} dy="0.35em">
+                  {lineLabels[i]}
+                </text>
+              )}
             </g>
           ))}
-          {lineTicks.map((t, i) => (
-            <text
-              key={`l${t}`}
-              x={right + 8}
-              y={yl!(t)}
-              dy="0.35em"
-              fontSize={FONT}
-              fill="var(--ink-3)"
-              className="tabular"
-            >
-              {lineLabels[i]}
-            </text>
-          ))}
-          {autoTicks.map((t) => (
-            <text
-              key={`x${t.value}`}
-              x={x(t.value)}
-              y={bottom + 15}
-              textAnchor="middle"
-              fontSize={FONT}
-              fill="var(--ink-3)"
-              className="tabular"
-            >
-              {t.label}
+          {xLabels.map((l) => (
+            <text key={`x${l.at}`} x={l.at} y={bottom + 15} textAnchor="middle" fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
+              {l.text}
             </text>
           ))}
 
@@ -376,17 +365,18 @@ export function BarChartBody({
             })}
           </g>
 
+          {/* the line, on an edge in the panel's colour that parts it from the bars */}
           {linePath && (
-            <path
-              d={linePath}
+            <g
               fill="none"
-              stroke={lineColor}
-              strokeWidth={1.5}
               strokeLinejoin="round"
               strokeLinecap="round"
-              opacity={shown ? 0.9 : 0}
+              opacity={shown ? 1 : 0}
               style={{ transition: "opacity 260ms var(--ease-out)" }}
-            />
+            >
+              <path d={linePath} stroke="var(--surface)" strokeWidth={5} />
+              <path d={linePath} stroke={lineColor} strokeWidth={2} />
+            </g>
           )}
 
           {/* hit areas */}
@@ -431,13 +421,20 @@ export function ChartEmpty({ children }: { children: ReactNode }) {
   return <div className="grid min-h-[72px] flex-1 place-items-center rounded-[8px] bg-surface-2 text-control text-ink-3">{children}</div>;
 }
 
-/** A colour key: swatch and label per series. */
-export function Legend({ items }: { items: { label: string; color: string }[] }) {
+export interface LegendItem {
+  label: string;
+  color: string;
+  /** Drawn as a line in the chart, not as bars. */
+  line?: boolean;
+}
+
+/** A colour key: the mark and name of each series. */
+export function Legend({ items }: { items: LegendItem[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
       {items.map((item) => (
         <li key={item.label} className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px]" style={{ background: item.color }} aria-hidden="true" />
+          <span className={item.line ? "h-0.5 w-3.5 rounded-full" : "size-2.5 rounded-[3px]"} style={{ background: item.color }} aria-hidden="true" />
           {item.label}
         </li>
       ))}
