@@ -313,7 +313,8 @@ export const useSync = create<SyncState>((set, get) => {
             core.fullUploadOrDownload({
               auth: auth(get().account!),
               upload: choice === "upload",
-              serverUsn: result.serverMediaUsn,
+              // Given this, the core syncs audio and images in the background afterwards.
+              serverUsn: get().prefs.syncMedia ? result.serverMediaUsn : undefined,
             }),
           );
         if (choice === "download") {

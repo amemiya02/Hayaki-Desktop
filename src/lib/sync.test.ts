@@ -216,6 +216,19 @@ describe("a full sync", () => {
     expect(useSync.getState().lastError).toBe("No space left on device (os error 28)");
   });
 
+  it.each(["upload", "download"] as const)("leaves audio and images out of the %s when they are not synced", async (choice) => {
+    useSync.setState({ prefs: { autoSync: false, syncMedia: false } });
+    expect(await run(choice)).toBe("media-disabled");
+    // The core starts a media sync of its own after the transfer whenever it is given the server's count.
+    expect(core.fullUploadOrDownload.mock.lastCall).toEqual([expect.objectContaining({ upload: choice === "upload", serverUsn: undefined })]);
+    expect(core.syncMedia).not.toHaveBeenCalled();
+  });
+
+  it("hands the core the server's media count when they are synced", async () => {
+    await run("download");
+    expect(core.fullUploadOrDownload.mock.lastCall).toEqual([expect.objectContaining({ upload: false, serverUsn: 7 })]);
+  });
+
   it("makes no backup for an upload, which leaves the collection here alone", async () => {
     expect(await run("upload")).toBe("done");
     expect(order).toEqual(["transfer"]);
