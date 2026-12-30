@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 import { TooltipProvider } from "@/components/ui";
 import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { NotetypeSchema } from "@/lib/anki/proto/anki/notetypes_pb";
-import { closeDrafts, reopenDrafts } from "@/lib/note-draft";
+import { closeDrafts, reopenDrafts, saveDrafts } from "@/lib/note-draft";
 
 import { NoteReader, RUN, type Shown } from "./inspector";
 import { InspectorView } from "./NoteInspector";
@@ -54,6 +54,7 @@ function inspector() {
     /** Everything that was on screen since the last look, in order. */
     seen: () => views.splice(0).filter((each, i, all) => each !== all[i - 1]),
     edit: (front: string) => shown!.opened!.draft.edit({ fields: [front] }),
+    draft: () => shown!.opened!.draft,
     /** A step to a row whose Note is known a little later. */
     async step(to: bigint, note = to) {
       follow(to, undefined);
@@ -182,4 +183,33 @@ it("leaves it to the editor to say why a Note cannot be read", async () => {
   // The editor of B, which reads it again.
   expect(seen()).toEqual(["blank", "1", "1 locked", "blank"]);
   follow(null, null);
+});
+
+it("saves what is typed in a Note that was opened again while a picture for it was being stored", async () => {
+  const { step, draft, edit } = inspector();
+  await step(A);
+  await settle();
+  const editor = { onState: () => undefined, composing: () => false, onAppend: () => undefined };
+  const first = draft();
+  first.attach(editor);
+  let stored!: () => void;
+  first.arriving.track({
+    stored: new Promise((resolve) => (stored = () => resolve({ files: ["paste.png"], failed: [] }))),
+    spot: () => ({ index: 0, before: "", after: "" }),
+    place: () => undefined,
+  });
+  await step(B);
+  await settle();
+  void first.leave();
+  await step(A);
+  await settle();
+  expect(draft()).toBe(first);
+  // The picture is there before the new editor is drawn.
+  stored();
+  await vi.advanceTimersByTimeAsync(0);
+  draft().attach(editor);
+  edit("typed in A");
+  // The app closes before the edit saves on its own.
+  await saveDrafts();
+  expect(core.updateNotes.mock.lastCall?.[0].notes[0].fields).toEqual(["typed in A"]);
 });

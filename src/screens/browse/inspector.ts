@@ -6,7 +6,7 @@
  * read, so a step to another row swaps the two with nothing in between.
  */
 import { loadNote, type OpenNote } from "@/components/editor/NoteEditor";
-import { openDraft } from "@/lib/note-draft";
+import { openDraft, type DraftHost } from "@/lib/note-draft";
 
 /**
  * Steps closer together than this are one run, such as a held arrow key: the
@@ -20,6 +20,12 @@ export interface Shown {
   noteId: bigint;
   opened?: OpenNote;
 }
+
+/**
+ * Holds a draft until its editor is drawn. The editor that had it before may
+ * still be waiting for a picture, and would let go of a draft that nobody has.
+ */
+const editorToCome: DraftHost = { onState: () => undefined, composing: () => false, onAppend: () => undefined };
 
 export class NoteReader {
   private shown: bigint | null = null;
@@ -57,7 +63,10 @@ export class NoteReader {
     const { asked } = this;
     const note = await loadNote(noteId).catch(() => null);
     if (asked !== this.asked) return;
-    this.put({ noteId, opened: note ? { ...note, draft: openDraft(note.note) } : undefined });
+    if (!note) return this.put({ noteId });
+    const draft = openDraft(note.note);
+    draft.attach(editorToCome);
+    this.put({ noteId, opened: { ...note, draft } });
   }
 
   private put(shown: Shown | null): void {
