@@ -123,6 +123,7 @@ interface SessionActions {
   confirmLastAnswer(): Promise<void>;
   /** After an error: goes on in the same Deck, with what was answered so far still counted. */
   retry(): Promise<void>;
+  /** Studies on in the same Deck from the Finished screen, in a new timebox. */
   reload(): Promise<void>;
   /** Takes over a change to the queue made outside Study, such as a sync. An answer sent with the old states would be refused. */
   refresh(): Promise<void>;
@@ -422,6 +423,8 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
 
     async reload() {
       ahead = null;
+      // As Anki's Study Now does; or the time spent on the Finished screen would count.
+      set({ timebox: { startedAt: Date.now(), startReps: get().answered } });
       await load();
     },
 

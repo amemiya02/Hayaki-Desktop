@@ -3,7 +3,7 @@
 
 /** The session against a scripted core: what the learner sees when calls overlap or fail. */
 import { create } from "@bufbuild/protobuf";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const core = vi.hoisted(() => ({
   addNoteTags: vi.fn(),
@@ -450,5 +450,43 @@ describe("the last answer of a session", () => {
     core.getUndoStatus.mockResolvedValue({ undo: "studying-unbury", lastStep: 8 });
     await session().confirmLastAnswer();
     expect(session().lastAnswer).toBeNull();
+  });
+});
+
+describe("the timebox", () => {
+  const LIMIT_SECS = 600;
+  const start = Date.now();
+  const after = (secs: number) => vi.setSystemTime(start + secs * 1000);
+  const answer = async (...left: ReturnType<typeof queued>[]) => {
+    core.getQueuedCards.mockResolvedValue(queue(...left));
+    await session().reveal(null);
+    await session().answer(Rating.GOOD);
+  };
+  beforeEach(async () => {
+    after(0);
+    core.getPreferences.mockResolvedValue({ reviewing: { timeLimitSecs: LIMIT_SECS } });
+    await session().start(1n, false);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("does not count the wait on the Finished screen, and starts there with no Cards", async () => {
+    await answer();
+    expect(session().phase).toBe("finished");
+    after(LIMIT_SECS + 1);
+    core.getQueuedCards.mockResolvedValue(queue(queued(1n), queued(2n)));
+    await session().reload();
+    await answer(queued(2n));
+    expect(session()).toMatchObject({ phase: "question", timeboxNotice: null });
+
+    after(2 * LIMIT_SECS + 2);
+    await answer(queued(1n));
+    expect(session()).toMatchObject({ phase: "timebox", timeboxNotice: { cards: 2, minutes: 10 }, answered: 3 });
+  });
+
+  it("is reached at the limit in a session that goes on without a break", async () => {
+    await answer(queued(2n));
+    after(LIMIT_SECS + 1);
+    await answer(queued(1n));
+    expect(session()).toMatchObject({ phase: "timebox", timeboxNotice: { cards: 2, minutes: 10 } });
   });
 });
