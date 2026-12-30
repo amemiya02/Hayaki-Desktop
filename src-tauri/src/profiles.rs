@@ -253,7 +253,8 @@ fn data_root(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// The list of profiles; empty only when there is no file yet. One that is
 /// locked or damaged is an error: taken for empty, the next change would
-/// write a list without the profiles in it.
+/// write a list without the profiles in it. The error starts with the path of
+/// the file, by which the interface (`session-store.ts`) tells it from others.
 fn read_file(root: &Path) -> Result<ProfilesFile, String> {
     let path = root.join("profiles.json");
     let file = match fs::read(&path) {
@@ -1010,7 +1011,7 @@ mod tests {
         fs::write(&path, damaged).unwrap();
 
         let refused = create_profile(&root, "Second").map(|profile| profile.name);
-        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json")), "{refused:?}");
+        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json: ")), "{refused:?}");
         assert!(set_last_opened(&root, &first.id).is_err());
         assert_eq!(fs::read(&path).unwrap(), damaged, "the file is as it was");
         assert!(!root.join("profiles").join("Second").exists());
@@ -1027,7 +1028,7 @@ mod tests {
         // Reading a folder fails on every system, as a file another program has locked does on Windows.
         fs::create_dir(root.join("profiles.json")).unwrap();
         let refused = create_profile(&root, "Second").map(|profile| profile.name);
-        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json")), "{refused:?}");
+        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json: ")), "{refused:?}");
         assert!(!root.join("profiles").join("Second").exists());
         let _ = fs::remove_dir_all(root);
     }

@@ -56,15 +56,21 @@ interface AppState {
   remove(id: string): Promise<void>;
 }
 
+/** Why no profile is open, in Hayaki's words where it has some. */
+function errorText(error: unknown): string {
+  const text = errorMessage(error);
+  if (text === "collection-in-use") return tl("inUse");
+  // Only a list that is there but cannot be read names its file (`read_file` in `profiles.rs`), not a data folder that is missing.
+  return text.includes("profiles.json: ") ? ts("profilesUnreadable", { reason: text }) : text;
+}
+
 export const useApp = create<AppState>((set, get) => {
   let booting: Promise<void> | null = null;
 
   async function boot() {
     try {
       const [info] = await Promise.all([appInfo(), setupI18n()]);
-      const state = await listProfiles().catch((error: unknown) => {
-        throw new Error(ts("profilesUnreadable", { reason: errorMessage(error) }));
-      });
+      const state = await listProfiles();
       set({ info, profiles: state.profiles });
       const target = state.profiles.find((p) => p.id === state.lastOpened) ?? (state.profiles.length === 1 ? state.profiles[0] : null);
       if (state.profiles.length === 0) {
@@ -76,7 +82,7 @@ export const useApp = create<AppState>((set, get) => {
         set({ status: "choose-profile" });
       }
     } catch (error) {
-      set({ status: "error", error: error instanceof Error ? error.message : String(error) });
+      set({ status: "error", error: errorText(error) });
     }
   }
 
@@ -113,8 +119,7 @@ export const useApp = create<AppState>((set, get) => {
       } catch (error) {
         // No profile is loaded now (the shell may have closed the old one), so
         // opening any profile, the same one included, starts afresh.
-        const text = errorMessage(error);
-        set({ profile: null, status: "error", error: text === "collection-in-use" ? tl("inUse") : text });
+        set({ profile: null, status: "error", error: errorText(error) });
       }
     },
 
@@ -148,8 +153,12 @@ export const useApp = create<AppState>((set, get) => {
       // Nothing is open to read from until a profile is chosen.
       queryClient.clear();
       resetNav();
-      const state = await listProfiles();
-      set({ status: "choose-profile", profile: null, profiles: state.profiles, firstRun: state.profiles.length === 0 });
+      try {
+        const { profiles } = await listProfiles();
+        set({ status: "choose-profile", profile: null, profiles, firstRun: profiles.length === 0 });
+      } catch (error) {
+        set({ status: "error", profile: null, error: errorText(error) });
+      }
     },
 
     chooseProfile() {

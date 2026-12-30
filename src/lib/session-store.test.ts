@@ -87,18 +87,43 @@ describe("a collection another program has open", () => {
 });
 
 describe("a list of profiles that cannot be read", () => {
-  it("is reported as such, not taken for a first run", async () => {
-    const reason = "/data/profiles.json: expected value at line 1 column 1";
+  const reason = "/data/profiles.json: expected value at line 1 column 1";
+
+  /** Answers as `shell` does, with a `profiles_list` that fails for `why`. */
+  function unlisted(why: string) {
     invoke.mockReset();
     shell((id) => Promise.resolve(profile(id)));
     const answer = invoke.getMockImplementation()!;
-    invoke.mockImplementation((command: string, args?: { id?: string }) => (command === "profiles_list" ? Promise.reject(reason) : answer(command, args)));
+    invoke.mockImplementation((command: string, args?: { id?: string }) => {
+      if (command === "profile_close") return Promise.resolve();
+      return command === "profiles_list" ? Promise.reject(why) : answer(command, args);
+    });
+  }
+
+  it("is reported as such, not taken for a first run", async () => {
+    unlisted(reason);
     useApp.setState({ status: "starting", profile: null, profiles: [], firstRun: false, error: null });
     await useApp.getState().boot();
     const { status, firstRun, error } = useApp.getState();
     expect({ status, firstRun }).toEqual({ status: "error", firstRun: false });
     expect(error).toMatch(/list of profiles.*Nothing was changed/);
     expect(error).toContain(reason);
+  });
+
+  it("is not blamed when the data folder is not there", async () => {
+    // Its drive is not connected: the shell cannot make the folder, and says so before it reads any file.
+    unlisted("Permission denied (os error 13)");
+    useApp.setState({ status: "starting", profile: null, profiles: [], firstRun: false, error: null });
+    await useApp.getState().boot();
+    expect(useApp.getState()).toMatchObject({ status: "error", firstRun: false, error: "Permission denied (os error 13)" });
+  });
+
+  it("leaves no workspace on screen when the open profile has closed already", async () => {
+    unlisted(reason);
+    useApp.setState({ status: "ready", profile: profile("a"), profiles: twoProfiles.profiles, firstRun: false, error: null });
+    await useApp.getState().switchProfile();
+    expect(invoke).toHaveBeenCalledWith("profile_close");
+    expect(useApp.getState()).toMatchObject({ status: "error", profile: null, firstRun: false, error: expect.stringContaining(reason) });
   });
 });
 
