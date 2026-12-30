@@ -14,6 +14,7 @@ import { errorMessage, isComposing } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { reportUnhandled } from "@/lib/unhandled";
 
+import { focusFirstControl, focusOwner, returnFocus } from "./dialog-focus";
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
 
 /** The app's own scale names, so `cn` keeps a size and a colour side by side. */
@@ -551,35 +552,6 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
 /* ------------------------------ Dialogs ------------------------------ */
 
 /**
- * A dialog opens with focus on its first real control, never on the close
- * button: an explicit `autoFocus` or `data-autofocus` wins, then the first
- * field, then the primary action.
- */
-function focusFirstControl(event: Event): void {
-  const content = event.currentTarget as HTMLElement | null;
-  if (!content) return;
-  const pick =
-    content.querySelector<HTMLElement>("[data-autofocus], [autofocus]") ??
-    content.querySelector<HTMLElement>(
-      "input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [role=radio][aria-checked=true], [contenteditable=true]",
-    ) ??
-    content.querySelector<HTMLElement>("[data-dialog-footer] button:last-of-type:not([disabled])");
-  // Content that is still loading has no control yet: hold focus on the dialog
-  // itself rather than the close button.
-  event.preventDefault();
-  (pick ?? content).focus();
-}
-
-/** What has the focus; for an item of a menu, which closes, the button the menu hangs from. */
-function focusOwner(): Element | null {
-  let owner = document.activeElement;
-  for (let menu = owner?.closest("[role=menu]"); menu; menu = owner?.closest("[role=menu]")) {
-    owner = document.getElementById(menu.getAttribute("aria-labelledby") ?? "");
-  }
-  return owner;
-}
-
-/**
  * The content of a dialog. It opens on its first control, and what had the
  * focus before gets it back. A page worked by keys marks what hears them with
  * `data-focus-home`: focus goes there when nothing else can take it, and never
@@ -594,11 +566,7 @@ function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Content>, "o
       onOpenAutoFocus={focusFirstControl}
       onCloseAutoFocus={(e) => {
         e.preventDefault();
-        // Another dialog may have opened and taken it.
-        if (document.activeElement !== document.body) return;
-        const home = document.querySelector<HTMLElement>("[data-focus-home]");
-        if (before instanceof HTMLElement && !(home && before instanceof HTMLButtonElement)) before.focus();
-        if (document.activeElement === document.body) home?.focus({ preventScroll: true });
+        returnFocus(before);
       }}
     />
   );
