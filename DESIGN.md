@@ -490,7 +490,7 @@ One tint strength per job, as tokens: `--tint-answer` 10% (14% in Dark and Black
 - **Display** (600, 28px, 1.2, Display optical size): kept in the scale; no screen uses it since the Deck Overview went.
 - **Headline** (600, 22px, 1.3, Display optical size): the Finished headline, the profile chooser and welcome, the Inspector's counts.
 - **Heading** (600, 18px, 1.35): the error screen and the Plugins empty state.
-- **Title** (15px, 1.4): dialog and sheet titles, the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2; the Inspector's Deck name is 17px / 600, the one size off the scale.
+- **Title** (15px, 1.4): dialog and sheet titles, the section headings of Deck Options and Note Types (600), the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2; the Inspector's Deck name is 17px / 600, the one size off the scale.
 - **Body** (400, 14px, 1.5): Deck names in the outline (500 at the top level), command palette items, the Finished "when" line, large buttons.
 - **Control** (500, 13px, 1.45): buttons, toolbar items, menu items, fields, Segmented options, counts, the study strip; sidebar rows and Settings labels at 400, Settings group headings at 600.
 - **Caption** (400 to 600, 12px, 1.45, Small optical size): hints, legends, tooltips, menu shortcuts, intervals, the toolbar subtitle, the Undo chip, dialog section labels.
@@ -514,7 +514,7 @@ On macOS the toolbar is the title row: the title bar is an overlay with the traf
 - **Decks:** a centred 960px column with the Today strip over the Deck outline, and a 300px Inspector as a trailing column, shown by default from a 1180px-wide window; ⌥⌘I pins it shown or hidden.
 - **Browse:** a 36px scope bar, then the table across the width and the Note editor as a trailing inspector (⌥⌘I), 360px by default, 260 to 720px; Anki's Auto layout moves it below the table in a window taller than wide. The app sidebar's Searches, Tags and Note Types are Browse's sources; it has no filter column.
 - **Statistics:** panels in one column up to 960px, two once the content area is 1280px wide (up to 1440px).
-- **Pages:** Deck Options at 1000px with a 176px section rail from a 960px container; Note Types, Plugins and Import at 720 to 820px. The Image Occlusion editor puts a 48px tool rail beside its canvas.
+- **Pages:** Deck Options at 1000px with a 176px section rail from a 960px container, the options filter on top of it; a narrower page has both as one bar that stays at its top, the sections as a pop-up. The filter reads labels and help and hides what does not match, but never drops an edit. Sections are 32px apart, a heading 8px above its group; Note Types, Plugins and Import at 720 to 820px. The Image Occlusion editor puts a 48px tool rail beside its canvas.
 - **Settings window** (⌘,): 680px wide, not resizable, no minimise or zoom, as tall as the pane up to 85% of the screen. A `surface-2` band holds the centred pane toolbar (General, Study, Editing, Sync, Backups, Profiles, Advanced): 50px tabs with a 20px icon over an 11px label. The title names the pane; the window reopens at the last one. The pane sits in a 632px column. ⌘W closes it, not Esc.
 - **Add window** (⌘N on macOS, A): 720 by 640, resizable. A 52px `surface-2` toolbar holds the Note Type and Deck pop-ups, Preview and History toggles and Add (⌘↩). After an Add a 30px line under it reads "Added to {Deck} · Undo" for 4 seconds; Preview and History share a 300px side panel that starts closed; Image Occlusion opens inside the window.
 
@@ -581,17 +581,17 @@ Quiet and compact, native in proportion.
 - **Background:** `surface` with a `line` border on pages; settings groups are `surface-2`.
 - **Shadow Strategy:** none, except Statistics panels (see Elevation).
 - **Border:** 1px `line`; rows inside divided by `line` (settings, pages) or `line-soft` (profiles, the shortcuts sheet).
-- **Internal Padding:** Settings rows 12px sideways and at least 44px tall, a 13px label with a 12px `ink-2` hint under it and the control at the end; dialog rows 14px; Statistics panels 20px. Group headings sit outside the container: 13px / 600 `ink` in the Settings window, 12px / 600 `ink-2` in dialogs.
+- **Internal Padding:** Settings rows 12px sideways and at least 44px tall, a 13px label with a 12px `ink-2` hint under it and the control at the end; Deck Options rows 16px sideways and at least 44px tall, their help behind a 24px button by the label, a 6px accent dot before the label while a change is not saved; dialog rows 14px; Statistics panels 20px. Group headings sit outside the container: 15px / 600 `ink` on pages, 13px / 600 `ink` in the Settings window, 12px / 600 `ink-2` in dialogs.
 
 ### Inputs / Fields
 - **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar's search is a 28px, 220px field on `surface-2` with a ⌘F key hint, and opens Browse with the query; Browse's own is 28px and 240px.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
-- **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, about 124px wide, then its `unit` in 12px `ink-2` (`%` for percentages, Anki's "mins"), which widens the field, and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
+- **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, about 124px wide, then its `unit` in 12px `ink-2` (`%` for percentages, Anki's "mins"), which widens the field, and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. In Deck Options all are 144px, and pop-ups and text fields 260px, so their edges line up. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
 - **Select:** `ChoiceField` for a few choices, as wide as the one chosen between 160 and 320px; past that the text is cut and its tooltip has the whole. Its list is a page menu with the check in the icon column. `SelectField`, the system's own menu, for lists that may run to hundreds (Decks, fields).
 - **Checkbox:** a 16px box with 4px corners, a 1px `ink-3` border (`ink-2` on hover) on `surface`; ticked, an accent fill with a 12px `on-accent` check. Its label row, 28px at least, takes the click.
 - **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
-- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel.
+- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel. Easy Days sets seven of them, one a day, whose options are bars filled as far as the day is; the level's name is below.
 - **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
 
 ### Navigation

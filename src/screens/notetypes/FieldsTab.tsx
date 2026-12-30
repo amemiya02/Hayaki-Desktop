@@ -123,7 +123,7 @@ export function FieldsTab({
     <div className="@container h-full overflow-y-auto">
       <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-8 px-8 pb-16 pt-6 @min-[760px]:grid-cols-[280px_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h3 className="mb-2.5 px-1 text-control font-semibold text-ink-2">{tr("notetypes-fields")}</h3>
+          <h3 className="mb-2 px-1 text-title font-semibold text-ink">{tr("notetypes-fields")}</h3>
           <div
             ref={list}
             role="listbox"

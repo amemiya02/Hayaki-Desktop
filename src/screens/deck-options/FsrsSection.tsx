@@ -12,9 +12,9 @@ import type { GetRetentionWorkloadResponse } from "@/lib/anki/proto/anki/deck_co
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
-import { Message, Row, Section, Switch } from "./controls";
+import { Message, Option, Row, Section, Switch } from "./controls";
 import { SimulatorDialog } from "./Simulator";
-import { currentConfig, defaultParamSearch, fsrsParams, setFlag, tabbedValue, updateConfig, type OptionsState } from "./model";
+import { configChanged, currentConfig, defaultParamSearch, fsrsParams, setFlag, tabbedValue, updateConfig, type OptionsState } from "./model";
 import { isInterrupted, progressText, withProgress } from "./progress";
 import { TabbedNumberRow, type SectionProps } from "./sections";
 import * as w from "./warnings";
@@ -73,7 +73,7 @@ function useWorkloadInfo(state: OptionsState, retention: number, show: boolean):
   return show ? info : "";
 }
 
-function ParamsRow({ state, update, notify }: FsrsSectionProps) {
+function ParamsRow({ state, saved, update, notify }: FsrsSectionProps) {
   const config = currentConfig(state);
   const params = config.fsrsParams6;
   const [unlocked, setUnlocked] = useState(false);
@@ -103,6 +103,7 @@ function ParamsRow({ state, update, notify }: FsrsSectionProps) {
       name={label}
       help={tr("deck-config-weights-tooltip2") + "\n\n" + tr("deck-config-compute-optimal-weights-tooltip2")}
       onRestore={params.length ? () => update((s) => updateConfig(s, { fsrsParams6: [] })) : undefined}
+      changed={configChanged(state, saved, "fsrsParams6") || configChanged(state, saved, "paramSearch")}
       messages={[unlocked ? { key: "deck-config-manual-parameter-edit-warning", level: "danger" } : null]}
       below={
         <div className="space-y-2">
@@ -119,7 +120,7 @@ function ParamsRow({ state, update, notify }: FsrsSectionProps) {
             className={cn(
               "selectable tabular block w-full resize-none overflow-y-auto rounded-[8px] border border-line px-2.5 py-2 font-mono text-caption leading-relaxed outline-none",
               unlocked
-                ? "bg-surface text-ink focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+                ? "bg-surface text-ink focus:border-accent focus:shadow-ring"
                 : "bg-surface-2 text-ink-2",
             )}
           />
@@ -234,7 +235,7 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
   const status = running ? progressText(progress) : reviews !== undefined ? tr("statistics-reviews", { reviews }) : "";
 
   return (
-    <div className="space-y-3 px-4 py-3">
+    <Option words={[tr("deck-config-optimize-button"), tr("deck-config-evaluate-button")]} className="space-y-3 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant={running === "optimize" ? "secondary" : "primary"} disabled={running === "evaluate"} onClick={() => void start("optimize")}>
           {running === "optimize" && <Spinner />}
@@ -259,7 +260,7 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
           <div className="h-full rounded-full bg-accent transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
         </div>
       )}
-    </div>
+    </Option>
   );
 }
 
@@ -267,6 +268,7 @@ export function FsrsSection(props: FsrsSectionProps) {
   const { state, update } = props;
   const config = currentConfig(state);
   const fsrsLabel = "FSRS";
+  const helpMeDecide = tr("deck-config-fsrs-desired-retention-help-me-decide-experimental");
   // Anki shows the workload estimate once FSRS is newly enabled, retention focused, or parameters optimised.
   const [newlyEnabled, setNewlyEnabled] = useState(() => !state.fsrs);
   useEffect(() => {
@@ -291,7 +293,7 @@ export function FsrsSection(props: FsrsSectionProps) {
 
   return (
     <Section id="fsrs" title="FSRS">
-      <Row label={fsrsLabel} name={fsrsLabel} help={tr("deck-config-fsrs-tooltip")} global>
+      <Row label={fsrsLabel} name={fsrsLabel} help={tr("deck-config-fsrs-tooltip")} global changed={state.fsrs !== props.saved.fsrs}>
         <Switch label={fsrsLabel} checked={state.fsrs} onChange={(v) => update((s) => setFlag(s, "fsrs", v))} />
       </Row>
       {state.fsrs && (
@@ -306,17 +308,16 @@ export function FsrsSection(props: FsrsSectionProps) {
             onFocus={() => setFocused(true)}
             messages={[workload ? { key: "workload", level: "info", text: workload } : null, retentionWarning]}
           />
-          <div className="px-4 py-3">
-            <Button onClick={() => openSimulator("workload")}>
-              {tr("deck-config-fsrs-desired-retention-help-me-decide-experimental")}
-            </Button>
-          </div>
+          <Option words={[helpMeDecide]} className="px-4 py-3">
+            <Button onClick={() => openSimulator("workload")}>{helpMeDecide}</Button>
+          </Option>
           <ParamsRow {...props} />
           <Row
             label={tr("deck-config-reschedule-cards-on-change")}
             name={tr("deck-config-reschedule-cards-on-change")}
             help={tr("deck-config-reschedule-cards-on-change-tooltip")}
             global
+            changed={state.fsrsReschedule !== props.saved.fsrsReschedule}
             messages={[state.fsrsReschedule ? { key: "deck-config-reschedule-cards-warning", level: "warning" } : null]}
           >
             <Switch
@@ -334,6 +335,7 @@ export function FsrsSection(props: FsrsSectionProps) {
               tr("deck-config-health-check-tooltip2"),
             ].join("\n\n")}
             global
+            changed={state.fsrsHealthCheck !== props.saved.fsrsHealthCheck}
           >
             <Switch
               label={tr("deck-config-health-check")}
@@ -342,16 +344,16 @@ export function FsrsSection(props: FsrsSectionProps) {
             />
           </Row>
           <Optimizer {...props} onOptimized={() => setOptimized(true)} />
-          <div className="space-y-2.5 px-4 py-3">
+          <Option words={[tr("deck-config-save-and-optimize")]} className="space-y-2.5 px-4 py-3">
             {lastOptimization && <Message warning={lastOptimization} />}
             <Button onClick={props.onOptimizeAll}>{tr("deck-config-save-and-optimize")}</Button>
-          </div>
-          <div className="px-4 py-3">
+          </Option>
+          <Option words={[tr("deck-config-fsrs-simulator-experimental")]} className="px-4 py-3">
             <Button onClick={() => openSimulator("review")}>
               <ChartLine />
               {tr("deck-config-fsrs-simulator-experimental")}
             </Button>
-          </div>
+          </Option>
           <SimulatorDialog
             open={simulator === "review"}
             onOpenChange={(open) => setSimulator(open ? "review" : null)}

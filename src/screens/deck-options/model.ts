@@ -66,6 +66,13 @@ export interface PresetListEntry {
   current: boolean;
 }
 
+/** Where each tab of a limit is saved: the preset, the Deck, and today. */
+const TAB_FIELDS: Record<TabbedKind, [keyof DeckConfig_Config, keyof Limits, keyof Limits | null]> = {
+  new: ["newPerDay", "new", "newToday"],
+  review: ["reviewsPerDay", "review", "reviewToday"],
+  retention: ["desiredRetention", "desiredRetention", null],
+};
+
 const collator = new Intl.Collator(undefined, { sensitivity: "base" });
 
 /* ------------------------------ Loading ------------------------------ */
@@ -179,6 +186,31 @@ export function defaultParamSearch(state: OptionsState): string {
   return `preset:"${name}" -is:suspended`;
 }
 
+/** Equal as the core stores them: numbers as f32, lists by their items. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (typeof a === "number" && typeof b === "number") return Math.fround(a) === Math.fround(b);
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  return a === b;
+}
+
+/** The current preset's options as they were loaded; a new preset has none. */
+export function savedConfig(state: OptionsState, saved: OptionsState): DeckConfig_Config | undefined {
+  const { id } = currentPreset(state);
+  return id ? saved.presets.find((p) => p.config.id === id)?.config.config : undefined;
+}
+
+/** Whether saving would change this option of the current preset. */
+export function configChanged(state: OptionsState, saved: OptionsState, key: keyof DeckConfig_Config): boolean {
+  const before = savedConfig(state, saved);
+  return !!before && !sameValue(currentConfig(state)[key], before[key]);
+}
+
+/** The same for a limit, which may be set in the preset, for this Deck or for today. */
+export function tabbedChanged(state: OptionsState, saved: OptionsState, kind: TabbedKind): boolean {
+  const [configField, ...limitFields] = TAB_FIELDS[kind];
+  return configChanged(state, saved, configField) || limitFields.some((field) => field && !sameValue(state.limits[field], saved.limits[field]));
+}
+
 /* ------------------------------ Editing ------------------------------ */
 
 function markModified(modified: bigint[], id: bigint): bigint[] {
@@ -254,12 +286,7 @@ function tabsFor(state: OptionsState, kind: TabbedKind): TabbedValue {
 
 function writeTab(state: OptionsState, kind: TabbedKind, index: number, value: number | null): OptionsState {
   const limit = value ?? undefined;
-  const fields: Record<TabbedKind, [keyof DeckConfig_Config, keyof Limits, keyof Limits | null]> = {
-    new: ["newPerDay", "new", "newToday"],
-    review: ["reviewsPerDay", "review", "reviewToday"],
-    retention: ["desiredRetention", "desiredRetention", null],
-  };
-  const [configField, deckField, todayField] = fields[kind];
+  const [configField, deckField, todayField] = TAB_FIELDS[kind];
   if (index === 0) {
     return value === null ? state : updateConfig(state, { [configField]: value });
   }

@@ -6,9 +6,9 @@
  * (ts/routes/deck-options): a preset switcher, every option grouped as Anki
  * groups them, and one save bar.
  */
-import { Check, ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
@@ -21,12 +21,12 @@ import { tr, t } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { td } from "@/lib/strings/deck-options";
 
+import { OptionFilter, SelectField } from "./controls";
 import { FsrsSection } from "./FsrsSection";
 import {
   addPreset,
   buildRequest,
   clonePreset,
-  currentConfig,
   currentPreset,
   fromServer,
   isDefaultPresetSelected,
@@ -57,7 +57,6 @@ import {
 interface Loaded {
   state: OptionsState;
   original: string;
-  easyDays: number[];
 }
 
 type NamePrompt = { kind: "add" | "clone" | "rename"; value: string };
@@ -89,7 +88,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
       const initial = fromServer(deckId, data);
       stateRef.current = initial;
       setState(initial);
-      setLoaded({ state: initial, original: snapshot(initial), easyDays: currentConfig(initial).easyDaysPercentages.slice() });
+      setLoaded({ state: initial, original: snapshot(initial) });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -199,7 +198,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
   }
 
   const notify = (text: string) => setNotice(text);
-  const sectionProps = { state, update };
+  const sectionProps = { state, saved: loaded.state, update };
 
   const askRemove = () => {
     const prefix = removalForcesFullSync(state) ? tr("deck-config-will-require-full-sync") + " " : "";
@@ -252,12 +251,12 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         <AudioSection {...sectionProps} />
         <TimerSection {...sectionProps} />
         <AutoAdvanceSection {...sectionProps} />
-        <EasyDaysSection {...sectionProps} original={loaded.easyDays} />
+        <EasyDaysSection {...sectionProps} />
         <AdvancedSection {...sectionProps} />
       </Body>
 
       <footer className="flex h-[56px] shrink-0 items-center gap-3 border-t border-line bg-bg px-5">
-        <div className="mr-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
+        <div className="me-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
           {saving ? (
             <>
               <Spinner />
@@ -413,9 +412,9 @@ function Header({
                   <DropdownMenu.RadioItem
                     key={`${entry.index}-${entry.name}`}
                     value={String(entry.index)}
-                    className="relative flex h-8 cursor-default select-none items-center gap-4 rounded-[6px] pl-8 pr-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
+                    className="relative flex h-8 cursor-default select-none items-center gap-4 rounded-[6px] ps-8 pe-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
                   >
-                    <DropdownMenu.ItemIndicator className="absolute left-2.5 inline-flex">
+                    <DropdownMenu.ItemIndicator className="absolute start-2.5 inline-flex">
                       <Check className="size-4 text-accent-ink" />
                     </DropdownMenu.ItemIndicator>
                     <span className="min-w-0 flex-1 truncate">{entry.name}</span>
@@ -463,78 +462,121 @@ function Header({
 
 /* ------------------------------ Body and contents ------------------------------ */
 
+/** While a jump scrolls, its scroll events come closer together than this. */
+const JUMP_GAP_MS = 150;
+
 function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const sections = sectionTitles();
-  const [active, setActive] = useState(sections[0].id);
+  const [filter, setFilter] = useState("");
+  const [shown, setShown] = useState(sectionTitles);
+  const [reached, setReached] = useState("");
+  const jumpedAt = useRef(0);
+  const active = (shown.find(({ id }) => id === reached) ?? shown[0])?.id;
+
+  // Each row decides whether the filter leaves it, so the page tells which sections have one.
+  useLayoutEffect(() => {
+    const left = sectionTitles().filter(({ id }) => scroller.current?.querySelector(`#${id} [data-option]:not([hidden])`));
+    setShown((before) => (before.map(({ id }) => id).join() === left.map(({ id }) => id).join() ? before : left));
+  });
 
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let frame = 0;
     const onScroll = () => {
+      // A jump keeps the section chosen, even one too near the end to reach the top.
+      if (performance.now() - jumpedAt.current < JUMP_GAP_MS) {
+        jumpedAt.current = performance.now();
+        return;
+      }
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        // The active section is the last one whose top has reached the top of the scroller.
+        // The active section is the last one whose top has come near where a jump puts it.
         const top = el.getBoundingClientRect().top + 24;
-        let current = sections[0].id;
-        for (const { id } of sections) {
-          const section = el.querySelector<HTMLElement>(`#${id}`);
-          if (section && section.getBoundingClientRect().top <= top) current = id;
-        }
+        const sections = [...el.querySelectorAll<HTMLElement>("section[id]")].filter((section) => section.offsetHeight > 0);
+        let current = sections.findLast((section) => section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop) <= top);
         // Scrolled right to the end, the last section is the one being read,
         // even when it is too short to reach the top.
         const scrollable = el.scrollHeight > el.clientHeight + 4;
-        if (scrollable && el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 4) {
-          current = sections[sections.length - 1].id;
-        }
-        setActive(current);
+        if (scrollable && el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 4) current = sections.at(-1);
+        setReached(current?.id ?? "");
       });
     };
-    onScroll();
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       el.removeEventListener("scroll", onScroll);
     };
-    // The section list is static for the screen's life.
   }, []);
 
   const jump = (id: string) => {
     const el = scroller.current?.querySelector<HTMLElement>(`#${id}`);
     if (!el) return;
+    jumpedAt.current = performance.now();
+    setReached(id);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   };
 
+  const search = (text: string) => {
+    setFilter(text);
+    scroller.current?.scrollTo({ top: 0 });
+  };
+
   return (
     <div ref={scroller} className="@container min-h-0 flex-1 basis-0 overflow-y-auto">
-      <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-10 px-6 pb-16 pt-8 @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:px-8">
-        <nav aria-label={td("onThisPage")} className="hidden @min-[960px]:block">
-          <div className="sticky top-8">
-            <p className="mb-2 px-2.5 text-caption font-medium text-ink-3">{td("onThisPage")}</p>
-            <ul className="space-y-px">
-              {sections.map(({ id, title }) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    aria-current={active === id ? "location" : undefined}
-                    onClick={() => jump(id)}
-                    className={cn(
-                      "w-full truncate rounded-[7px] px-2.5 py-1.5 text-left text-control transition-colors duration-[var(--dur-fast)]",
-                      active === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
-                    )}
-                  >
-                    {title}
-                  </button>
-                </li>
-              ))}
-            </ul>
+      <div className="mx-auto flex max-w-[1000px] flex-col gap-6 px-6 pb-16 @min-[960px]:grid @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:gap-10 @min-[960px]:px-8 @min-[960px]:pt-8">
+        {/* A bar over a narrow page, a column beside a wide one. */}
+        <nav
+          aria-label={td("onThisPage")}
+          className="sticky top-0 z-10 -mx-6 flex items-center gap-2 border-b border-line bg-bg px-6 py-2 @min-[960px]:top-8 @min-[960px]:mx-0 @min-[960px]:block @min-[960px]:self-start @min-[960px]:border-0 @min-[960px]:p-0"
+        >
+          {active && (
+            <div className="@min-[960px]:hidden">
+              <SelectField label={td("onThisPage")} value={active} choices={shown.map(({ id, title }) => ({ value: id, label: title }))} onChange={jump} />
+            </div>
+          )}
+          <div role="search" className="relative ms-auto w-[240px] @min-[960px]:mb-3 @min-[960px]:w-auto">
+            <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
+            <TextField
+              value={filter}
+              placeholder={td("filter")}
+              aria-label={td("filter")}
+              spellCheck={false}
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && !isComposing(e.nativeEvent) && search("")}
+              className="ps-8"
+            />
           </div>
+          <ul className="hidden space-y-px @min-[960px]:block">
+            {shown.map(({ id, title }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-current={active === id ? "location" : undefined}
+                  onClick={() => jump(id)}
+                  className={cn(
+                    "w-full truncate rounded-[7px] px-2.5 py-1.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
+                    active === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
+                  )}
+                >
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
         </nav>
-        <div className="min-w-0 max-w-[720px] [&_h2]:outline-none" onInput={() => onTyping(true)} onBlur={() => onTyping(false)}>
-          {children}
+        <div className="flex min-w-0 max-w-[720px] flex-col gap-8 [&_h2]:outline-none" onInput={() => onTyping(true)} onBlur={() => onTyping(false)}>
+          <OptionFilter.Provider value={filter}>{children}</OptionFilter.Provider>
+          {!active && (
+            <div role="status" className="grid justify-items-center gap-3 py-16 text-control text-ink-2">
+              <p className="max-w-full text-center break-words">{td("filterNone", { filter })}</p>
+              <Button size="sm" onClick={() => search("")}>
+                {tr("browsing-empty-clear-search")}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

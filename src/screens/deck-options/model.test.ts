@@ -16,6 +16,7 @@ import {
   addPreset,
   buildRequest,
   clonePreset,
+  configChanged,
   currentConfig,
   fromServer,
   presetList,
@@ -27,6 +28,7 @@ import {
   setTabbed,
   snapshot,
   switchTab,
+  tabbedChanged,
   tabbedValue,
   updateConfig,
   UpdateDeckConfigsMode,
@@ -241,5 +243,29 @@ describe("limit tabs", () => {
     state = setTabbed(state, "retention", 0.85);
     expect(state.limits.desiredRetention).toBe(0.85);
     expect(currentConfig(state).desiredRetention).toBe(0.9);
+  });
+});
+
+describe("what is not saved yet", () => {
+  const saved = fromServer(5n, sample());
+
+  test("an option, until it has its saved value again", () => {
+    const state = updateConfig(saved, { newPerDay: 15, learnSteps: [1, 10] });
+    expect(configChanged(state, saved, "newPerDay")).toBe(true);
+    expect(configChanged(state, saved, "learnSteps")).toBe(false);
+    expect(configChanged(updateConfig(state, { newPerDay: 10 }), saved, "newPerDay")).toBe(false);
+  });
+
+  test("each preset is compared with itself, and a new one with nothing", () => {
+    expect(configChanged(selectPreset(saved, 0), saved, "newPerDay")).toBe(false);
+    expect(configChanged(selectPreset(updateConfig(saved, { newPerDay: 15 }), 0), saved, "newPerDay")).toBe(false);
+    expect(configChanged(updateConfig(addPreset(saved, "Fresh"), { newPerDay: 3 }), saved, "newPerDay")).toBe(false);
+  });
+
+  test("a limit in any of its tabs", () => {
+    expect(tabbedChanged(setTabbed(saved, "new", 30), saved, "new")).toBe(true);
+    expect(tabbedChanged(setTabbed(switchTab(saved, "new", 2), "new", 3), saved, "new")).toBe(true);
+    expect(tabbedChanged(setTabbed(switchTab(saved, "retention", 1), "retention", 0.8), saved, "retention")).toBe(true);
+    expect(tabbedChanged(setTabbed(saved, "new", 30), saved, "review")).toBe(false);
   });
 });

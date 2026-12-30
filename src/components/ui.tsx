@@ -880,7 +880,7 @@ export function Segmented<T extends string>({
   className,
 }: {
   value: T;
-  options: { value: T; label: string; title?: string }[];
+  options: { value: T; label: ReactNode; title?: string }[];
   onChange: (value: T) => void;
   label: string;
   size?: "sm" | "md";

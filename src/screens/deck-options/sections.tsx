@@ -5,7 +5,7 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { cn } from "@/components/ui";
+import { cn, Segmented } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckConfig_Config, GetIgnoredBeforeCountResponse } from "@/lib/anki/proto/anki/deck_config_pb";
 import { tr } from "@/lib/i18n";
@@ -20,15 +20,32 @@ import {
   reviewOrderChoices,
   sortChoices,
 } from "./choices";
-import { MiniSegmented, NumberField, Row, Section, SelectField, StepsField, Switch, type NumberFieldProps } from "./controls";
 import {
+  ChangedMark,
+  Messages,
+  MiniSegmented,
+  NumberField,
+  Option,
+  Row,
+  Section,
+  SelectField,
+  StepsField,
+  Switch,
+  type NumberFieldProps,
+  type RowProps,
+} from "./controls";
+import {
+  configChanged,
   currentConfig,
   defaultParamSearch,
   disabledSortOrders,
+  sameValue,
+  savedConfig,
   setCardStateCustomizer,
   setFlag,
   setTabbed,
   switchTab,
+  tabbedChanged,
   tabbedValue,
   updateConfig,
   type GlobalFlag,
@@ -39,26 +56,29 @@ import * as w from "./warnings";
 
 export interface SectionProps {
   state: OptionsState;
+  /** The options as they were loaded, which tells what has changed. */
+  saved: OptionsState;
   update: (fn: (state: OptionsState) => OptionsState) => void;
 }
 
 type ConfigKey = keyof DeckConfig_Config;
 
-function sameValue(a: unknown, b: unknown): boolean {
-  if (typeof a === "number" && typeof b === "number") return Math.fround(a) === Math.fround(b);
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
-  return a === b;
-}
-
 /** Shorthands every section uses to read, write and restore preset options. */
-function useConfig({ state, update }: SectionProps) {
+function useConfig({ state, saved, update }: SectionProps) {
   const config = currentConfig(state);
   const defaults = state.defaults;
   const set = (patch: Partial<DeckConfig_Config>) => update((s) => updateConfig(s, patch));
-  const restore = (key: ConfigKey) =>
-    sameValue(config[key], defaults[key]) ? undefined : () => set({ [key]: defaults[key] } as Partial<DeckConfig_Config>);
-  const flag = (name: GlobalFlag) => ({ checked: state[name], onChange: (v: boolean) => update((s) => setFlag(s, name, v)) });
-  return { config, defaults, set, restore, flag };
+  /** What a row shows about an option besides its value. */
+  const option = (key: ConfigKey) => ({
+    onRestore: sameValue(config[key], defaults[key]) ? undefined : () => set({ [key]: defaults[key] } as Partial<DeckConfig_Config>),
+    changed: configChanged(state, saved, key),
+  });
+  const flag = (name: GlobalFlag) => ({
+    checked: state[name],
+    onChange: (v: boolean) => update((s) => setFlag(s, name, v)),
+    changed: state[name] !== saved[name],
+  });
+  return { config, set, option, flag };
 }
 
 const helpWith = (...parts: string[]) => parts.join("\n\n");
@@ -71,11 +91,12 @@ function NumberRow({
   value,
   onChange,
   onRestore,
+  changed,
   messages,
   ...field
-}: Omit<NumberFieldProps, "label"> & { label: string; help: string; onRestore?: () => void; messages?: (w.Warning | null)[] }) {
+}: Omit<NumberFieldProps, "label"> & { label: string; help: string } & Pick<RowProps, "onRestore" | "changed" | "messages">) {
   return (
-    <Row label={label} name={label} help={help} onRestore={onRestore} messages={messages}>
+    <Row label={label} name={label} help={help} onRestore={onRestore} changed={changed} messages={messages}>
       <NumberField label={label} value={value} onChange={onChange} {...field} />
     </Row>
   );
@@ -86,20 +107,15 @@ function SwitchRow({
   help,
   checked,
   onChange,
-  global,
-  onRestore,
-  messages,
+  ...row
 }: {
   label: string;
   help: string;
   checked: boolean;
   onChange: (v: boolean) => void;
-  global?: boolean;
-  onRestore?: () => void;
-  messages?: (w.Warning | null)[];
-}) {
+} & Pick<RowProps, "global" | "onRestore" | "changed">) {
   return (
-    <Row label={label} name={label} help={help} global={global} onRestore={onRestore} messages={messages}>
+    <Row label={label} name={label} help={help} {...row}>
       <Switch label={label} checked={checked} onChange={onChange} />
     </Row>
   );
@@ -108,6 +124,7 @@ function SwitchRow({
 /** A limit with Anki's "Preset / This deck / Today only" tabs. */
 export function TabbedNumberRow({
   state,
+  saved,
   update,
   kind,
   label,
@@ -136,6 +153,7 @@ export function TabbedNumberRow({
       name={label}
       help={help}
       messages={messages}
+      changed={tabbedChanged(state, saved, kind)}
       onRestore={sameValue(value, defaultValue) ? undefined : () => update((s) => setTabbed(s, kind, defaultValue))}
     >
       <MiniSegmented label={label} value={state.tabs[kind].active} options={tabs} onChange={(i) => update((s) => switchTab(s, kind, i))} />
@@ -185,7 +203,7 @@ export function DailyLimitsSection(props: SectionProps) {
 }
 
 export function NewCardsSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   const fsrs = props.state.fsrs;
   const stepsLabel = tr("deck-config-learning-steps");
   return (
@@ -194,7 +212,7 @@ export function NewCardsSection(props: SectionProps) {
         label={stepsLabel}
         name={stepsLabel}
         help={tr("deck-config-learning-steps-tooltip")}
-        onRestore={restore("learnSteps")}
+        {...option("learnSteps")}
         messages={[w.learningStepsTooLargeForFsrs(config, fsrs)]}
       >
         <StepsField label={stepsLabel} value={config.learnSteps} onChange={(learnSteps) => set({ learnSteps })} />
@@ -205,16 +223,18 @@ export function NewCardsSection(props: SectionProps) {
             label={tr("scheduling-graduating-interval")}
             help={tr("deck-config-graduating-interval-tooltip")}
             value={config.graduatingIntervalGood}
+            unit={tr("scheduling-days")}
             onChange={(graduatingIntervalGood) => set({ graduatingIntervalGood })}
-            onRestore={restore("graduatingIntervalGood")}
+            {...option("graduatingIntervalGood")}
             messages={[w.stepsExceedGraduatingInterval(config)]}
           />
           <NumberRow
             label={tr("scheduling-easy-interval")}
             help={tr("deck-config-easy-interval-tooltip")}
             value={config.graduatingIntervalEasy}
+            unit={tr("scheduling-days")}
             onChange={(graduatingIntervalEasy) => set({ graduatingIntervalEasy })}
-            onRestore={restore("graduatingIntervalEasy")}
+            {...option("graduatingIntervalEasy")}
             messages={[w.goodExceedsEasy(config)]}
           />
         </>
@@ -223,7 +243,7 @@ export function NewCardsSection(props: SectionProps) {
         label={tr("deck-config-new-insertion-order")}
         name={tr("deck-config-new-insertion-order")}
         help={tr("deck-config-new-insertion-order-tooltip")}
-        onRestore={restore("newCardInsertOrder")}
+        {...option("newCardInsertOrder")}
         messages={[w.insertionOrderRandom(config)]}
       >
         <SelectField
@@ -238,7 +258,7 @@ export function NewCardsSection(props: SectionProps) {
 }
 
 export function LapsesSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   const fsrs = props.state.fsrs;
   const stepsLabel = tr("deck-config-relearning-steps");
   return (
@@ -247,7 +267,7 @@ export function LapsesSection(props: SectionProps) {
         label={stepsLabel}
         name={stepsLabel}
         help={tr("deck-config-relearning-steps-tooltip")}
-        onRestore={restore("relearnSteps")}
+        {...option("relearnSteps")}
         messages={[w.relearningStepsTooLargeForFsrs(config, fsrs), w.relearningStepsExceedMinimumInterval(config, fsrs)]}
       >
         <StepsField label={stepsLabel} value={config.relearnSteps} onChange={(relearnSteps) => set({ relearnSteps })} />
@@ -257,9 +277,10 @@ export function LapsesSection(props: SectionProps) {
           label={tr("scheduling-minimum-interval")}
           help={tr("deck-config-minimum-interval-tooltip")}
           value={config.minimumLapseInterval}
+          unit={tr("scheduling-days")}
           min={1}
           onChange={(minimumLapseInterval) => set({ minimumLapseInterval })}
-          onRestore={restore("minimumLapseInterval")}
+          {...option("minimumLapseInterval")}
         />
       )}
       <NumberRow
@@ -268,13 +289,13 @@ export function LapsesSection(props: SectionProps) {
         value={config.leechThreshold}
         min={1}
         onChange={(leechThreshold) => set({ leechThreshold })}
-        onRestore={restore("leechThreshold")}
+        {...option("leechThreshold")}
       />
       <Row
         label={tr("scheduling-leech-action")}
         name={tr("scheduling-leech-action")}
         help={tr("deck-config-leech-action-tooltip")}
-        onRestore={restore("leechAction")}
+        {...option("leechAction")}
       >
         <SelectField
           label={tr("scheduling-leech-action")}
@@ -288,7 +309,7 @@ export function LapsesSection(props: SectionProps) {
 }
 
 export function DisplayOrderSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   const currentDeck = "\n\n" + tr("deck-config-display-order-will-use-current-deck");
   const rows = [
     {
@@ -325,7 +346,7 @@ export function DisplayOrderSection(props: SectionProps) {
   return (
     <Section id="display-order" title={tr("deck-config-ordering-title")}>
       {rows.map((row) => (
-        <Row key={row.key} label={row.label} name={row.label} help={row.help} onRestore={restore(row.key)}>
+        <Row key={row.key} label={row.label} name={row.label} help={row.help} {...option(row.key)}>
           <SelectField<number>
             label={row.label}
             value={config[row.key]}
@@ -339,7 +360,7 @@ export function DisplayOrderSection(props: SectionProps) {
 }
 
 export function BurySection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   const priority = "\n\n" + tr("deck-config-bury-priority-tooltip");
   return (
     <Section id="burying" title={tr("deck-config-bury-title")}>
@@ -348,28 +369,28 @@ export function BurySection(props: SectionProps) {
         help={tr("deck-config-bury-new-tooltip") + priority}
         checked={config.buryNew}
         onChange={(buryNew) => set({ buryNew })}
-        onRestore={restore("buryNew")}
+        {...option("buryNew")}
       />
       <SwitchRow
         label={tr("deck-config-bury-review-siblings")}
         help={tr("deck-config-bury-review-tooltip") + priority}
         checked={config.buryReviews}
         onChange={(buryReviews) => set({ buryReviews })}
-        onRestore={restore("buryReviews")}
+        {...option("buryReviews")}
       />
       <SwitchRow
         label={tr("deck-config-bury-interday-learning-siblings")}
         help={tr("deck-config-bury-interday-learning-tooltip") + priority}
         checked={config.buryInterdayLearning}
         onChange={(buryInterdayLearning) => set({ buryInterdayLearning })}
-        onRestore={restore("buryInterdayLearning")}
+        {...option("buryInterdayLearning")}
       />
     </Section>
   );
 }
 
 export function AudioSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   return (
     <Section id="audio" title={tr("deck-config-audio-title")}>
       <SwitchRow
@@ -377,21 +398,21 @@ export function AudioSection(props: SectionProps) {
         help={tr("deck-config-disable-autoplay-tooltip")}
         checked={config.disableAutoplay}
         onChange={(disableAutoplay) => set({ disableAutoplay })}
-        onRestore={restore("disableAutoplay")}
+        {...option("disableAutoplay")}
       />
       <SwitchRow
         label={tr("deck-config-skip-question-when-replaying")}
         help={tr("deck-config-always-include-question-audio-tooltip")}
         checked={config.skipQuestionWhenReplayingAnswer}
         onChange={(skipQuestionWhenReplayingAnswer) => set({ skipQuestionWhenReplayingAnswer })}
-        onRestore={restore("skipQuestionWhenReplayingAnswer")}
+        {...option("skipQuestionWhenReplayingAnswer")}
       />
     </Section>
   );
 }
 
 export function TimerSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   return (
     <Section id="timer" title={tr("deck-config-timer-title")}>
       <NumberRow
@@ -401,7 +422,7 @@ export function TimerSection(props: SectionProps) {
         min={1}
         max={7200}
         onChange={(capAnswerTimeToSecs) => set({ capAnswerTimeToSecs })}
-        onRestore={restore("capAnswerTimeToSecs")}
+        {...option("capAnswerTimeToSecs")}
         messages={[w.maximumAnswerSecondsAboveRecommended(config)]}
       />
       <SwitchRow
@@ -409,21 +430,21 @@ export function TimerSection(props: SectionProps) {
         help={tr("deck-config-show-answer-timer-tooltip")}
         checked={config.showTimer}
         onChange={(showTimer) => set({ showTimer })}
-        onRestore={restore("showTimer")}
+        {...option("showTimer")}
       />
       <SwitchRow
         label={tr("deck-config-stop-timer-on-answer")}
         help={tr("deck-config-stop-timer-on-answer-tooltip")}
         checked={config.stopTimerOnAnswer}
         onChange={(stopTimerOnAnswer) => set({ stopTimerOnAnswer })}
-        onRestore={restore("stopTimerOnAnswer")}
+        {...option("stopTimerOnAnswer")}
       />
     </Section>
   );
 }
 
 export function AutoAdvanceSection(props: SectionProps) {
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   return (
     <Section id="auto-advance" title={tr("actions-auto-advance")}>
       <NumberRow
@@ -432,7 +453,7 @@ export function AutoAdvanceSection(props: SectionProps) {
         value={config.secondsToShowQuestion}
         step={0.1}
         onChange={(secondsToShowQuestion) => set({ secondsToShowQuestion })}
-        onRestore={restore("secondsToShowQuestion")}
+        {...option("secondsToShowQuestion")}
       />
       <NumberRow
         label={tr("deck-config-seconds-to-show-answer")}
@@ -440,20 +461,20 @@ export function AutoAdvanceSection(props: SectionProps) {
         value={config.secondsToShowAnswer}
         step={0.1}
         onChange={(secondsToShowAnswer) => set({ secondsToShowAnswer })}
-        onRestore={restore("secondsToShowAnswer")}
+        {...option("secondsToShowAnswer")}
       />
       <SwitchRow
         label={tr("deck-config-wait-for-audio")}
         help={tr("deck-config-wait-for-audio-tooltip-2")}
         checked={config.waitForAudio}
         onChange={(waitForAudio) => set({ waitForAudio })}
-        onRestore={restore("waitForAudio")}
+        {...option("waitForAudio")}
       />
       <Row
         label={tr("deck-config-question-action")}
         name={tr("deck-config-question-action")}
         help={tr("deck-config-question-action-tool-tip")}
-        onRestore={restore("questionAction")}
+        {...option("questionAction")}
       >
         <SelectField
           label={tr("deck-config-question-action")}
@@ -466,7 +487,7 @@ export function AutoAdvanceSection(props: SectionProps) {
         label={tr("deck-config-answer-action")}
         name={tr("deck-config-answer-action")}
         help={tr("deck-config-answer-action-tooltip-2")}
-        onRestore={restore("answerAction")}
+        {...option("answerAction")}
       >
         <SelectField
           label={tr("deck-config-answer-action")}
@@ -489,7 +510,10 @@ function nearestEasyDay(value: number): number {
   return best;
 }
 
-export function EasyDaysSection(props: SectionProps & { original: number[] }) {
+/** How full the bar is that stands for each level. */
+const levelFill = ["h-1/6", "h-1/2", "h-full"];
+
+export function EasyDaysSection(props: SectionProps) {
   const { config, set } = useConfig(props);
   const days = [
     tr("deck-config-easy-days-monday"),
@@ -502,31 +526,52 @@ export function EasyDaysSection(props: SectionProps & { original: number[] }) {
   ];
   const levels = [tr("deck-config-easy-days-minimum"), tr("deck-config-easy-days-reduced"), tr("deck-config-easy-days-normal")];
   const values = config.easyDaysPercentages;
-  const messages = [
-    w.noNormalEasyDay(values),
-    w.easyDaysNeedReschedule(props.original, values, props.state.fsrs, props.state.fsrsReschedule),
-  ].filter((m): m is w.Warning => !!m);
+  const before = savedConfig(props.state, props.saved)?.easyDaysPercentages;
+  const original = currentConfig(props.saved).easyDaysPercentages;
   return (
     <Section id="easy-days" title={tr("deck-config-easy-days-title")}>
-      {days.map((day, index) => (
-        <Row
-          key={day}
-          label={day}
-          name={day}
-          messages={index === days.length - 1 ? messages : undefined}
-        >
-          <MiniSegmented
-            label={day}
-            value={nearestEasyDay(values[index] ?? 1)}
-            options={levels}
-            onChange={(level) => {
-              const next = values.slice();
-              next[index] = easyDayValues[level];
-              set({ easyDaysPercentages: next });
-            }}
-          />
-        </Row>
-      ))}
+      <Option words={[...days, ...levels]}>
+        <div className="grid grid-cols-4 gap-3 px-4 py-3 @min-[720px]:grid-cols-7">
+          {days.map((day, index) => {
+            const level = nearestEasyDay(values[index] ?? 1);
+            return (
+              <div key={day} className="min-w-0 space-y-1">
+                <div className="relative mx-auto w-fit text-control text-ink">
+                  {before && !sameValue(values[index], before[index]) && <ChangedMark />}
+                  {day}
+                </div>
+                <Segmented
+                  stretch
+                  size="sm"
+                  label={day}
+                  value={String(level)}
+                  options={levels.map((name, i) => ({
+                    value: String(i),
+                    title: name,
+                    label: (
+                      <span className="grid justify-center">
+                        <span className="sr-only">{name}</span>
+                        <span aria-hidden className="flex h-3 w-2 items-end overflow-hidden rounded-[2px] bg-current/20">
+                          <span className={cn("w-full bg-current", levelFill[i])} />
+                        </span>
+                      </span>
+                    ),
+                  }))}
+                  onChange={(chosen) => {
+                    const next = values.slice();
+                    next[index] = easyDayValues[Number(chosen)];
+                    set({ easyDaysPercentages: next });
+                  }}
+                />
+                <p aria-hidden className="truncate text-center text-caption text-ink-2">
+                  {levels[level]}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        <Messages messages={[w.noNormalEasyDay(values), w.easyDaysNeedReschedule(original, values, props.state.fsrs, props.state.fsrsReschedule)]} />
+      </Option>
     </Section>
   );
 }
@@ -541,8 +586,8 @@ function DateField({ value, onChange, label }: { value: string; onChange: (v: st
       max={new Date().toLocaleDateString("en-CA")}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        "tabular h-8 w-[160px] rounded-[8px] border border-line bg-surface px-2.5 text-control text-ink outline-none",
-        "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
+        "tabular h-8 w-36 rounded-[8px] border border-line bg-surface px-2.5 text-control text-ink outline-none",
+        "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-ring",
         !shown && "text-ink-3",
       )}
     />
@@ -577,7 +622,7 @@ function useIgnoredBeforeCount(state: OptionsState): GetIgnoredBeforeCountRespon
 
 export function AdvancedSection(props: SectionProps) {
   const { state, update } = props;
-  const { config, set, restore } = useConfig(props);
+  const { config, set, option } = useConfig(props);
   const ignored = useIgnoredBeforeCount(state);
   const [customOpen, setCustomOpen] = useState(false);
   const floatRow = (
@@ -596,7 +641,7 @@ export function AdvancedSection(props: SectionProps) {
       min={min}
       max={max}
       onChange={(value) => set({ [key]: value })}
-      onRestore={restore(key)}
+      {...option(key)}
     />
   );
   const customLabel = tr("deck-config-custom-scheduling");
@@ -606,10 +651,11 @@ export function AdvancedSection(props: SectionProps) {
         label={tr("scheduling-maximum-interval")}
         help={tr("deck-config-maximum-interval-tooltip")}
         value={config.maximumReviewInterval}
+        unit={tr("scheduling-days")}
         min={1}
         max={365 * 100}
         onChange={(maximumReviewInterval) => set({ maximumReviewInterval })}
-        onRestore={restore("maximumReviewInterval")}
+        {...option("maximumReviewInterval")}
         messages={[w.maximumIntervalTooShort(config)]}
       />
       {!state.fsrs ? (
@@ -631,12 +677,13 @@ export function AdvancedSection(props: SectionProps) {
             max={1}
             percentage
             onChange={(historicalRetention) => set({ historicalRetention })}
-            onRestore={restore("historicalRetention")}
+            {...option("historicalRetention")}
           />
           <Row
             label={tr("deck-config-ignore-before")}
             name={tr("deck-config-ignore-before")}
             help={tr("deck-config-ignore-before-tooltip-2")}
+            changed={configChanged(state, props.saved, "ignoreRevlogsBeforeDate")}
             messages={[ignored && ignored.total ? w.ignoredBeforeInfo(ignored.included, ignored.total) : null]}
           >
             <DateField
@@ -653,7 +700,7 @@ export function AdvancedSection(props: SectionProps) {
             type="button"
             aria-expanded={customOpen}
             onClick={() => setCustomOpen(!customOpen)}
-            className="-ml-1 inline-flex items-center gap-1 rounded-[6px] px-1 text-left"
+            className="-ms-1 inline-flex min-h-6 items-center gap-1 rounded-[6px] px-1 text-start"
           >
             <ChevronRight className={cn("size-3.5 text-ink-3 transition-transform duration-[var(--dur-fast)]", customOpen && "rotate-90")} />
             {customLabel}
@@ -662,6 +709,7 @@ export function AdvancedSection(props: SectionProps) {
         name={customLabel}
         help={tr("deck-config-custom-scheduling-tooltip")}
         global
+        changed={state.cardStateCustomizer !== props.saved.cardStateCustomizer}
         onRestore={state.cardStateCustomizer ? () => update((s) => setCardStateCustomizer(s, "")) : undefined}
         below={
           customOpen && (
@@ -671,7 +719,7 @@ export function AdvancedSection(props: SectionProps) {
               autoCapitalize="none"
               value={state.cardStateCustomizer}
               onChange={(e) => update((s) => setCardStateCustomizer(s, e.target.value))}
-              className="selectable h-40 w-full resize-y rounded-[8px] border border-line bg-surface-2 p-2.5 font-mono text-caption text-ink outline-none focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+              className="selectable h-40 w-full resize-y rounded-[8px] border border-line bg-surface-2 p-2.5 font-mono text-caption text-ink outline-none focus:border-accent focus:shadow-ring"
             />
           )
         }

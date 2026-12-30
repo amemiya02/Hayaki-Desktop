@@ -54,3 +54,10 @@ export function helpBlocks(text: string): HelpBlock[] {
   }
   return blocks.map(({ list, parts }) => ({ list, parts: parts.map(runs) }));
 }
+
+/** The same text without its marks, one line for each paragraph and item. */
+export function helpPlain(text: string): string {
+  return helpBlocks(text)
+    .flatMap(({ parts }) => parts.map((part) => part.map((run) => run.text).join("")))
+    .join("\n");
+}

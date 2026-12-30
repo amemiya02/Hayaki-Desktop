@@ -4,28 +4,50 @@
 /** The grouped rows and compact controls the Deck options screen is built from. */
 import { AlertTriangle, Globe, Info, RotateCcw } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { cn, IconButton, Segmented, TextField, Tooltip } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
-import { helpBlocks, type HelpRun } from "./help-text";
+import { matchesFilter } from "./filter";
+import { helpBlocks, helpPlain, type HelpRun } from "./help-text";
 import { stepsToString, stringToSteps } from "./steps";
 import type { Warning } from "./warnings";
 
 /* ------------------------------ Layout ------------------------------ */
 
-export function Section({ id, title, children, footer }: { id: string; title: string; children: ReactNode; footer?: ReactNode }) {
+/** What the page's options are filtered by. */
+export const OptionFilter = createContext("");
+const SectionTitle = createContext("");
+
+export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 pt-8 first:pt-0">
-      <h2 id={`${id}-title`} tabIndex={-1} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
+    // Gone with its last option. The scroll margin keeps a jump to it clear of the bar over a narrow page.
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 @min-[960px]:scroll-mt-8 [&:not(:has([data-option]:not([hidden])))]:hidden">
+      <h2 id={`${id}-title`} tabIndex={-1} className="mb-2 px-1 text-title font-semibold text-ink">
         {title}
       </h2>
-      <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">{children}</div>
-      {footer}
+      {/* The line belongs to the row under it, so a hidden row takes its own along. */}
+      <div className="overflow-hidden rounded-[12px] border border-line bg-surface [&>*]:border-line [&>:not([hidden])~*]:border-t">
+        <SectionTitle.Provider value={title}>{children}</SectionTitle.Provider>
+      </div>
     </section>
+  );
+}
+
+/**
+ * A part of a section that the filter shows or hides by its `words`. Hidden, it
+ * stays in the page, so nothing typed or running in it is lost.
+ */
+export function Option({ words, className, children }: { words: string[]; className?: string; children: ReactNode }) {
+  const filter = useContext(OptionFilter);
+  const title = useContext(SectionTitle);
+  return (
+    <div data-option hidden={!matchesFilter(filter, [title, ...words])} className={className}>
+      {children}
+    </div>
   );
 }
 
@@ -39,18 +61,23 @@ export interface RowProps {
   messages?: (Warning | null | undefined)[];
   /** Shows a restore button when the value differs from Anki's default. */
   onRestore?: () => void;
+  /** The value differs from the saved one. */
+  changed?: boolean;
   children?: ReactNode;
   /** Content shown under the row, full width. */
   below?: ReactNode;
   id?: string;
 }
 
-export function Row({ label, name, help, global, messages, onRestore, children, below, id }: RowProps) {
-  const shown = (messages ?? []).filter((m): m is Warning => !!m);
+/** Every number field has one width and every other field another, so their edges line up down the page. */
+const fieldWidths = "[&_label:has([role=spinbutton])]:w-36 [&_[role=spinbutton]]:flex-1 [&_[role=combobox]]:w-[260px]";
+
+export function Row({ label, name, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
   return (
-    <div>
-      <div className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-        <div className="flex min-w-[150px] flex-1 items-center gap-1.5">
+    <Option words={[name, help ? helpPlain(help) : ""]}>
+      <div className="flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5">
+        <div className="relative flex min-w-[100px] flex-1 items-center gap-1">
+          {changed && <ChangedMark />}
           {typeof label === "string" ? (
             <label htmlFor={id} className="text-control text-ink">
               {label}
@@ -62,7 +89,7 @@ export function Row({ label, name, help, global, messages, onRestore, children, 
           {help && <HelpButton title={name} text={help} />}
         </div>
         {(children || onRestore) && (
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className={cn("ms-auto flex items-center gap-1.5", fieldWidths)}>
             {onRestore && (
               <IconButton label={tr("deck-config-revert-button-tooltip")} size="sm" onClick={onRestore} className="text-ink-3">
                 <RotateCcw />
@@ -73,13 +100,31 @@ export function Row({ label, name, help, global, messages, onRestore, children, 
         )}
       </div>
       {below && <div className="px-4 pb-3">{below}</div>}
-      {shown.length > 0 && (
-        <div className="space-y-1.5 px-4 pb-3" aria-live="polite">
-          {shown.map((m) => (
-            <Message key={m.key} warning={m} />
-          ))}
-        </div>
-      )}
+      <Messages messages={messages} />
+    </Option>
+  );
+}
+
+/** Beside a label, in the padding, so that nothing moves when it comes: the option has a change not saved yet. */
+export function ChangedMark() {
+  return (
+    <span
+      role="img"
+      aria-label={td("unsaved")}
+      title={td("unsaved")}
+      className="absolute -start-[11px] top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-accent"
+    />
+  );
+}
+
+export function Messages({ messages = [] }: { messages?: (Warning | null | undefined)[] }) {
+  const shown = messages.filter((m): m is Warning => !!m);
+  if (!shown.length) return null;
+  return (
+    <div className="space-y-1.5 px-4 pb-3" aria-live="polite">
+      {shown.map((m) => (
+        <Message key={m.key} warning={m} />
+      ))}
     </div>
   );
 }
@@ -97,7 +142,7 @@ export function Message({ warning }: { warning: Warning }) {
 export function GlobalMark() {
   return (
     <Tooltip content={tr("deck-config-affects-entire-collection")}>
-      <span tabIndex={0} aria-label={tr("deck-config-affects-entire-collection")} className="inline-grid size-5 place-items-center rounded-[5px] text-ink-3">
+      <span tabIndex={0} aria-label={tr("deck-config-affects-entire-collection")} className="inline-grid size-6 place-items-center rounded-[6px] text-ink-3">
         <Globe className="size-3.5" />
       </span>
     </Tooltip>
@@ -144,7 +189,7 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
         <button
           type="button"
           aria-label={td("about", { setting: title })}
-          className="inline-grid size-5 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover hover:text-ink"
+          className="inline-grid size-6 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover hover:text-ink"
         >
           <Info className="size-3.5" />
         </button>
@@ -187,12 +232,12 @@ export function StepsField({ value, onChange, label, id }: { value: number[]; on
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && commit()}
-      className="tabular w-[200px]"
+      className="tabular w-[260px]"
     />
   );
 }
 
-/** A compact segmented control, for the limit tabs and easy days. */
+/** A compact segmented control, for the limit tabs and the simulator's easy days. */
 export function MiniSegmented({
   value,
   options,
