@@ -19,7 +19,7 @@ import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/component
 import { ConfirmHost } from "@/components/confirm";
 import { displayChord } from "@/lib/chord";
 import { errorMessage, isTyping } from "@/lib/dom";
-import { t, tr } from "@/lib/i18n";
+import { t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { beforeProfileClose, beforeProfileCloseFirst } from "@/lib/lifecycle";
 import { setRouteRedirect, useNav, type Route } from "@/lib/nav";
@@ -558,11 +558,18 @@ function Workspace() {
 }
 
 function Boot() {
-  const { status, error } = useApp();
+  const { status, error, profiles, chooseProfile } = useApp();
   if (status === "choose-profile") return <ProfileChooser />;
   if (status === "error") {
     return (
-      <LoadError data-tauri-drag-region className="bg-bg" error={error} onRetry={() => void useApp.getState().boot()} />
+      <LoadError
+        data-tauri-drag-region
+        className="bg-bg"
+        error={error}
+        onRetry={() => void useApp.getState().boot()}
+        onClose={profiles.length > 0 ? chooseProfile : undefined}
+        closeLabel={trLabel("qt-accel-switch-profile")}
+      />
     );
   }
   return (

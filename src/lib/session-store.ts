@@ -45,6 +45,8 @@ interface AppState {
   refreshProfiles(): Promise<void>;
   /** Closes the open profile and shows the profile chooser (Anki's Switch Profile). */
   switchProfile(): Promise<void>;
+  /** Shows the profile chooser after a profile that did not open: nothing is open, so nothing closes or syncs. */
+  chooseProfile(): void;
   /** Creates a profile and opens it. Throws `name-exists` for a taken name. */
   createAndOpen(name: string): Promise<void>;
   rename(id: string, name: string): Promise<void>;
@@ -145,6 +147,10 @@ export const useApp = create<AppState>((set, get) => {
       resetNav();
       const state = await listProfiles();
       set({ status: "choose-profile", profile: null, profiles: state.profiles, firstRun: state.profiles.length === 0 });
+    },
+
+    chooseProfile() {
+      set({ status: "choose-profile", error: null, firstRun: get().profiles.length === 0 });
     },
 
     async createAndOpen(name) {

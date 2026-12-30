@@ -7,6 +7,7 @@ const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("./i18n", async (original) => ({ ...(await original<typeof import("./i18n")>()), setupI18n: () => Promise.resolve() }));
 
+import { beforeProfileCloseFirst, onProfileClose } from "./lifecycle";
 import type { OpenProfile, ProfilesState } from "./profiles";
 import { useApp } from "./session-store";
 import { useSync } from "./sync";
@@ -82,6 +83,36 @@ describe("a collection another program has open", () => {
     useApp.setState({ status: "starting", profile: null, error: null });
     await useApp.getState().boot();
     expect(useApp.getState()).toMatchObject({ status: "error", error: expect.stringContaining("already open") });
+  });
+});
+
+describe("a profile that does not open", () => {
+  it("leaves the way to the other profiles, with nothing to close or sync", async () => {
+    const closes = vi.fn(() => Promise.resolve());
+    const stops = [beforeProfileCloseFirst(closes), onProfileClose(closes)];
+    invoke.mockReset();
+    shell((id) => (id === "a" ? Promise.reject("collection is corrupt") : Promise.resolve(profile(id))));
+    useApp.setState({ status: "starting", profile: null, error: null });
+    await useApp.getState().boot();
+    expect(useApp.getState()).toMatchObject({ status: "error", error: "collection is corrupt" });
+
+    useApp.getState().chooseProfile();
+    expect(useApp.getState()).toMatchObject({ status: "choose-profile", profiles: twoProfiles.profiles, firstRun: false });
+    await useApp.getState().open("b");
+    expect(useApp.getState()).toMatchObject({ status: "ready", profile: { id: "b" } });
+    expect(closes).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalledWith("profile_close");
+    for (const stop of stops) stop();
+  });
+
+  it("shows the chooser, not the welcome, when it was the first one made", async () => {
+    invoke.mockReset();
+    shell(() => Promise.reject("collection is corrupt"));
+    useApp.setState({ status: "choose-profile", profile: null, profiles: [], firstRun: true, error: null });
+    await useApp.getState().refreshProfiles();
+    await useApp.getState().open("a");
+    useApp.getState().chooseProfile();
+    expect(useApp.getState()).toMatchObject({ status: "choose-profile", firstRun: false });
   });
 });
 
