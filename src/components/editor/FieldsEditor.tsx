@@ -44,6 +44,8 @@ import { TagEditor, type TagEditorHandle } from "./TagEditor";
 
 export interface FieldsEditorHandle {
   focusField(index: number): void;
+  /** Puts the caret or selection back in the field that had it last. */
+  refocus(): void;
   focusTags(): void;
   /** Commits a tag still being typed; returns the tags. */
   commitTags(): string[];
@@ -211,6 +213,10 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
 
   useImperativeHandle(ref, () => ({
     focusField,
+    refocus: () => {
+      const last = target();
+      if (last) restoreSelection(last.element);
+    },
     focusTags: () => tagEditor.current?.focus(),
     commitTags: () => tagEditor.current?.commit() ?? tags,
   }));

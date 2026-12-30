@@ -417,14 +417,22 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       return { note: { ...base, fields: [...latest.current.fields], tags: [...committedTags] }, deckId: deck };
     },
     pinned: (index) => !!latest.current.sticky[index],
-    addWithoutCloze: () => new Promise((answer) => setAskingCloze(() => answer)),
+    addWithoutCloze: async () => {
+      const inTags = document.activeElement instanceof HTMLInputElement;
+      const add = await new Promise<boolean>((answer) => setAskingCloze(() => answer));
+      // The dialog gives the focus back to what had it, which will do for the tags. But a click on Add
+      // took it from the field, and WebKit has dropped the field's selection.
+      if (!add && !inTags) editor.current?.refocus();
+      return add;
+    },
     onRunning: setAdding,
     onOutcome,
   };
   const [adder] = useState(() => new AddStep(() => form.current!));
   const answerCloze = (add: boolean) => {
-    askingCloze?.(add);
+    // Closed first: the dialog holds the focus until then.
     setAskingCloze(null);
+    askingCloze?.(add);
   };
 
   const undoAdd = useCallback(async () => {
