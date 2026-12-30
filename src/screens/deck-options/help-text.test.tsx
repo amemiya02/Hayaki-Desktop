@@ -54,6 +54,8 @@ describe("HelpText", () => {
   it("joins the lines of a paragraph, with a space only where the script has them", () => {
     expect(blocksOf("The number of days\nto wait.\n\nBy default,\n2.5x.")).toEqual(["p: The number of days to wait.", "p: By default, 2.5x."]);
     expect(blocksOf("当有新卡片可供学习时，\n单日可学习\n新卡片。\n「正面」")).toEqual(["p: 当有新卡片可供学习时，单日可学习新卡片。「正面」"]);
+    // Full-width punctuation brings its own space.
+    expect(blocksOf("健康检查：\nFSRS 已适配。")).toEqual(["p: 健康检查：FSRS 已适配。"]);
     expect(blocksOf("カードを\nカタカナ\nで FSRS\nを使う")).toEqual(["p: カードをカタカナで FSRS を使う"]);
   });
 

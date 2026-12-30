@@ -21,7 +21,7 @@ import { tr, t } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { td } from "@/lib/strings/deck-options";
 
-import { OptionFilter } from "./controls";
+import { HelpText, OptionFilter } from "./controls";
 import { FsrsSection } from "./FsrsSection";
 import { arrived, follow, jumpTo, NEAR, type Jump } from "./jump";
 import {
@@ -349,7 +349,11 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         open={notice !== null}
         onOpenChange={(open) => !open && setNotice(null)}
         title={tr("deck-config-title")}
-        description={<span className="selectable whitespace-pre-line">{notice}</span>}
+        description={
+          <div className="selectable">
+            <HelpText text={notice ?? ""} />
+          </div>
+        }
         footer={
           <Button variant="primary" onClick={() => setNotice(null)}>
             {tr("actions-close")}

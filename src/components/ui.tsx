@@ -613,7 +613,9 @@ export function Dialog({
             <div className="min-w-0 flex-1">
               <RadixDialog.Title className="text-title font-semibold text-ink">{title}</RadixDialog.Title>
               {description ? (
-                <RadixDialog.Description className="mt-1.5 text-control text-ink-2">{description}</RadixDialog.Description>
+                <RadixDialog.Description asChild>
+                  <div className="mt-1.5 text-control text-ink-2">{description}</div>
+                </RadixDialog.Description>
               ) : (
                 <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
               )}

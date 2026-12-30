@@ -24,7 +24,8 @@ const ITEM = /^(?:([-*•]|\d+\.)\s+|(-)(?=[\p{Ps}\p{Pi}]))(.+)$/u;
 const MARKED = /(`[^`]+`|\*\*[^*]+\*\*|\*[^\s*](?:[^*]*[^\s*])?\*)/;
 /** Scripts that write no space between words, with their punctuation. */
 const SPACELESS = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uffef]`;
-const SPACELESS_BREAK = new RegExp(`(?<=${SPACELESS})\\n(?=${SPACELESS})`, "gu");
+/** A break that needs no space: between such scripts, or after full-width punctuation, which brings its own. */
+const SPACELESS_BREAK = new RegExp(`(?<=${SPACELESS})\\n(?=${SPACELESS})|(?<=[、。！，：；？])\\n`, "gu");
 
 function runs(lines: string): HelpRun[] {
   return lines
