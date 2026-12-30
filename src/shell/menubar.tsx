@@ -79,12 +79,19 @@ interface MenuState {
   route: ReturnType<typeof useNav.getState>["route"];
   undo: string;
   redo: string;
-  canRedo: boolean;
   sidebarHidden: boolean;
   inspectorShown: boolean;
-  phase: ReturnType<typeof useSession.getState>["phase"] | null;
+  cardUp: boolean;
   deck: Parameters<typeof deckActions>[0] | undefined;
   syncing: boolean;
+}
+
+/**
+ * Whether Study has a Card up. It has one while an answer is saved and the
+ * next Card is read, so that answering leaves the menu bar as it is.
+ */
+export function studyHasCard(route: MenuState["route"]["name"], phase: ReturnType<typeof useSession.getState>["phase"]): boolean {
+  return route === "study" && phase !== "finished" && phase !== "timebox";
 }
 
 /** The menus, in menu bar order. `appMenu` is macOS's application menu, folded into File and Help elsewhere. */
@@ -93,7 +100,7 @@ export function buildMenus(state: MenuState): { appMenu: NativeItem[]; menus: { 
   const go = useNav.getState().go;
   const studying = route.name === "study";
   const browsing = route.name === "browse";
-  const onCard = (studying && (state.phase === "question" || state.phase === "answer")) || browsing;
+  const onCard = state.cardUp || browsing;
   /** A Card command: Study's key while studying, Browse's chord in Browse. */
   const card = (studyKey: string | null, browseKey: string | null) => () => pressChord((studying ? studyKey : browseKey) ?? "");
   const onSide = (side: "question" | "answer", key: string) => () => {
@@ -136,8 +143,9 @@ export function buildMenus(state: MenuState): { appMenu: NativeItem[]; menus: { 
   ];
 
   const edit: NativeItem[] = [
+    // On with nothing in the collection to undo or redo: in a text field these are the text's own.
     { label: state.undo, accelerator: "CmdOrCtrl+Z", run: () => editCommand("undo") },
-    { label: state.redo, accelerator: "CmdOrCtrl+Shift+Z", enabled: state.canRedo || true, run: () => editCommand("redo") },
+    { label: state.redo, accelerator: "CmdOrCtrl+Shift+Z", run: () => editCommand("redo") },
     "-",
     { label: ts("cut"), predefined: "Cut" },
     { label: ts("copy"), predefined: "Copy" },
@@ -299,11 +307,9 @@ function useMenuState(): MenuState {
     route,
     undo: undoLabel(undoStatus),
     redo: redoLabel(undoStatus),
-    canRedo: !!undoStatus && undoStatus.redo !== "",
     sidebarHidden,
     inspectorShown: inspectorVisible(inspector, width),
-    // Only whether a Card is up matters to the menus (question and answer alike).
-    phase: route.name !== "study" ? null : phase === "question" || phase === "answer" ? "question" : phase,
+    cardUp: studyHasCard(route.name, phase),
     deck: current ? findDeck(tree, current.id) : undefined,
     syncing,
   };
@@ -316,7 +322,7 @@ export function MenuBar() {
   // The Deck by what the menus show of it: a refetched tree is a new object with the same values.
   const deck = state.deck;
   const deckKey = deck ? `${deck.deckId}:${deck.name}:${deck.filtered}:${deck.newCount}:${deck.learnCount}:${deck.reviewCount}` : "";
-  const menus = useMemo(() => buildMenus(state), [state.route, state.undo, state.redo, state.canRedo, state.sidebarHidden, state.inspectorShown, state.phase, deckKey, state.syncing, lang]);
+  const menus = useMemo(() => buildMenus(state), [state.route, state.undo, state.redo, state.sidebarHidden, state.inspectorShown, state.cardUp, deckKey, state.syncing, lang]);
 
   useEffect(() => {
     if (!MAC) return;
