@@ -13,6 +13,12 @@ function withCollapsed(node: DeckTreeNode, deckId: bigint, collapsed: boolean): 
   return { ...node, children: node.children.map((child) => withCollapsed(child, deckId, collapsed)) };
 }
 
+/** Settled once the core is done with the click before. */
+let storing: Promise<unknown> = Promise.resolve();
+/** Clicks the core is not done with, and whether the Decks are counted again after the last of them. */
+let clicks = 0;
+let countAgain = false;
+
 /** Closes or opens a Deck in the list. No count depends on it, so the list shows it at once and the Decks are not counted again. */
 export async function setCollapsed(deckId: bigint, collapsed: boolean): Promise<void> {
   const show = (value: boolean) =>
@@ -21,17 +27,28 @@ export async function setCollapsed(deckId: bigint, collapsed: boolean): Promise<
       updatedAt: queryClient.getQueryState(keys.deckTree)?.dataUpdatedAt,
     });
   // A count under way may still return the old state, so it starts over once the core has the new one.
-  const counting = queryClient.isFetching({ queryKey: keys.deckTree }) > 0;
+  countAgain ||= queryClient.isFetching({ queryKey: keys.deckTree }) > 0;
+  clicks++;
   await queryClient.cancelQueries({ queryKey: keys.deckTree });
   show(collapsed);
   try {
-    await core.setDeckCollapsed({ deckId, collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER }, { quiet: true });
+    // One at a time: calls that wait for a busy core may run in any order, and the last click has to win.
+    const stored = storing.then(() =>
+      core.setDeckCollapsed({ deckId, collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER }, { quiet: true }),
+    );
+    storing = stored.catch(() => undefined);
+    await stored;
     // Nothing to undo, but the core forgets what Redo would do. And saving a description writes the whole Deck back.
     void queryClient.invalidateQueries({ queryKey: ["undoStatus"] });
     void queryClient.invalidateQueries({ queryKey: ["deck", String(deckId)] });
   } catch (error) {
     show(!collapsed);
+    // With other clicks on their way that may not be what is stored.
+    countAgain ||= clicks > 1;
     toast.error(errorMessage(error));
   }
-  if (counting) void queryClient.invalidateQueries({ queryKey: keys.deckTree });
+  if (--clicks === 0 && countAgain) {
+    countAgain = false;
+    void queryClient.invalidateQueries({ queryKey: keys.deckTree });
+  }
 }

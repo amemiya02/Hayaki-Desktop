@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { create, toBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,7 @@ vi.mock("sonner", () => ({ toast: { error } }));
 
 import { BackendErrorSchema } from "@/lib/anki/proto/anki/backend_pb";
 import { OpChangesSchema } from "@/lib/anki/proto/anki/collection_pb";
-import { DeckTreeNodeSchema, type DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
+import { DeckTreeNodeSchema, SetDeckCollapsedRequestSchema, type DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { findDeck, getDeckTree, keys, queryClient } from "@/lib/queries";
 
 import { setCollapsed } from "./collapse";
@@ -107,5 +107,63 @@ describe("closing a Deck in the list", () => {
     expect(count).toHaveBeenCalledTimes(2);
     expect(shown()).toBe(true);
     expect(findDeck(getDeckTree(), 2n)?.reviewCount).toBe(8);
+  });
+
+  describe("twice, before the core is done with the first click", () => {
+    /** Whether B is closed in the collection. */
+    let inCore: boolean;
+    let full: boolean;
+    /** The calls the core has not run yet. They wait on a lock, so any of them may be the next. */
+    let waiting: (() => void)[];
+    const run = async (call: (() => void) | undefined) => {
+      call?.();
+      await settle();
+    };
+    const click = async (collapsed: boolean) => {
+      void setCollapsed(2n, collapsed);
+      await settle();
+    };
+    beforeEach(() => {
+      inCore = false;
+      full = false;
+      waiting = [];
+      count.mockImplementation(async () => counted(inCore, 8));
+      invoke.mockImplementation(
+        (_, request) =>
+          new Promise((resolve) =>
+            waiting.push(() => {
+              if (!full) inCore = fromBinary(SetDeckCollapsedRequestSchema, request).collapsed;
+              resolve(full ? refused() : stored());
+            }),
+          ),
+      );
+    });
+
+    it("stores the last click, though the core may run the calls that wait in any order", async () => {
+      await click(true);
+      await click(false);
+      while (waiting.length) await run(waiting.pop());
+      expect(invoke).toHaveBeenCalledTimes(2);
+      expect([shown(), inCore]).toEqual([false, false]);
+    });
+
+    it("counts again after the last click only, as a count before it brings back the first", async () => {
+      count.mockImplementationOnce(() => new Promise(() => undefined));
+      void queryClient.invalidateQueries({ queryKey: keys.deckTree });
+      await click(true);
+      await click(false);
+      while (waiting.length) await run(waiting.shift());
+      expect([shown(), inCore]).toEqual([false, false]);
+      expect(findDeck(getDeckTree(), 2n)?.reviewCount).toBe(8);
+    });
+
+    it("goes back to what is stored when the core refuses both", async () => {
+      full = true;
+      await click(true);
+      await click(false);
+      while (waiting.length) await run(waiting.shift());
+      expect(error).toHaveBeenCalledTimes(2);
+      expect([shown(), inCore]).toEqual([false, false]);
+    });
   });
 });
