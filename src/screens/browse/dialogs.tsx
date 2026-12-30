@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
+import { Button, Checkbox, cn, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { ScheduleCardsAsNewRequest_Context } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -47,21 +47,6 @@ function Footer({ busy, label, disabled, onCancel, onConfirm }: { busy: boolean;
         {label}
       </Button>
     </>
-  );
-}
-
-export function Checkbox({ checked, onChange, children, disabled }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; disabled?: boolean }) {
-  return (
-    <label className={cn("flex items-center gap-2.5 py-1 text-control text-ink", disabled && "opacity-45")}>
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 shrink-0 accent-[var(--accent)]"
-      />
-      {children}
-    </label>
   );
 }
 

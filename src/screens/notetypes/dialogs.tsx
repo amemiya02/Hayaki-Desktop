@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** Small dialogs shared by the Note Type screens. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, cn, Dialog, TextField } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
@@ -125,34 +125,6 @@ export function TextArea({
           mono && "font-mono",
         )}
       />
-    </label>
-  );
-}
-
-/** A checkbox row in the app's style. */
-export function Check({
-  checked,
-  onChange,
-  children,
-  hint,
-}: {
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  children: ReactNode;
-  hint?: ReactNode;
-}) {
-  return (
-    <label className="flex cursor-default items-start gap-2.5 py-1">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-[3px] size-4 shrink-0 accent-[var(--accent)]"
-      />
-      <span className="min-w-0">
-        <span className="block text-control text-ink">{children}</span>
-        {hint && <span className="mt-0.5 block text-caption text-ink-3">{hint}</span>}
-      </span>
     </label>
   );
 }

@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 
-import { cn } from "@/components/ui";
+import { Checkbox, cn } from "@/components/ui";
 
 /** One titled section of the Statistics screen. */
 export function Panel({
@@ -57,17 +57,11 @@ export function Figures({ items }: { items: { label: string; value: string }[] }
   );
 }
 
-/** A labelled checkbox for a graph option. */
+/** A graph's option. Its label ends on the panel's edge, as the Segmented controls do. */
 export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-1.5 text-control text-ink-2 hover:text-ink">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-3.5 accent-accent"
-      />
+    <Checkbox checked={checked} onChange={onChange} className="-me-1.5 gap-1.5 pe-1.5 text-ink-2 hover:text-ink">
       {label}
-    </label>
+    </Checkbox>
   );
 }

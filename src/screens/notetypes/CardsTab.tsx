@@ -26,7 +26,7 @@ import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
+import { Button, Checkbox, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { errorMessage } from "@/lib/dom";
@@ -37,7 +37,7 @@ import { SelectField } from "@/screens/deck-options/controls";
 
 import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
 import { SPECIAL_FIELDS } from "./completion";
-import { Check, NameDialog } from "./dialogs";
+import { NameDialog } from "./dialogs";
 import type { Loaded } from "./Editor";
 import {
   addTemplate,
@@ -488,9 +488,9 @@ function BrowserAppearanceDialog({
           <span className="mb-1.5 block text-caption text-ink-2">{plainLabel(tr("browsing-override-back-template"))}</span>
           <TextField className="font-mono" spellCheck={false} value={a} onChange={(e) => setA(e.target.value)} />
         </label>
-        <Check checked={override} onChange={setOverride}>
+        <Checkbox checked={override} onChange={setOverride}>
           {plainLabel(tr("browsing-override-font"))}
-        </Check>
+        </Checkbox>
         {override && (
           <div className="flex items-end gap-3 pl-6">
             <label className="block flex-1">

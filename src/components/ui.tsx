@@ -307,6 +307,29 @@ export function Switch({
   );
 }
 
+/** A tick box with its label. The whole row, 28px at least, takes the click. */
+export function Checkbox({ checked, onChange, children, disabled, className }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode; disabled?: boolean; className?: string }) {
+  return (
+    <label className={cn("group/check flex min-h-7 items-start gap-2.5 py-1 text-control text-ink", disabled && "opacity-45", className)}>
+      <span className="relative flex h-[1lh] w-4 shrink-0 items-center justify-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+          className={cn(
+            "size-4 appearance-none rounded-[4px] border transition-colors duration-[var(--dur-fast)]",
+            checked ? "border-accent bg-accent" : "border-ink-3 bg-surface",
+            !checked && !disabled && "group-hover/check:border-ink-2 group-active/check:bg-ink/6",
+          )}
+        />
+        {checked && <Check aria-hidden strokeWidth={3} className="pointer-events-none absolute size-3 text-on-accent" />}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </label>
+  );
+}
+
 /* ------------------------------ Menus ------------------------------ */
 
 export const Menu = DropdownMenu.Root;

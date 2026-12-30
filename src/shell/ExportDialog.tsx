@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, SelectField } from "@/components/ui";
+import { Button, Checkbox, Dialog, SelectField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { ExportLimitSchema } from "@/lib/anki/proto/anki/import_export_pb";
 import { t, tr } from "@/lib/i18n";
@@ -46,21 +46,6 @@ export const useExport = create<{
   },
   hide: () => set({ open: false }),
 }));
-
-function Check({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className={cn("flex h-8 items-center gap-2.5 text-control text-ink", disabled && "opacity-45")}>
-      <input
-        type="checkbox"
-        disabled={disabled}
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-[var(--accent)]"
-      />
-      {label}
-    </label>
-  );
-}
 
 const exportLabel = () => tr("exporting-export").replace(/\.\.\.$|…$/, "");
 
@@ -202,23 +187,43 @@ export function ExportDialog() {
           <div className="flex flex-col">
             {format === "apkg" && (
               <>
-                <Check label={tr("exporting-include-scheduling-information")} checked={scheduling} onChange={setScheduling} />
-                <Check label={tr("exporting-include-deck-configs")} checked={scheduling && presets} disabled={!scheduling} onChange={setPresets} />
+                <Checkbox checked={scheduling} onChange={setScheduling}>
+                  {tr("exporting-include-scheduling-information")}
+                </Checkbox>
+                <Checkbox checked={scheduling && presets} disabled={!scheduling} onChange={setPresets}>
+                  {tr("exporting-include-deck-configs")}
+                </Checkbox>
               </>
             )}
-            {isText && <Check label={tr("exporting-include-html-and-media-references")} checked={html} onChange={setHtml} />}
+            {isText && (
+              <Checkbox checked={html} onChange={setHtml}>
+                {tr("exporting-include-html-and-media-references")}
+              </Checkbox>
+            )}
             {format === "notes" && (
               <>
-                <Check label={tr("exporting-include-tags")} checked={tags} onChange={setTags} />
-                <Check label={tr("exporting-include-deck")} checked={withDeck} onChange={setWithDeck} />
-                <Check label={tr("exporting-include-notetype")} checked={withNotetype} onChange={setWithNotetype} />
-                <Check label={tr("exporting-include-guid")} checked={guid} onChange={setGuid} />
+                <Checkbox checked={tags} onChange={setTags}>
+                  {tr("exporting-include-tags")}
+                </Checkbox>
+                <Checkbox checked={withDeck} onChange={setWithDeck}>
+                  {tr("exporting-include-deck")}
+                </Checkbox>
+                <Checkbox checked={withNotetype} onChange={setWithNotetype}>
+                  {tr("exporting-include-notetype")}
+                </Checkbox>
+                <Checkbox checked={guid} onChange={setGuid}>
+                  {tr("exporting-include-guid")}
+                </Checkbox>
               </>
             )}
             {!isText && (
               <>
-                <Check label={tr("exporting-include-media")} checked={media} onChange={setMedia} />
-                <Check label={tr("exporting-support-older-anki-versions")} checked={legacy} onChange={setLegacy} />
+                <Checkbox checked={media} onChange={setMedia}>
+                  {tr("exporting-include-media")}
+                </Checkbox>
+                <Checkbox checked={legacy} onChange={setLegacy}>
+                  {tr("exporting-support-older-anki-versions")}
+                </Checkbox>
               </>
             )}
           </div>

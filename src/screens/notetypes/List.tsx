@@ -11,7 +11,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
+import { Button, Checkbox, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { StockNotetype_Kind, type NotetypeNameIdUseCount } from "@/lib/anki/proto/anki/notetypes_pb";
 import { errorMessage, isComposing } from "@/lib/dom";
@@ -19,7 +19,7 @@ import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
 
-import { Check, NameDialog, TextArea } from "./dialogs";
+import { NameDialog, TextArea } from "./dialogs";
 import { confirmSchemaChange } from "./schema";
 
 const STOCK_KINDS = [
@@ -413,9 +413,9 @@ function OptionsDialog({ entry, onClose }: { entry: NotetypeNameIdUseCount; onCl
           <p className="text-caption font-semibold text-ink-2">{tn("latex")}</p>
           <TextArea label={tr("notetypes-header")} value={value.pre} mono rows={7} onChange={(pre) => setDraft({ ...value, pre })} />
           <TextArea label={tr("notetypes-footer")} value={value.post} mono rows={3} onChange={(post) => setDraft({ ...value, post })} />
-          <Check checked={value.svg} onChange={(svg) => setDraft({ ...value, svg })}>
+          <Checkbox checked={value.svg} onChange={(svg) => setDraft({ ...value, svg })}>
             {tr("notetypes-create-scalable-images-with-dvisvgm")}
-          </Check>
+          </Checkbox>
         </div>
       )}
     </Dialog>

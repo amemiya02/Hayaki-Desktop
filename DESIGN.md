@@ -283,6 +283,11 @@ components:
     size: "16px"
   switch-knob-off:
     backgroundColor: "{colors.knob}"
+  checkbox:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "4px"
+    size: "16px"
   segmented:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.ink-2}"
@@ -551,7 +556,7 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 
 ## Shapes
 
-Gently rounded and consistent by scale: 5px for Kbd keys and the outline's disclosure button, 6px for sidebar rows, menu items, tooltips, NumberField steppers, scope bar pop-ups and the focus ring, 7px for small buttons, palette items and Segmented options, 8px for standard and toolbar buttons, fields, outline rows, Inspector actions, Settings pane tabs and tool-rail buttons, 9px for the Segmented track (8px in toolbars), 10px for large buttons, menus, popovers, settings and dialog groups, Show Answer, the answer buttons, the code editor and toasts, 12px for grouped containers on pages, Statistics panels, the Card preview frame and Add's chooser lists, 14px for dialogs, the command palette and the shortcuts sheet. Chips, the Today bar's segments, the Switch, swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
+Gently rounded and consistent by scale: 4px for the Checkbox, 5px for Kbd keys and the outline's disclosure button, 6px for sidebar rows, menu items, tooltips, NumberField steppers, scope bar pop-ups and the focus ring, 7px for small buttons, palette items and Segmented options, 8px for standard and toolbar buttons, fields, outline rows, Inspector actions, Settings pane tabs and tool-rail buttons, 9px for the Segmented track (8px in toolbars), 10px for large buttons, menus, popovers, settings and dialog groups, Show Answer, the answer buttons, the code editor and toasts, 12px for grouped containers on pages, Statistics panels, the Card preview frame and Add's chooser lists, 14px for dialogs, the command palette and the shortcuts sheet. Chips, the Today bar's segments, the Switch, swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
 
 ## Components
 
@@ -583,6 +588,7 @@ Quiet and compact, native in proportion.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
 - **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, 124px wide (136px for percentages, with a `%` suffix), and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
+- **Checkbox:** a 16px box with 4px corners, a 1px `ink-3` border (`ink-2` on hover) on `surface`; ticked, an accent fill with a 12px `on-accent` check. Its label row, 28px at least, takes the click.
 - **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
 - **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel.
 - **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.

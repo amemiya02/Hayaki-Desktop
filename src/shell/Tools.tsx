@@ -7,7 +7,7 @@ import { useState } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 
-import { Button, Dialog, Spinner } from "@/components/ui";
+import { Button, Checkbox, Dialog, Spinner } from "@/components/ui";
 import { confirm } from "@/components/confirm";
 import * as core from "@/lib/anki/generated/core";
 import type { CheckMediaResponse } from "@/lib/anki/proto/anki/media_pb";
@@ -227,10 +227,9 @@ export function ToolsHost() {
             ) : (
               <>
                 <div className="selectable max-h-[40vh] overflow-auto rounded-[8px] border border-line bg-surface-2 p-3 text-caption text-ink-2" dangerouslySetInnerHTML={{ __html: sanitizeReport(result.report) }} />
-                <label className="flex items-center gap-2 text-control text-ink">
-                  <input type="checkbox" checked={keepNotes} onChange={(e) => setKeepNotes(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+                <Checkbox checked={keepNotes} onChange={setKeepNotes}>
                   {tr("empty-cards-preserve-notes-checkbox")}
-                </label>
+                </Checkbox>
               </>
             )}
           </div>
