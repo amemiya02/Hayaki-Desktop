@@ -10,6 +10,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { isTyping } from "@/lib/dom";
 import { useNav } from "@/lib/nav";
 import { useApp } from "@/lib/session-store";
 
@@ -25,11 +26,6 @@ export async function toggleFullscreen(): Promise<void> {
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error));
   }
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 }
 
 /**

@@ -29,6 +29,7 @@ import { confirm } from "@/components/confirm";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
@@ -55,10 +56,6 @@ import { TemplatePreview } from "./TemplatePreview";
 export type EditingPart = "front" | "back" | "styling";
 
 type Prompt = { kind: "rename" } | { kind: "reposition" };
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
 
 export function CardsTab({
   working,
@@ -184,7 +181,7 @@ export function CardsTab({
       // The saved Note Type changed under the working copy; leave so it reloads.
       useNav.getState().back();
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     }
   };
 

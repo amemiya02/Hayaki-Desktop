@@ -23,6 +23,7 @@ import {
 } from "@/lib/anki/proto/anki/import_export_pb";
 import type { NotetypeNameId } from "@/lib/anki/proto/anki/notetypes_pb";
 import { CoreError } from "@/lib/anki/transport";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ti } from "@/lib/strings/import";
@@ -74,10 +75,6 @@ const MAX_PREVIEW_COLUMNS = 1000;
 
 function choicesOf<T extends number>(list: [T, string][]): Choice<T>[] {
   return list.map(([value, key]) => ({ value, label: tr(key) }));
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /* ------------------------------ Layout ------------------------------ */
@@ -169,7 +166,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
         setMeta(metadata);
         setPhase({ name: "options" });
       } catch (error) {
-        if (live) setPhase({ name: "load-error", message: errorText(error) });
+        if (live) setPhase({ name: "load-error", message: errorMessage(error) });
       }
     })();
     return () => {
@@ -217,7 +214,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
           if (id === request.current) setMeta(carryOver(fresh, next));
         })
         .catch((error: unknown) => {
-          if (id === request.current) setRefreshError(errorText(error));
+          if (id === request.current) setRefreshError(errorMessage(error));
         })
         .finally(() => {
           if (id === request.current) setRefreshing(false);
@@ -237,7 +234,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
       setPhase({ name: "done", response });
     } catch (error) {
       if (error instanceof CoreError && error.isInterrupted) setPhase({ name: "options" });
-      else setPhase({ name: "failed", message: errorText(error) });
+      else setPhase({ name: "failed", message: errorMessage(error) });
     }
   };
   const runRef = useRef(run);

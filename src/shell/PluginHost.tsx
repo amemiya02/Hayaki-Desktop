@@ -12,6 +12,7 @@
  */
 import { useEffect, useState } from "react";
 
+import { isTyping } from "@/lib/dom";
 import { matchesShortcut } from "@/lib/plugins/commands";
 import { usePluginFrame, type PluginPage } from "@/lib/plugins/frame";
 import {
@@ -29,11 +30,6 @@ import {
 import type { FrameKind } from "@/lib/plugins/rpc";
 import type { Manifest } from "@/lib/plugins/types";
 import { handledByPage } from "@/shell/accelerators-hook";
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-}
 
 const MAIN: FrameKind = { kind: "main" };
 const ENTRY: PluginPage = { entry: true };
@@ -74,7 +70,7 @@ export function PluginHost() {
     });
 
     const onKey = (e: KeyboardEvent) => {
-      if (handledByPage(e) || e.repeat || isTyping(e.target) || document.querySelector("[role=dialog]")) return;
+      if (handledByPage(e) || e.repeat || isTyping(e.target, e) || document.querySelector("[role=dialog]")) return;
       const command = usePlugins.getState().commands.find((c) => c.shortcut && matchesShortcut(c.shortcut, e));
       if (!command) return;
       e.preventDefault();

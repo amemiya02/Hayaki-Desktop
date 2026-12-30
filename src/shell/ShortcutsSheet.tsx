@@ -8,6 +8,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { Button, IconButton, Kbd, scrimClass } from "@/components/ui";
+import { isTyping } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
@@ -21,11 +22,6 @@ export const useShortcutsSheet = create<{ open: boolean; toggle(): void; show():
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
 }));
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-}
 
 /** Which section the current screen's shortcuts live in, so it leads the sheet. */
 function leadSection(route: string): ResolvedSection["id"] {
@@ -62,7 +58,7 @@ export function ShortcutsSheet() {
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.key === "F1" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target))) {
+      if (e.key === "F1" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target, e))) {
         if (e.key === "?" && document.querySelector("[role=dialog]") && !useShortcutsSheet.getState().open) return;
         e.preventDefault();
         useShortcutsSheet.getState().toggle();

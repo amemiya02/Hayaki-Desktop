@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { isImageOcclusion } from "@/components/editor/markup";
 import * as core from "@/lib/anki/generated/core";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { playTags, seekRelative, stopAudio, togglePause } from "@/lib/study/audio";
@@ -35,17 +36,13 @@ interface Hooks {
   openMenu(): void;
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /** Runs a change, then says what happened with an Undo button. */
 async function withToast(action: () => Promise<void>, message?: string): Promise<void> {
   try {
     await action();
     if (message) await undoableToast(message);
   } catch (error) {
-    toast.error(errorText(error));
+    toast.error(errorMessage(error));
   }
 }
 
@@ -60,7 +57,7 @@ export async function answerCard(rating: Rating): Promise<void> {
       toast(outcome.suspended ? `${text} ${tr("studying-it-has-been-suspended")}` : text);
     }
   } catch (error) {
-    toast.error(errorText(error));
+    toast.error(errorMessage(error));
   }
 }
 

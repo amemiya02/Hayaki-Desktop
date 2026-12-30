@@ -16,6 +16,7 @@ import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { tn } from "@/lib/strings/notetypes";
@@ -32,10 +33,6 @@ export interface Loaded {
   /** A real Note of this Note Type for the preview, or an empty one. */
   note: Note;
   realNote: boolean;
-}
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }
 
 export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: "fields" | "templates" | "styling" }) {
@@ -60,7 +57,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
       setWorking(copy);
       setLoaded({ original: nt, originalSnapshot: snapshot(nt), noteCount: ids.ids.length, note, realNote });
     } catch (e) {
-      setError(message(e));
+      setError(errorMessage(e));
     }
   }, [notetypeId]);
 
@@ -111,7 +108,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
       toast.success(tr("card-templates-changes-saved"));
       leaveNow();
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     } finally {
       setSaving(false);
     }

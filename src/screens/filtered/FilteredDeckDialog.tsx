@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, cn, Dialog, LoadError, motionTokens, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { FilteredDeckForUpdate } from "@/lib/anki/proto/anki/decks_pb";
-import { isComposing } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tf } from "@/lib/strings/filtered";
@@ -30,10 +30,6 @@ async function fsrsEnabled(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function InlineError({ text }: { text: string | null }) {
@@ -195,7 +191,7 @@ export function FilteredDeckDialog({
         setLoaded({ deck, labels: labels.vals, orders });
         setForm(formFromDeck(deck, orders, { search, search2 }));
       } catch (error) {
-        if (live) setLoadError(errorText(error));
+        if (live) setLoadError(errorMessage(error));
       }
     })();
     return () => {
@@ -214,7 +210,7 @@ export function FilteredDeckDialog({
       setErrors((e) => ({ ...e, [n]: null }));
       return true;
     } catch (error) {
-      setErrors((e) => ({ ...e, [n]: errorText(error) }));
+      setErrors((e) => ({ ...e, [n]: errorMessage(error) }));
       return false;
     }
   };
@@ -234,7 +230,7 @@ export function FilteredDeckDialog({
       onClose();
       go({ name: "deck", deckId: out.id });
     } catch (error) {
-      setErrors((e) => ({ ...e, save: errorText(error) }));
+      setErrors((e) => ({ ...e, save: errorMessage(error) }));
     } finally {
       setBusy(false);
     }

@@ -8,12 +8,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, cn, Dialog, LoadError, NumberField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CustomStudyDefaultsResponse } from "@/lib/anki/proto/anki/scheduler_pb";
-import { isComposing } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tf } from "@/lib/strings/filtered";
 
-import { errorText, InlineError } from "./FilteredDeckDialog";
+import { InlineError } from "./FilteredDeckDialog";
 import {
   clampToSpinner,
   countWithChildren,
@@ -150,7 +150,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
         setValue(spinnerFor("new", out).initial);
         setTags(initialTags(out.tags));
       })
-      .catch((e: unknown) => live && setLoadError(errorText(e)));
+      .catch((e: unknown) => live && setLoadError(errorMessage(e)));
     return () => {
       live = false;
     };
@@ -194,7 +194,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
       go({ name: "deck", deckId: current });
     } catch (e) {
       // Kept open on failure: the cause is most likely an empty search the person can fix.
-      setError(errorText(e));
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

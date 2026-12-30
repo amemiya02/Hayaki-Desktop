@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
 import { Button, Dialog, IconButton, LoadError, Spinner, Switch } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { cancelPlugin, commitPlugin, stagePlugin } from "@/lib/plugins/api";
 import { FROZE, refreshPlugins, setEnabled, uninstall, usePlugins } from "@/lib/plugins/host";
@@ -20,10 +21,6 @@ import type { InstalledPlugin, StagedPlugin } from "@/lib/plugins/types";
 import { tp } from "@/lib/strings/plugins";
 
 import { PermissionChips, PermissionList } from "./meta";
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
   const [busy, setBusy] = useState(false);
@@ -36,7 +33,7 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
     try {
       await action();
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -122,7 +119,7 @@ function InstallDialog({ staged, onDone }: { staged: StagedPlugin | null; onDone
         toast.success(tp("installed", { name: manifest.name }));
         onDone();
       })
-      .catch((error) => toast.error(tp("installFailed"), { description: errorText(error) }))
+      .catch((error) => toast.error(tp("installFailed"), { description: errorMessage(error) }))
       .finally(() => setBusy(false));
   };
 
@@ -187,7 +184,7 @@ export function PluginsScreen() {
       );
       if (typeof picked === "string") setStaged(await stagePlugin(picked));
     } catch (err) {
-      toast.error(tp("installFailed"), { description: errorText(err) });
+      toast.error(tp("installFailed"), { description: errorMessage(err) });
     } finally {
       setChoosing(false);
     }

@@ -15,6 +15,7 @@ import type { Card } from "@/lib/anki/proto/anki/cards_pb";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { BuryOrSuspendCardsRequest_Mode, ScheduleCardsAsNewRequest_Context } from "@/lib/anki/proto/anki/scheduler_pb";
 import { SortOrderSchema } from "@/lib/anki/proto/anki/search_pb";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient } from "@/lib/queries";
@@ -62,10 +63,6 @@ export interface CurrentState {
   card: Card | null;
   noteId: bigint | null;
   marked: boolean;
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function cardIdsFor(mode: Mode, ids: bigint[]): Promise<bigint[]> {
@@ -287,7 +284,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
           break;
       }
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     }
   }
 
@@ -297,7 +294,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       await ref.current.ctx.refresh();
       toast(tr("undo-action-undone", { action: out.operation }));
     } catch (error) {
-      toast(errorText(error) || tr("actions-nothing-to-undo"));
+      toast(errorMessage(error) || tr("actions-nothing-to-undo"));
     }
   }
 

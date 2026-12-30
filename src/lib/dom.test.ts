@@ -12,3 +12,9 @@ it("tells the Enter that confirms a candidate from the one that submits", () => 
   expect(submits({ key: "Enter", keyCode: 229, isComposing: false }), "WKWebView, which has ended the composition by then").toBe(false);
   expect(submits({ key: "Enter", keyCode: 13, isComposing: false }), "a plain Enter").toBe(true);
 });
+
+it("is the only place that says what counts as typing", () => {
+  const sources = import.meta.glob<string>("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
+  const defines = Object.keys(sources).filter((path) => /\b(?:function|const) isTyping\b/.test(sources[path]));
+  expect(defines, "Import isTyping from lib/dom.ts; it also knows the keys an IME has.").toEqual(["/src/lib/dom.ts"]);
+});

@@ -12,6 +12,7 @@ import { confirm } from "@/components/confirm";
 import * as core from "@/lib/anki/generated/core";
 import type { CheckMediaResponse } from "@/lib/anki/proto/anki/media_pb";
 import type { EmptyCardsReport } from "@/lib/anki/proto/anki/card_rendering_pb";
+import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 
 type Report =
@@ -21,10 +22,6 @@ type Report =
 
 const useTools = create<{ report: Report | null }>(() => ({ report: null }));
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export async function checkDatabase(): Promise<void> {
   useTools.setState({ report: { kind: "database", busy: true, problems: null } });
   try {
@@ -32,7 +29,7 @@ export async function checkDatabase(): Promise<void> {
     useTools.setState({ report: { kind: "database", busy: false, problems: result.problems } });
   } catch (error) {
     useTools.setState({ report: null });
-    toast.error(tr("database-check-title"), { description: errorText(error) });
+    toast.error(tr("database-check-title"), { description: errorMessage(error) });
   }
 }
 
@@ -43,7 +40,7 @@ export async function checkMedia(): Promise<void> {
     useTools.setState({ report: { kind: "media", busy: false, result } });
   } catch (error) {
     useTools.setState({ report: null });
-    toast.error(tr("media-check-window-title"), { description: errorText(error) });
+    toast.error(tr("media-check-window-title"), { description: errorMessage(error) });
   }
 }
 
@@ -54,7 +51,7 @@ export async function emptyCards(): Promise<void> {
     useTools.setState({ report: { kind: "empty", busy: false, result } });
   } catch (error) {
     useTools.setState({ report: null });
-    toast.error(tr("empty-cards-window-title"), { description: errorText(error) });
+    toast.error(tr("empty-cards-window-title"), { description: errorMessage(error) });
   }
 }
 
@@ -64,7 +61,7 @@ export async function createBackup(): Promise<void> {
     await invoke<boolean>("collection_backup");
     toast.success(t("tools.backupCreated"), { id });
   } catch (error) {
-    toast.error(t("tools.backupFailed"), { id, description: errorText(error) });
+    toast.error(t("tools.backupFailed"), { id, description: errorMessage(error) });
   }
 }
 
@@ -88,7 +85,7 @@ export function ToolsHost() {
       await action();
       if (closeAfter) close();
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     } finally {
       setWorking(false);
     }

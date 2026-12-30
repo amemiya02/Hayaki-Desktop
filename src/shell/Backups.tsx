@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { confirm } from "@/components/confirm";
 import { SettingsLoadError, SettingsNote, SettingsSection } from "@/components/settings";
 import { Button, Spinner } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { languages, tr, trLabel } from "@/lib/i18n";
 import { backupDate, beforeProfileClose, formatSize, type BackupEntry } from "@/lib/lifecycle";
 import { replaceCollection } from "@/lib/replace-collection";
@@ -30,10 +31,6 @@ const KEY = ["backups"] as const;
 const RESTORED_KEY = ["backup-restored"] as const;
 
 const listBackups = () => invoke<BackupEntry[]>("backups_list");
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
@@ -58,7 +55,7 @@ export async function restoreBackup(path: string): Promise<void> {
     await replaceCollection(tl("restoring"), () => invoke("backup_restore", { path }));
     toast.success(tr("qt-misc-automatic-syncing-and-backups-have-been"), { duration: 10_000 });
   } catch (error) {
-    toast.error(tl("restoreFailed"), { description: errorText(error) });
+    toast.error(tl("restoreFailed"), { description: errorMessage(error) });
   }
 }
 
@@ -96,7 +93,7 @@ export async function createBackupNow(): Promise<void> {
     const created = await invoke<boolean>("collection_backup");
     toast.success(created ? tr("profiles-backup-created") : tr("profiles-backup-unchanged"), { id });
   } catch (error) {
-    toast.error(tr("profiles-backup-creation-failed", { reason: errorText(error) }), { id });
+    toast.error(tr("profiles-backup-creation-failed", { reason: errorMessage(error) }), { id });
   }
 }
 
@@ -116,7 +113,7 @@ export function BackupsSection() {
     void client.invalidateQueries({ queryKey: KEY });
     void client.invalidateQueries({ queryKey: RESTORED_KEY });
   };
-  const fail = (error: unknown) => toast.error(errorText(error));
+  const fail = (error: unknown) => toast.error(errorMessage(error));
 
   let body;
   if (isPending) {

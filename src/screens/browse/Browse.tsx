@@ -69,6 +69,7 @@ import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { BrowserColumns_Sorting, type SortOrderSchema } from "@/lib/anki/proto/anki/search_pb";
 import { withChord } from "@/lib/chord";
+import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { usePrefs } from "@/lib/prefs";
@@ -106,10 +107,6 @@ import { Table, type TableHandle } from "./Table";
 import { ToolIconButton, toolSegmented } from "./toolbar";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 async function defaultSearch(): Promise<string> {
   try {
@@ -248,7 +245,7 @@ export function BrowseScreen({ search }: { search?: string }) {
         );
       } catch (error) {
         if (token !== searchToken.current) return;
-        setSearchError(errorText(error));
+        setSearchError(errorMessage(error));
         setIds((previous) => previous ?? []);
       } finally {
         if (token === searchToken.current) setSearching(false);
@@ -286,7 +283,7 @@ export function BrowseScreen({ search }: { search?: string }) {
         await runSearch(query, { mode: m, sort: s });
         table.current?.focus();
       } catch (error) {
-        setSearchError(errorText(error));
+        setSearchError(errorMessage(error));
         setIds([]);
       }
     })();
@@ -338,7 +335,7 @@ export function BrowseScreen({ search }: { search?: string }) {
       const clause = node ? (await core.buildSearchString(node)).val : null;
       submitSearch(withClause(base, kind, clause));
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     }
   };
 
@@ -367,7 +364,7 @@ export function BrowseScreen({ search }: { search?: string }) {
         const first = converted[0] ?? null;
         await runSearch(query ?? "", { mode: next, sort: s, selection: { selected: new Set(converted), current: first, anchor: first } });
       } catch (error) {
-        toast.error(errorText(error));
+        toast.error(errorMessage(error));
         setIds((previous) => previous ?? []);
       }
     },
@@ -410,7 +407,7 @@ export function BrowseScreen({ search }: { search?: string }) {
       setColumns(next);
       setGeneration(++generationCounter.current);
     } catch (error) {
-      toast.error(errorText(error));
+      toast.error(errorMessage(error));
     }
   }, []);
 

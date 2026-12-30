@@ -40,6 +40,7 @@ import { Popover } from "radix-ui";
 
 import { cn, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
+import { isTyping } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { maskCount, tio } from "@/lib/strings/image-occlusion";
 
@@ -177,12 +178,6 @@ export interface MaskEditorProps {
   /** Controls placed at the end of the command bar. */
   toolbarEnd?: ReactNode;
   className?: string;
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || !el.tagName) return false;
-  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
 
 function findShape(occlusions: Occlusion[], shapeId: string): { occlusion: Occlusion; shape: Shape } | null {
@@ -569,7 +564,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
   useEffect(() => {
     if (!active) return;
     const down = (e: KeyboardEvent) => {
-      if (e.isComposing || isTyping(e.target) || document.querySelector("[role=dialog]")) return;
+      if (isTyping(e.target, e) || document.querySelector("[role=dialog]")) return;
       // Inside the canvas surround, buttons keep Space and Enter.
       const onButton = (e.target as HTMLElement | null)?.closest?.("button,[role=menuitem]");
       if (e.code === "Space" && !onButton) {

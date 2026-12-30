@@ -14,7 +14,7 @@ import { confirm } from "@/components/confirm";
 import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { StockNotetype_Kind, type NotetypeNameIdUseCount } from "@/lib/anki/proto/anki/notetypes_pb";
-import { isComposing } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
@@ -33,10 +33,6 @@ const STOCK_KINDS = [
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
 
 export function NotetypeList() {
   const go = useNav((s) => s.go);
@@ -66,7 +62,7 @@ export function NotetypeList() {
     try {
       await core.removeNotetype({ ntid: entry.id });
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     }
   };
 
@@ -77,7 +73,7 @@ export function NotetypeList() {
       nt.name = name;
       await core.updateNotetype(nt);
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     }
   };
 
@@ -267,7 +263,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
       toast.success(tr("card-templates-changes-saved"));
       close();
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -304,7 +300,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
       }
     >
       {stock.isError ? (
-        <p className="selectable py-6 text-center text-[13px] text-danger">{message(stock.error)}</p>
+        <p className="selectable py-6 text-center text-[13px] text-danger">{errorMessage(stock.error)}</p>
       ) : !stock.data ? (
         <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-ink-3">
           <Spinner />
@@ -386,7 +382,7 @@ function OptionsDialog({ entry, onClose }: { entry: NotetypeNameIdUseCount; onCl
       toast.success(tr("card-templates-changes-saved"));
       onClose();
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
