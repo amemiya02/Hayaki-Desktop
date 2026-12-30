@@ -711,6 +711,7 @@ export function PromptDialog({
   open,
   title,
   initial,
+  selectFrom = 0,
   confirm,
   label,
   hint,
@@ -721,6 +722,8 @@ export function PromptDialog({
   open: boolean;
   title: string;
   initial: string;
+  /** Where the selection starts when the field takes focus; the text before it is kept while typing. */
+  selectFrom?: number;
   confirm: string;
   label: string;
   hint?: ReactNode;
@@ -776,7 +779,7 @@ export function PromptDialog({
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) void submit();
         }}
-        onFocus={(e) => e.target.select()}
+        onFocus={(e) => e.target.setSelectionRange(selectFrom, e.target.value.length)}
         aria-label={label}
       />
       {hint && <p className="mt-2 text-caption text-ink-3">{hint}</p>}

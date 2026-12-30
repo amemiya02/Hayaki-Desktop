@@ -12,6 +12,7 @@
  * show the rest of the same Cards.
  */
 import type { DeckTreeNode } from "../anki/proto/anki/decks_pb";
+import { leafName } from "../queries";
 
 export interface NextDeck {
   id: bigint;
@@ -27,20 +28,18 @@ interface Entry {
   node: DeckTreeNode;
   /** Ids of the Decks above this one, outermost first. */
   ancestors: bigint[];
-  path: string[];
 }
 
 /** Every Deck below the root, parents before their children (pre-order). */
 function flatten(root: DeckTreeNode): Entry[] {
   const out: Entry[] = [];
-  const walk = (node: DeckTreeNode, ancestors: bigint[], path: string[]) => {
+  const walk = (node: DeckTreeNode, ancestors: bigint[]) => {
     for (const child of node.children) {
-      const childPath = [...path, child.name];
-      out.push({ node: child, ancestors, path: childPath });
-      walk(child, [...ancestors, child.deckId], childPath);
+      out.push({ node: child, ancestors });
+      walk(child, [...ancestors, child.deckId]);
     }
   };
-  walk(root, [], []);
+  walk(root, []);
   return out;
 }
 
@@ -53,7 +52,7 @@ export function nextDeckWithCards(root: DeckTreeNode | undefined, currentId: big
   // A Deck missing from the tree (or none) starts the walk at the top.
   const at = currentId == null ? -1 : order.findIndex((e) => e.node.deckId === currentId);
   const current = at >= 0 ? order[at] : null;
-  const offer = (entry: Entry): NextDeck => ({ id: entry.node.deckId, name: entry.node.name, fullName: entry.path.join("::"), count: total(entry.node) });
+  const offer = ({ node }: Entry): NextDeck => ({ id: node.deckId, name: leafName(node.name), fullName: node.name, count: total(node) });
   for (let i = 1; i <= n; i++) {
     const entry = order[(at + i) % n];
     const id = entry.node.deckId;

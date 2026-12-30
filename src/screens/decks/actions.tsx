@@ -13,7 +13,7 @@ import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
-import { useDeckTree } from "@/lib/queries";
+import { leafName, useDeckTree } from "@/lib/queries";
 import { undoableToast } from "@/shell/undo";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { MoveDeckDialog } from "@/screens/decks/MoveDeckDialog";
@@ -50,6 +50,7 @@ export async function removeDeck(node: DeckTreeNode, origin: string): Promise<vo
 export function DeckDialogsHost() {
   const { renaming, moving, describing, rename, move, describe } = useDeckDialogs();
   const { data: tree } = useDeckTree();
+  const name = renaming?.name ?? "";
   return (
     <>
       <MoveDeckDialog key={moving ? String(moving.deckId) : "none"} deck={moving} root={tree} onClose={() => move(null)} />
@@ -57,12 +58,14 @@ export function DeckDialogsHost() {
       <PromptDialog
         open={!!renaming}
         title={tr("actions-rename-deck")}
-        initial={renaming?.name ?? ""}
+        initial={name}
+        // Typing replaces the Deck's own part of the path, so it stays in its parent.
+        selectFrom={name.length - leafName(name).length}
         confirm={tr("actions-rename")}
         label={tr("decks-new-deck-name")}
         hint={t("decks.nameHint")}
         onClose={() => rename(null)}
-        onSubmit={(name) => core.renameDeck({ deckId: renaming!.deckId, newName: name }, { origin: "decks" }).then(() => undefined)}
+        onSubmit={(newName) => core.renameDeck({ deckId: renaming!.deckId, newName }, { origin: "decks" }).then(() => undefined)}
       />
     </>
   );

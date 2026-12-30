@@ -17,11 +17,11 @@ function tree(...top: Spec[]): DeckTreeNode {
   return create(DeckTreeNodeSchema, { deckId: 0n, children: top.map(node) });
 }
 
-// English (2) ── CET-6 (3), CET-4 (4); Japanese (5) ── Kana (6); Spanish (7)
+// English (2) ── CET-6 (3), CET-4 (4); Japanese (5) ── Kana (6); Spanish (7). Names are full, as readDueDeckTree gives them.
 const sample = (counts: Record<number, number>) =>
   tree(
-    [2, "English", counts[2] ?? 0, [[3, "CET-6", counts[3] ?? 0], [4, "CET-4", counts[4] ?? 0]]],
-    [5, "Japanese", counts[5] ?? 0, [[6, "Kana", counts[6] ?? 0]]],
+    [2, "English", counts[2] ?? 0, [[3, "English::CET-6", counts[3] ?? 0], [4, "English::CET-4", counts[4] ?? 0]]],
+    [5, "Japanese", counts[5] ?? 0, [[6, "Japanese::Kana", counts[6] ?? 0]]],
     [7, "Spanish", counts[7] ?? 0],
   );
 
@@ -53,7 +53,7 @@ describe("the Deck Finished offers next", () => {
 
   it("offers the nearest such parent first", () => {
     // A (2) ── B (3) ── C (4)
-    const deep = (a: number, b: number) => tree([2, "A", a, [[3, "B", b, [[4, "C", 0]]]]]);
+    const deep = (a: number, b: number) => tree([2, "A", a, [[3, "A::B", b, [[4, "A::B::C", 0]]]]]);
     expect(nextDeckWithCards(deep(6, 6), 4n)).toEqual({ id: 3n, name: "B", fullName: "A::B", count: 6 });
     expect(nextDeckWithCards(deep(2, 0), 4n)).toEqual({ id: 2n, name: "A", fullName: "A", count: 2 });
   });

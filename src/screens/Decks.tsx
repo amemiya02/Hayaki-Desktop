@@ -302,7 +302,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
   return (
     <aside aria-label={td("inspector")} className="flex h-full min-h-0 flex-col overflow-y-auto border-s border-line bg-surface-2 px-4 pb-5 pt-4">
-      {parts.length > 1 && <p className="truncate text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
+      {parts.length > 1 && <p className="break-words text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
       <h2 className="mt-0.5 text-[17px] font-semibold leading-snug text-ink text-balance">{parts[parts.length - 1]}</h2>
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
@@ -394,7 +394,7 @@ function DecksToolbar({ study }: { study?: DeckTreeNode }) {
         <ToolbarButton
           prominent
           disabled={due === 0}
-          label={due > 0 ? `${ts("studyDeck", { deck: study.name })} (S)` : undefined}
+          label={due > 0 ? `${ts("studyDeck", { deck: leafName(study.name) })} (S)` : undefined}
           onClick={() => go({ name: "study", deckId: study.deckId })}
           className="max-w-[240px]"
         >

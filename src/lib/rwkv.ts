@@ -8,6 +8,7 @@
  * preparation, and shows the status.
  */
 import * as core from "@/lib/anki/generated/core";
+import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { RwkvModel, RwkvStatusResponse_State, type RwkvStatusResponse } from "@/lib/anki/proto/anki/zz_hayaki_pb";
 
 import { appInfo } from "./profiles";
@@ -84,8 +85,21 @@ function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 const MAX_PREPARE_ATTEMPTS = 3;
 const MAX_POLL_ITERATIONS = 2400; // ~10 minutes at 250ms cap
 
+/** Counts every Deck now. The core names each by the last part alone; the app gets the full name, `A::B::C`, as everywhere else. */
+async function countDecks(): Promise<DeckTreeNode> {
+  const tree = await core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
+  const nameChildren = (node: DeckTreeNode, path: string) => {
+    for (const child of node.children) {
+      child.name = path + child.name;
+      nameChildren(child, `${child.name}::`);
+    }
+  };
+  nameChildren(tree, "");
+  return tree;
+}
+
 /** The first counted tree can trigger another replay after a sync. */
-export async function readDueDeckTree(signal: AbortSignal) {
+export async function readDueDeckTree(signal: AbortSignal): Promise<DeckTreeNode> {
   let status = await getRwkvStatus();
   if (status.enabled && status.state === RwkvStatusResponse_State.FAILED) {
     signal.throwIfAborted();
@@ -96,14 +110,14 @@ export async function readDueDeckTree(signal: AbortSignal) {
   for (let iter = 0; iter < MAX_POLL_ITERATIONS; iter++) {
     signal.throwIfAborted();
     if (!status.enabled || status.state === RwkvStatusResponse_State.READY) {
-      const tree = await core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
+      const tree = await countDecks();
       if (!status.enabled) return tree;
       status = await getRwkvStatus();
       if (!status.enabled || status.state === RwkvStatusResponse_State.READY) return tree;
     } else if (status.state === RwkvStatusResponse_State.NOT_PREPARED) {
       prepareAttempts++;
       if (prepareAttempts > MAX_PREPARE_ATTEMPTS) {
-        return core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
+        return countDecks();
       }
       status = await prepareRwkv();
     } else if (status.state === RwkvStatusResponse_State.PREPARING) {
@@ -115,5 +129,5 @@ export async function readDueDeckTree(signal: AbortSignal) {
       throw new Error(status.error);
     }
   }
-  return core.deckTree({ now: BigInt(Math.floor(Date.now() / 1000)) });
+  return countDecks();
 }
