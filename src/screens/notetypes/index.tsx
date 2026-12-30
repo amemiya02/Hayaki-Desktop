@@ -4,12 +4,10 @@
 import { lazy, Suspense } from "react";
 
 import { Spinner } from "@/components/ui";
-import { useNav } from "@/lib/nav";
 
 export type NotetypeTab = "fields" | "templates" | "styling";
 
-// The screens (and CodeMirror) load on first use, so other areas can import
-// `openNotetypes` without pulling them in.
+// Each loads on first use, so the list opens without the editor's CodeMirror.
 const List = lazy(() => import("./List").then((m) => ({ default: m.NotetypeList })));
 const Editor = lazy(() => import("./Editor").then((m) => ({ default: m.NotetypeEditor })));
 
@@ -19,11 +17,6 @@ function Loading() {
       <Spinner className="size-5" />
     </div>
   );
-}
-
-/** Opens Manage Note Types. */
-export function openNotetypes(): void {
-  useNav.getState().go({ name: "notetypes" });
 }
 
 /** Manage Note Types (Anki's Tools > Manage Note Types). */
