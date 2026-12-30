@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { actions, functionsOf, parse } from "../../../scripts/conventions-syntax";
 
-const files = import.meta.glob<string>(["/src/lib/dom.ts", "/src/screens/add/Add*.tsx", "/src/screens/image-occlusion/index.tsx", "/src/components/editor/FieldsEditor.tsx"], {
+const files = import.meta.glob<string>(["/src/lib/dom.ts", "/src/screens/add/Add*.tsx", "/src/screens/image-occlusion/*.tsx", "/src/components/editor/FieldsEditor.tsx"], {
   query: "?raw",
   import: "default",
   eager: true,
@@ -17,6 +17,7 @@ describe.each([
   ["screens/add/AddScreen.tsx", { key: "Escape", code: "Escape" }],
   ["screens/add/AddWindow.tsx", { key: "w", code: "KeyW", ctrlKey: true }],
   ["screens/image-occlusion/index.tsx", { key: "Escape", code: "Escape" }],
+  ["screens/image-occlusion/MaskEditor.tsx", { key: "Escape", code: "Escape" }],
   ["components/editor/FieldsEditor.tsx", { key: "F3", code: "F3" }],
 ])("a key heard by %s", (file, key) => {
   const handlers = sources[file].nodes.flatMap((node) => {

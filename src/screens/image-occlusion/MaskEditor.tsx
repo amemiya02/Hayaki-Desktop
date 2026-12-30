@@ -40,7 +40,7 @@ import { Popover } from "radix-ui";
 
 import { cn, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
-import { isTyping } from "@/lib/dom";
+import { isComposing, isTyping, popupOpen } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { maskCount, tio } from "@/lib/strings/image-occlusion";
 
@@ -564,9 +564,9 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
   useEffect(() => {
     if (!active) return;
     const down = (e: KeyboardEvent) => {
-      if (isTyping(e.target, e) || document.querySelector("[role=dialog]")) return;
+      if (isTyping(e.target, e) || popupOpen()) return;
       // Inside the canvas surround, buttons keep Space and Enter.
-      const onButton = (e.target as HTMLElement | null)?.closest?.("button,[role=menuitem]");
+      const onButton = (e.target as HTMLElement | null)?.closest?.("button");
       if (e.code === "Space" && !onButton) {
         e.preventDefault();
         e.stopPropagation();
@@ -1174,6 +1174,7 @@ function TextEditor({
       onChange={(e) => onChange(e.target.value)}
       onBlur={onDone}
       onKeyDown={(e) => {
+        if (isComposing(e.nativeEvent)) return;
         if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
           e.preventDefault();
           e.stopPropagation();
