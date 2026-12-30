@@ -5,6 +5,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { tr } from "@/lib/i18n";
+
 import type { Mode } from "./config";
 import { clampZoom, type LayoutMode } from "./layout";
 
@@ -35,6 +37,14 @@ interface BrowseLayout {
   setWidth(mode: Mode, key: string, width: number): void;
 }
 
+/** The longest texts of the columns that show a date. A new Card's Due is its position; brackets mean suspended or buried. */
+const DATED: Record<string, () => string[]> = {
+  cardDue: () => ["(0000-00-00)", `(${tr("statistics-due-for-new-card", { number: "00000" })})`, tr("browsing-filtered")],
+  cardMod: () => ["0000-00-00 @ 00:00"],
+  noteCrt: () => ["0000-00-00 @ 00:00"],
+  noteMod: () => ["0000-00-00 @ 00:00"],
+};
+
 export const useBrowseLayout = create<BrowseLayout>()(
   persist(
     (set) => ({
@@ -54,9 +64,10 @@ export const useBrowseLayout = create<BrowseLayout>()(
     }),
     {
       name: "hayaki.browse",
-      version: 3,
+      version: 4,
       // Version 2 narrowed the default sort-field and Deck columns; widths still at the old defaults follow.
       // Version 3 dropped the filter column and sized the editor in pixels, as an inspector.
+      // Version 4 made the date columns as wide as their text.
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<BrowseLayout> & { filtersOpen?: unknown; editorFraction?: unknown };
         if (version < 3) {
@@ -65,8 +76,9 @@ export const useBrowseLayout = create<BrowseLayout>()(
           state.inspectorOpen = true;
           state.inspectorWidth = INSPECTOR_DEFAULT;
         }
-        if (version < 2 && state.widths) {
-          const old: Record<string, number> = { noteFld: 240, question: 240, answer: 240, deck: 170, noteTags: 170 };
+        if (version < 4 && state.widths) {
+          const old: Record<string, number> = { cardDue: 100, cardMod: 100, noteCrt: 100, noteMod: 100 };
+          if (version < 2) Object.assign(old, { noteFld: 240, question: 240, answer: 240, deck: 170, noteTags: 170 });
           for (const mode of ["cards", "notes"] as const) {
             const widths: Record<string, number> = { ...(state.widths[mode] ?? {}) };
             for (const [key, value] of Object.entries(old)) if (widths[key] === value) delete widths[key];
@@ -82,7 +94,22 @@ export const useBrowseLayout = create<BrowseLayout>()(
 const WIDE = new Set(["noteFld", "question", "answer"]);
 const NARROW = new Set(["cardEase", "cardReps", "cardLapses", "cardIvl", "originalPosition", "difficulty", "stability", "retrievability"]);
 
+const measured = new Map<string, number>();
+
+/** A date column's width: its longest text in the cells' type, whatever the language and the font, and their padding. */
+function datedWidth(key: string): number {
+  let width = measured.get(key);
+  if (width === undefined) {
+    const type = document.createElement("canvas").getContext("2d")!;
+    type.font = `13px ${getComputedStyle(document.body).fontFamily}`;
+    width = Math.ceil(Math.max(...DATED[key]().map((text) => type.measureText(text).width))) + 24;
+    measured.set(key, width);
+  }
+  return width;
+}
+
 export function defaultWidth(key: string): number {
+  if (key in DATED) return datedWidth(key);
   if (WIDE.has(key)) return 180;
   if (NARROW.has(key)) return 92;
   if (key === "deck" || key === "noteTags") return 160;
