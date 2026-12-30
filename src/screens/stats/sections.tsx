@@ -154,7 +154,7 @@ export function TodaySection({ data }: SectionProps) {
           </div>
           <div aria-hidden="true">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @min-[640px]:grid-cols-4">
-              <TodayFigure label={tr("browsing-studied-today")} value={num(t.answerCount)} detail={tr("browsing-cards")} />
+              <TodayFigure label={ts("studied")} value={num(t.answerCount)} detail={ts("studiedUnit")} />
               <TodayFigure
                 label={tr("statistics-reviews-time-checkbox")}
                 value={timeSpan(t.answerSecs, true, true, MINUTES_UNIT)}

@@ -24,6 +24,14 @@ vi.mock("./Heatmap", async (importOriginal) => {
   return { ...m, Heatmap: (p: import("./Heatmap").HeatmapProps) => createElement(m.HeatmapBody, { ...p, width: 900, shown: true }) };
 });
 
+// Hayaki's own words in the language that a test asks for; Anki's stay their keys.
+const interfaceLanguage = vi.hoisted(() => ({ now: "en" as "en" | "zh" | "ja" }));
+vi.mock("@/lib/i18n", async (original) => ({
+  ...(await original<object>()),
+  makeStrings: (tables: Record<string, Record<string, string>>) => (key: string, args: Record<string, string> = {}) =>
+    tables[interfaceLanguage.now][key].replace(/\{(\w+)\}/g, (_, name) => args[name]),
+}));
+
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
@@ -68,6 +76,7 @@ const total = (bar: { segments: { value: number }[] }) => bar.segments.reduce((s
 const ends = (line: ChartLine) => [line.points[0][1], line.points.at(-1)![1]];
 
 beforeEach(() => {
+  interfaceLanguage.now = "en";
   charts.length = 0;
   browse.mockClear();
 });
@@ -170,6 +179,17 @@ describe("Today", () => {
     expect(figures(html).map(([, value]) => value)).toEqual(["57", "statistics-elapsed-time-minutes", "6", "15/19"]);
     expect(figures(html).map(([, , detail]) => detail).slice(2)).toEqual(["10.53%", "78.95%"]);
     for (const sentence of ["statistics-studied-today", "statistics-today-again-count", "statistics-today-type-counts", "statistics-today-correct-mature"]) expect(html).toContain(sentence);
+  });
+
+  it.each([
+    ["en", ["Studied", "57", "Cards"]],
+    ["zh", ["今天学习", "57", "张卡片"]],
+    ["ja", ["学習済み", "57", "枚"]],
+  ] as const)("reads as a phrase from label to unit: %s", (language, studied) => {
+    interfaceLanguage.now = language;
+    const { html } = draw(TodaySection, { today });
+    expect(figures(html)[0]).toEqual(studied);
+    expect(html).toContain("<p>statistics-studied-today</p>");
   });
 
   it("lists only the kinds that were studied", () => {
