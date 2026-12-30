@@ -315,6 +315,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
           aria-label={tr("deck-config-name-prompt")}
           value={namePrompt?.value ?? ""}
           onChange={(e) => namePrompt && setNamePrompt({ ...namePrompt, value: e.target.value })}
+          onFocus={(e) => e.target.select()}
           onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && namePrompt?.value.trim() && submitName()}
         />
       </Dialog>

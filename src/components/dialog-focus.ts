@@ -6,7 +6,8 @@
 /**
  * A dialog opens with focus on its first real control, never on the close
  * button: an explicit `autoFocus` or `data-autofocus` wins, then the first
- * field, then the primary action.
+ * field, then the primary action. The text of that field is selected, so typing
+ * replaces it; an `autoFocus` field sees to that itself.
  */
 export function focusFirstControl(event: Event): void {
   const content = event.currentTarget as HTMLElement | null;
@@ -21,6 +22,7 @@ export function focusFirstControl(event: Event): void {
   // itself rather than the close button.
   event.preventDefault();
   (pick ?? content).focus();
+  if (pick instanceof HTMLInputElement) pick.select();
 }
 
 /** What has the focus; for an item of a menu, which closes, the button the menu hangs from. */

@@ -3,12 +3,13 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { returnFocus } from "./dialog-focus";
+import { focusFirstControl, returnFocus } from "./dialog-focus";
 
 /** As much of an element as the focus needs. `is` lists the selectors it answers to. */
 class FakeElement {
   children: FakeElement[] = [];
   disabled = false;
+  selected = false;
   constructor(
     public name: string,
     public is: string[] = [],
@@ -36,7 +37,11 @@ class FakeElement {
   }
 }
 class FakeButton extends FakeElement {}
-class FakeInput extends FakeElement {}
+class FakeInput extends FakeElement {
+  select() {
+    this.selected = true;
+  }
+}
 
 let page: FakeElement;
 let focused: FakeElement;
@@ -47,6 +52,7 @@ beforeEach(() => {
   scrolledTo = [];
   vi.stubGlobal("HTMLElement", FakeElement);
   vi.stubGlobal("HTMLButtonElement", FakeButton);
+  vi.stubGlobal("HTMLInputElement", FakeInput);
   vi.stubGlobal("document", {
     body: page,
     get activeElement() {
@@ -108,4 +114,12 @@ it("stays in the dialog that is still open when nothing there can take it back",
 it("goes home once the dialog that had the focus has closed too", () => {
   browse();
   expect(close(new FakeButton("Cancel, gone"))).toBe("table");
+});
+
+it("opens a dialog with the text of its first field selected, for typing to replace", () => {
+  const content = dialog("Browser Appearance");
+  const field = content.add(new FakeInput("template", ["input:not([type=hidden]):not([disabled])"]));
+  focusFirstControl({ currentTarget: content, preventDefault: () => undefined } as unknown as Event);
+  expect(focused.name).toBe("template");
+  expect(field.selected).toBe(true);
 });
