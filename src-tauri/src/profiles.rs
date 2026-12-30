@@ -198,7 +198,7 @@ impl Held<'_> {
         if reopened.is_err() {
             self.set(None);
         }
-        reopened.map_err(|err| err.to_string())
+        reopened.map_err(error_text)
     }
 
     /// Opens `profile`'s collection; nothing may be open.
@@ -258,7 +258,7 @@ fn back_up_copy(core: &Core, profile: &OpenProfile) -> Result<(), String> {
     result
 }
 
-/// Why a collection did not open or a backup was not written. The core's own
+/// Why the core did not open, back up, export or import a collection. Its own
 /// text for these errors is only their type.
 fn error_text(err: AnkiError) -> String {
     match err {
@@ -652,7 +652,7 @@ fn export_collection(core: &Core, held: &Held, out_path: String, include_media: 
             legacy,
         });
     let reopened = held.reopen(core, &profile);
-    result.map_err(|err| err.to_string())?;
+    result.map_err(error_text)?;
     reopened
 }
 
@@ -680,7 +680,7 @@ pub fn replace_collection(core: &Core, held: &Held, path: String) -> Result<(), 
             })
         });
     let reopened = held.reopen(core, &profile);
-    result.map_err(|err| err.to_string())?;
+    result.map_err(error_text)?;
     reopened
 }
 
@@ -1092,7 +1092,9 @@ mod tests {
 
         let repair = break_collection(&a);
         let out = root.join("export.colpkg").to_string_lossy().into_owned();
-        assert!(export_collection(&core, &session.hold(), out, false, false).is_err());
+        let refused = export_collection(&core, &session.hold(), out, false, false).unwrap_err();
+        assert_ne!(refused, "FileIoError", "it says why, not only what type of error");
+        assert_ne!(session.hold().reopen(&core, &a), Err("DbError".into()));
         repair();
         assert!(session.current().is_none(), "the collection is not open");
 
