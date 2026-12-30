@@ -17,6 +17,8 @@ export interface CardFrameContent {
   bodyClass: string;
   side: "question" | "answer";
   frame: { dark: boolean; vars: Record<string, string>; dir: "ltr" | "rtl"; lang: string };
+  /** Loads MathJax once this side is up, for the side after it. A side with maths loads it by itself. */
+  preloadMath?: boolean;
   flag?: number;
   marked?: boolean;
 }
@@ -106,7 +108,7 @@ export const CardFrame = forwardRef<CardFrameHandle, Props>(function CardFrame(
       bodyClass: content.bodyClass,
       side: content.side,
       frame: content.frame,
-      preloadMath: true,
+      preloadMath: content.preloadMath,
     });
   }, [ready, content?.html, content?.css, content?.bodyClass, content?.side, frameKey, post]);
 

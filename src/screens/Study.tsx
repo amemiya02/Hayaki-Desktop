@@ -67,8 +67,9 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       bodyClass: night ? r.bodyClass.includes("nightMode") ? r.bodyClass : `${r.bodyClass} nightMode night_mode` : r.bodyClass.replace(/\s*nightMode night_mode/, ""),
       side: answerSide ? "answer" : "question",
       frame: { dark: night, vars: cardFrameVars(theme, resolved), dir: direction(), lang: firstLanguage() },
+      preloadMath: r.hasMath || s.mathNext,
     }, injections);
-  }, [s.rendered, s.phase, s.answerHtml, night, theme, resolved, injections]);
+  }, [s.rendered, s.phase, s.answerHtml, s.mathNext, night, theme, resolved, injections]);
   const content = useMemo<CardFrameContent | null>(
     () => (baseContent ? { ...baseContent, flag: s.flag, marked: s.marked } : null),
     [baseContent, s.flag, s.marked],

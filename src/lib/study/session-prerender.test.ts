@@ -132,6 +132,33 @@ describe("the Card rendered ahead", () => {
   });
 });
 
+describe("MathJax", () => {
+  it("is asked for while the answer before a Card with maths is up, and never for Cards without", async () => {
+    await session().start(null, false);
+    await settled();
+    await session().reveal(null);
+    expect(session()).toMatchObject({ rendered: { hasMath: false }, mathNext: false });
+
+    fronts["3"] = "third \\(x^2\\)";
+    core.getQueuedCards.mockResolvedValue(queue(queued(2n), queued(3n)));
+    await session().answer(Rating.GOOD);
+    await settled();
+    await session().reveal(null);
+    expect(session()).toMatchObject({ rendered: { question: "second", hasMath: false }, mathNext: true });
+
+    core.getQueuedCards.mockResolvedValue(queue(queued(3n), queued(1n)));
+    await session().answer(Rating.GOOD);
+    expect(session()).toMatchObject({ rendered: { hasMath: true }, mathNext: false });
+  });
+
+  it("is not waited for: a next Card still being rendered loads it itself", async () => {
+    core.renderExistingCard.mockImplementation(({ cardId }: { cardId: bigint }) => (cardId === 2n ? new Promise(() => undefined) : Promise.resolve(side(fronts["1"]))));
+    await session().start(null, false);
+    await session().reveal(null);
+    expect(session()).toMatchObject({ phase: "answer", mathNext: false });
+  });
+});
+
 describe("starting a session", () => {
   it("reports a Deck that cannot be selected instead of loading for ever", async () => {
     core.setCurrentDeck.mockRejectedValue(new Error("No such deck"));

@@ -73,6 +73,8 @@ interface SessionState {
   queued: QueuedCards_QueuedCard | null;
   rendered: RenderedCard | null;
   answerHtml: string | null;
+  /** Whether the next Card needs MathJax: known with the answer, so it can load while that is read. */
+  mathNext: boolean;
   /** What was typed into a type-in answer, kept so a redraw compares it again. */
   typed: string | null;
   /** What is left to study; null until the queue was read. */
@@ -152,6 +154,8 @@ let nightMode = false;
 interface Ahead {
   cardId: bigint;
   rendered: Promise<RenderedCard>;
+  /** Once rendered: whether it needs MathJax. */
+  hasMath: boolean;
   /** What the answer buttons say for `states`; other states need their own. */
   states: SchedulingStates | undefined;
   intervals: Promise<string[]>;
@@ -196,13 +200,17 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
   /** Starts preparing a Card. A failure waits here, unreported, until the Card is actually shown. */
   function prepare({ card, states }: QueuedCards_QueuedCard): Ahead | null {
     if (!card) return null;
-    const work = {
+    const work: Ahead = {
       cardId: card.id,
       rendered: renderCard(card, nightMode, renderOptions()),
+      hasMath: false,
       states,
       intervals: describeIntervals(states),
     };
-    work.rendered.catch(() => undefined);
+    work.rendered.then(
+      (rendered) => (work.hasMath = rendered.hasMath),
+      () => undefined,
+    );
     work.intervals.catch(() => undefined);
     return work;
   }
@@ -263,6 +271,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         queued: first,
         rendered,
         answerHtml,
+        mathNext: false,
         typed: null,
         counts,
         intervals,
@@ -351,6 +360,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     queued: null,
     rendered: null,
     answerHtml: null,
+    mathNext: false,
     typed: null,
     counts: null,
     intervals: [],
@@ -458,7 +468,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       if (!rendered || phase !== "question") return;
       const answerHtml = await renderAnswer(rendered, typed);
       if (get().rendered !== rendered || get().phase !== "question") return;
-      set({ phase: "answer", answerHtml, typed, revealedAt: performance.now() });
+      set({ phase: "answer", answerHtml, mathNext: !!ahead?.hasMath, typed, revealedAt: performance.now() });
       const shown = get().queued?.card;
       if (shown) emitReviewerEvent({ name: "reviewer.answerShown", cardId: shown.id, noteId: shown.noteId });
     },
