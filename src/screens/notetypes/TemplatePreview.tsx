@@ -117,14 +117,12 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
           onChange={setSide}
         />
         {cloze && numbers.length > 1 && (
-          <div className="w-[140px] [&_button]:w-full">
-            <SelectField
-              label={tn("clozeCard")}
-              value={clozeNumber}
-              choices={numbers.map((n) => ({ value: n, label: tr("card-templates-card", { val: n }) }))}
-              onChange={setClozeNumber}
-            />
-          </div>
+          <SelectField
+            label={tn("clozeCard")}
+            value={clozeNumber}
+            choices={numbers.map((n) => ({ value: n, label: tr("card-templates-card", { val: n }) }))}
+            onChange={setClozeNumber}
+          />
         )}
         <Menu>
           <MenuTrigger asChild>
