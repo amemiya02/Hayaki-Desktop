@@ -25,6 +25,7 @@ import { closeDrafts, reopenDrafts } from "./note-draft";
 import { queryClient } from "./queries";
 import { replaceCollection } from "./replace-collection";
 import { tl } from "./strings/lifecycle";
+import { ts } from "./strings/shell";
 import { useSync } from "./sync";
 
 type Status = "starting" | "choose-profile" | "ready" | "error";
@@ -61,7 +62,9 @@ export const useApp = create<AppState>((set, get) => {
   async function boot() {
     try {
       const [info] = await Promise.all([appInfo(), setupI18n()]);
-      const state = await listProfiles();
+      const state = await listProfiles().catch((error: unknown) => {
+        throw new Error(ts("profilesUnreadable", { reason: errorMessage(error) }));
+      });
       set({ info, profiles: state.profiles });
       const target = state.profiles.find((p) => p.id === state.lastOpened) ?? (state.profiles.length === 1 ? state.profiles[0] : null);
       if (state.profiles.length === 0) {

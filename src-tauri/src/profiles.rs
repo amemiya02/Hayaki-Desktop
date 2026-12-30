@@ -6,6 +6,7 @@
 //! `collection.media`, its database `collection.media.db2` and `backups`.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
@@ -214,11 +215,17 @@ fn data_root(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(root)
 }
 
-fn read_file(root: &Path) -> ProfilesFile {
-    fs::read(root.join("profiles.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+/// The list of profiles; empty only when there is no file yet. One that is
+/// locked or damaged is an error: taken for empty, the next change would
+/// write a list without the profiles in it.
+fn read_file(root: &Path) -> Result<ProfilesFile, String> {
+    let path = root.join("profiles.json");
+    let file = match fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|err| err.to_string()),
+        Err(err) if err.kind() == ErrorKind::NotFound => Ok(ProfilesFile::default()),
+        Err(err) => Err(err.to_string()),
+    };
+    file.map_err(|err| format!("{}: {err}", path.display()))
 }
 
 /// Writes `value` as JSON to `path` through a temporary file of its own,
@@ -255,7 +262,7 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
 fn update_file<T>(root: &Path, change: impl FnOnce(&mut ProfilesFile) -> Result<T, String>) -> Result<T, String> {
     static LOCK: Mutex<()> = Mutex::new(());
     let _guard = LOCK.lock().unwrap_or_else(|poison| poison.into_inner());
-    let mut file = read_file(root);
+    let mut file = read_file(root)?;
     let value = change(&mut file)?;
     write_json(&root.join("profiles.json"), &file)?;
     Ok(value)
@@ -310,7 +317,7 @@ fn validate_name(name: &str, existing: &[ProfileMeta], except: Option<&str>) -> 
 
 fn state(app: &AppHandle, session: &Session) -> Result<ProfilesState, String> {
     let root = data_root(app)?;
-    let file = read_file(&root);
+    let file = read_file(&root)?;
     Ok(ProfilesState {
         profiles: file.profiles,
         last_opened: file.last_opened,
@@ -510,7 +517,7 @@ pub async fn profile_open(app: AppHandle, id: String) -> Result<OpenProfile, Str
     blocking(handle, move |core, session| {
         let held = session.hold();
         let root = data_root(&app)?;
-        let meta = read_file(&root)
+        let meta = read_file(&root)?
             .profiles
             .into_iter()
             .find(|p| p.id == id)
@@ -946,7 +953,7 @@ mod tests {
         });
         assert_eq!(errors, Vec::<String>::new());
 
-        let file = read_file(root);
+        let file = read_file(root).unwrap();
         let mut names: Vec<_> = file.profiles.iter().map(|p| p.name.clone()).collect();
         names.sort();
         let mut expected: Vec<_> = (0..8).map(|n| format!("Profile {n}")).collect();
@@ -960,6 +967,38 @@ mod tests {
             .filter(|name| name != "profiles" && name != "profiles.json")
             .collect();
         assert_eq!(leftovers, Vec::<String>::new(), "no temporary file is left behind");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_damaged_profile_list_is_reported_and_left_alone() {
+        let root = temp_root("damaged-list");
+        let path = root.join("profiles.json");
+        let first = create_profile(&root, "First").unwrap();
+        let whole = fs::read(&path).unwrap();
+        let damaged = &whole[..whole.len() / 2];
+        fs::write(&path, damaged).unwrap();
+
+        let refused = create_profile(&root, "Second").map(|profile| profile.name);
+        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json")), "{refused:?}");
+        assert!(set_last_opened(&root, &first.id).is_err());
+        assert_eq!(fs::read(&path).unwrap(), damaged, "the file is as it was");
+        assert!(!root.join("profiles").join("Second").exists());
+
+        // Put right, it lists the profile again.
+        fs::write(&path, whole).unwrap();
+        create_profile(&root, "Second").unwrap();
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_profile_list_that_cannot_be_read_is_not_an_empty_one() {
+        let root = temp_root("unreadable-list");
+        // Reading a folder fails on every system, as a file another program has locked does on Windows.
+        fs::create_dir(root.join("profiles.json")).unwrap();
+        let refused = create_profile(&root, "Second").map(|profile| profile.name);
+        assert!(refused.as_ref().is_err_and(|err| err.contains("profiles.json")), "{refused:?}");
+        assert!(!root.join("profiles").join("Second").exists());
         let _ = fs::remove_dir_all(root);
     }
 

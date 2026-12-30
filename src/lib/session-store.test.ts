@@ -86,6 +86,22 @@ describe("a collection another program has open", () => {
   });
 });
 
+describe("a list of profiles that cannot be read", () => {
+  it("is reported as such, not taken for a first run", async () => {
+    const reason = "/data/profiles.json: expected value at line 1 column 1";
+    invoke.mockReset();
+    shell((id) => Promise.resolve(profile(id)));
+    const answer = invoke.getMockImplementation()!;
+    invoke.mockImplementation((command: string, args?: { id?: string }) => (command === "profiles_list" ? Promise.reject(reason) : answer(command, args)));
+    useApp.setState({ status: "starting", profile: null, profiles: [], firstRun: false, error: null });
+    await useApp.getState().boot();
+    const { status, firstRun, error } = useApp.getState();
+    expect({ status, firstRun }).toEqual({ status: "error", firstRun: false });
+    expect(error).toMatch(/list of profiles.*Nothing was changed/);
+    expect(error).toContain(reason);
+  });
+});
+
 describe("a profile that does not open", () => {
   it("leaves the way to the other profiles, with nothing to close or sync", async () => {
     const closes = vi.fn(() => Promise.resolve());
