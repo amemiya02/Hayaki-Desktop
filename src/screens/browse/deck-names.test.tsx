@@ -35,7 +35,7 @@ it("Change Deck opens beside the scope bar, which lists the Decks in its own way
   const read = () => Promise.all(client.getQueryCache().getAll().map((query) => query.fetch()));
 
   const scopeBar = <ScopeBar search="" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} view={null} />;
-  const dialog = <ChangeDeckDialog onClose={() => undefined} onSubmit={async () => undefined} />;
+  const dialog = <ChangeDeckDialog about="" onClose={() => undefined} onSubmit={async () => undefined} />;
   render(scopeBar);
   await read();
   render(dialog);

@@ -16,7 +16,7 @@ import { tb } from "@/lib/strings/browse";
 
 import { errorText, FieldLabel } from "./dialogs";
 import { allFieldNames, findDuplicates, type DuplicateGroup } from "./duplicates";
-import { idSearch } from "./search";
+import { idSearch, plainLabel } from "./search";
 
 /** The last choices, kept for the session as Anki does. */
 const last = { field: "", filter: "" };
@@ -103,7 +103,7 @@ export function FindDuplicatesDialog({ onClose, onSearch }: { onClose: () => voi
         }}
       >
         <div>
-          <FieldLabel htmlFor="browse-dupes-field">{tr("browsing-search-in")}</FieldLabel>
+          <FieldLabel htmlFor="browse-dupes-field">{plainLabel(tr("browsing-search-in"))}</FieldLabel>
           <SelectField id="browse-dupes-field" value={field} disabled={!fields} onChange={(e) => setField(e.target.value)}>
             {(fields ?? []).map((name) => (
               <option key={name} value={name}>
@@ -113,7 +113,7 @@ export function FindDuplicatesDialog({ onClose, onSearch }: { onClose: () => voi
           </SelectField>
         </div>
         <div>
-          <FieldLabel htmlFor="browse-dupes-filter">{tr("browsing-optional-filter")}</FieldLabel>
+          <FieldLabel htmlFor="browse-dupes-filter">{plainLabel(tr("browsing-optional-filter"))}</FieldLabel>
           <TextField id="browse-dupes-filter" value={filter} placeholder="deck:current" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
         </div>
         {/* Enter in either control searches. */}

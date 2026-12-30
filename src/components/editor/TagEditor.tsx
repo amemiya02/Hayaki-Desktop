@@ -28,7 +28,17 @@ interface Props {
   onChange: (tags: string[]) => void;
   onBlur?: () => void;
   className?: string;
+  /** For the label that names the field; without one it names itself. */
+  id?: string;
+  /** Completes the tag being typed; from the collection's tags unless given. */
+  complete?: (typed: string) => Promise<string[]>;
+  /** What is typed but not yet a tag. */
+  onTyping?: (text: string) => void;
+  /** For a dialog that only asks for tags: Enter ends it, and the completions open below the field, over its edge. */
+  onSubmit?: (tags: string[]) => void;
 }
+
+const fromCollection = async (typed: string) => (await core.completeTag({ input: typed, matchLimit: 12 })).tags;
 
 function TagText({ tag }: { tag: string }) {
   const levels = tagLevels(tag);
@@ -44,15 +54,18 @@ function TagText({ tag }: { tag: string }) {
   );
 }
 
-export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({ tags, onChange, onBlur, className }, ref) {
+export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
+  { tags, onChange, onBlur, className, id, complete = fromCollection, onTyping, onSubmit },
+  ref,
+) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [highlight, setHighlight] = useState(-1);
   const [focused, setFocused] = useState(false);
   const composing = useRef(false);
-  const latest = useRef({ tags, text });
-  latest.current = { tags, text };
+  const latest = useRef({ tags, text, complete });
+  latest.current = { tags, text, complete };
 
   const commitText = (value: string, base = latest.current.tags): string[] => {
     const added = splitTags(value);
@@ -70,6 +83,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
     commit: () => (latest.current.text.trim() ? commitText(latest.current.text) : latest.current.tags),
   }));
 
+  useEffect(() => onTyping?.(text), [text, onTyping]);
+
   // Suggestions for the tag being typed.
   useEffect(() => {
     const typed = normalizeTag(text);
@@ -79,12 +94,14 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
     }
     let live = true;
     const timer = window.setTimeout(() => {
-      core
-        .completeTag({ input: typed, matchLimit: 12 })
-        .then((reply) => {
+      latest.current
+        .complete(typed)
+        .then((found) => {
           if (!live) return;
           const present = new Set(latest.current.tags.map((t) => t.toLowerCase()));
-          setSuggestions(reply.tags.filter((t) => !present.has(t.toLowerCase())));
+          const rest = found.filter((t) => !present.has(t.toLowerCase()));
+          // A tag typed out needs no completion, least of all one that covers a dialog's buttons.
+          setSuggestions(rest.length === 1 && rest[0] === typed ? [] : rest);
           setHighlight(-1);
         })
         .catch(() => live && setSuggestions([]));
@@ -108,7 +125,7 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
   const open = focused && suggestions.length > 0;
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn(!onSubmit && "relative", className)}>
       <div
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) {
@@ -150,13 +167,14 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
         ))}
         <input
           ref={input}
+          id={id}
           value={text}
-          aria-label={tr("editing-tags")}
+          aria-label={id ? undefined : tr("editing-tags")}
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls="tag-suggestions"
           role="combobox"
-          placeholder={tags.length ? "" : tr("editing-tags-add")}
+          placeholder={tags.length || id ? "" : tr("editing-tags-add")}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -200,9 +218,13 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
               });
               return;
             }
-            if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+            if (e.key === "Enter" && (onSubmit || (!e.ctrlKey && !e.metaKey))) {
               e.preventDefault();
-              commitText(open && highlight >= 0 ? suggestions[highlight] : text);
+              if (open && highlight >= 0) commitText(suggestions[highlight]);
+              else {
+                const next = commitText(text);
+                onSubmit?.(next);
+              }
               return;
             }
             if (e.key === "Enter") {
@@ -238,7 +260,11 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
           id="tag-suggestions"
           data-tag-suggestions=""
           role="listbox"
-          className="absolute inset-x-0 bottom-full z-30 mb-1.5 max-h-[220px] overflow-auto rounded-[10px] border border-line bg-raised p-1 shadow-pop animate-pop-in"
+          className={cn(
+            "absolute z-30 max-h-[220px] overflow-auto rounded-[10px] border border-line bg-raised p-1 shadow-pop animate-pop-in",
+            // Placed in the dialog, not in its body, which would cut it off.
+            onSubmit ? "inset-x-5 mt-1.5" : "inset-x-0 bottom-full mb-1.5",
+          )}
         >
           {suggestions.map((tag, i) => (
             <li

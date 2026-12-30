@@ -38,6 +38,7 @@ import { GradeNowDialog } from "./GradeNow";
 import type { ActionId } from "./keys";
 import { PreviewDialog } from "./Preview";
 import { idSearch } from "./search";
+import { selectionLine } from "./selected";
 import { clearUnusedTags } from "./sidebar-ops";
 
 const QUEUE_SUSPENDED = -1;
@@ -117,13 +118,14 @@ async function queueBounds(): Promise<{ top: number; bottom: number } | null> {
   return { top: Math.max(0, Math.min(first.due, last.due)), bottom: Math.max(first.due, last.due) };
 }
 
+/** `about` names the Cards or Notes the dialog acts on. */
 type DialogState =
-  | { kind: "deck"; cardIds: bigint[] }
-  | { kind: "tags"; remove: boolean; noteIds: bigint[] }
-  | { kind: "due"; cardIds: bigint[] }
-  | { kind: "forget"; cardIds: bigint[] }
+  | { kind: "deck"; about: string; cardIds: bigint[] }
+  | { kind: "tags"; about: string; remove: boolean; noteIds: bigint[] }
+  | { kind: "due"; about: string; cardIds: bigint[] }
+  | { kind: "forget"; about: string; cardIds: bigint[] }
   | { kind: "reposition"; cardIds: bigint[]; queue: { top: number; bottom: number } | null }
-  | { kind: "find"; noteIds: bigint[] }
+  | { kind: "find"; about: string; noteIds: bigint[] }
   | { kind: "grade"; cardIds: bigint[] }
   | { kind: "dupes" }
   | { kind: "preview"; cardIds: bigint[]; start: number };
@@ -166,16 +168,25 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       toast(tr("browsing-no-selection"));
       return;
     }
+    /** The selection as the Cards or the Notes a dialog acts on, and its words for them. */
+    const cards = async () => {
+      const cardIds = await cardIdsFor(mode, rows);
+      return { cardIds, about: selectionLine("cards", cardIds.length, mode, rows.length) };
+    };
+    const notes = async () => {
+      const noteIds = await noteIdsFor(mode, rows);
+      return { noteIds, about: selectionLine("notes", noteIds.length, mode, rows.length) };
+    };
     try {
       switch (id) {
         case "changeDeck":
-          setDialog({ kind: "deck", cardIds: await cardIdsFor(mode, rows) });
+          setDialog({ kind: "deck", ...(await cards()) });
           break;
         case "setDue":
-          setDialog({ kind: "due", cardIds: await cardIdsFor(mode, rows) });
+          setDialog({ kind: "due", ...(await cards()) });
           break;
         case "forget":
-          setDialog({ kind: "forget", cardIds: await cardIdsFor(mode, rows) });
+          setDialog({ kind: "forget", ...(await cards()) });
           break;
         case "reposition": {
           const cardIds = await cardIdsFor(mode, rows);
@@ -189,10 +200,10 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
         }
         case "addTags":
         case "removeTags":
-          setDialog({ kind: "tags", remove: id === "removeTags", noteIds: await noteIdsFor(mode, rows) });
+          setDialog({ kind: "tags", remove: id === "removeTags", ...(await notes()) });
           break;
         case "findReplace":
-          setDialog({ kind: "find", noteIds: await noteIdsFor(mode, rows) });
+          setDialog({ kind: "find", ...(await notes()) });
           break;
         case "gradeNow":
           setDialog({ kind: "grade", cardIds: await cardIdsFor(mode, rows) });
@@ -306,6 +317,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "deck":
         element = (
           <ChangeDeckDialog
+            about={dialog.about}
             onClose={close}
             onSubmit={async (deckId) => {
               const out = await core.setDeck({ cardIds: dialog.cardIds, deckId });
@@ -317,7 +329,9 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "tags":
         element = (
           <TagsDialog
+            about={dialog.about}
             remove={dialog.remove}
+            noteIds={dialog.noteIds}
             onClose={close}
             onSubmit={async (tags) => {
               const out = dialog.remove
@@ -331,6 +345,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "due":
         element = (
           <SetDueDialog
+            about={dialog.about}
             count={dialog.cardIds.length}
             onClose={close}
             onSubmit={async (days) => {
@@ -343,6 +358,8 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "forget":
         element = (
           <ForgetDialog
+            about={dialog.about}
+            count={dialog.cardIds.length}
             onClose={close}
             onSubmit={async (restorePosition, resetCounts) => {
               await core.scheduleCardsAsNew({
@@ -360,6 +377,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "reposition":
         element = (
           <RepositionDialog
+            count={dialog.cardIds.length}
             queue={dialog.queue}
             onClose={close}
             onSubmit={async (v) => {
@@ -378,6 +396,7 @@ export function useBrowseActions(ctx: Omit<ActionContext, "run">, current: Curre
       case "find":
         element = (
           <FindReplaceDialog
+            about={dialog.about}
             noteIds={dialog.noteIds}
             onClose={close}
             onSubmit={async (v) => {

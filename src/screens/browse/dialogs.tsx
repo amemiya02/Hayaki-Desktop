@@ -1,13 +1,18 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** The browser's small dialogs, worded like Anki's (`aqt/forms/*.ui`). */
+/**
+ * The browser's small dialogs, worded like Anki's (`aqt/forms/*.ui`). `about`
+ * says under the title what they act on.
+ */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
-import { Button, Checkbox, cn, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
+import { TagEditor, type TagEditorHandle } from "@/components/editor/TagEditor";
+import { normalizeTag } from "@/components/editor/tags";
+import { Button, Checkbox, cn, Dialog, NumberField, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { ScheduleCardsAsNewRequest_Context } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -15,6 +20,7 @@ import { localeCompare, tr, trLabel } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import { plainLabel } from "./search";
+import { readTags } from "./selected";
 
 import { errorMessage, isComposing } from "@/lib/dom";
 
@@ -60,7 +66,7 @@ export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor
 
 /* ------------------------------ Change Deck ------------------------------ */
 
-export function ChangeDeckDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (deckId: bigint) => Promise<void> }) {
+export function ChangeDeckDialog({ about, onClose, onSubmit }: { about: string; onClose: () => void; onSubmit: (deckId: bigint) => Promise<void> }) {
   const { data } = useQuery({
     // Not the scope bar's ["browse", "deckNames"]: that one holds names only, filtered Decks too.
     queryKey: ["browse", "deckNames", "normal"],
@@ -91,10 +97,11 @@ export function ChangeDeckDialog({ onClose, onSubmit }: { onClose: () => void; o
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("browsing-change-deck")}
+      description={about}
       width={460}
       footer={<Footer busy={busy} label={tr("browsing-move-cards")} disabled={!chosen} onCancel={onClose} onConfirm={submit} />}
     >
-      <FieldLabel htmlFor="browse-deck-filter">{tr("browsing-move-cards-to-deck")}</FieldLabel>
+      <FieldLabel htmlFor="browse-deck-filter">{plainLabel(tr("browsing-move-cards-to-deck"))}</FieldLabel>
       <TextField
         id="browse-deck-filter"
         autoFocus
@@ -149,33 +156,63 @@ export function ChangeDeckDialog({ onClose, onSubmit }: { onClose: () => void; o
 
 /* ------------------------------ Tags ------------------------------ */
 
-export function TagsDialog({ remove, onClose, onSubmit }: { remove: boolean; onClose: () => void; onSubmit: (tags: string) => Promise<void> }) {
-  const [tags, setTags] = useState("");
+export function TagsDialog({
+  about,
+  remove,
+  noteIds,
+  onClose,
+  onSubmit,
+}: {
+  about: string;
+  remove: boolean;
+  noteIds: bigint[];
+  onClose: () => void;
+  onSubmit: (tags: string) => Promise<void>;
+}) {
+  const editor = useRef<TagEditorHandle>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [typed, setTyped] = useState("");
   const { busy, run } = useSubmit(onClose);
-  const submit = () => tags.trim() && run(() => onSubmit(tags.trim()));
+  const submit = (all: string[]) => all.length > 0 && void run(() => onSubmit(all.join(" ")));
+
+  // Only a tag some selected Note has can be removed. They are offered from the first Notes read on.
+  const present = useRef(new Set<string>());
+  useEffect(() => {
+    if (!remove) return;
+    let open = true;
+    void readTags(noteIds, present.current, () => !open).catch(() => undefined);
+    return () => {
+      open = false;
+    };
+  }, [remove, noteIds]);
+  const completePresent = async (text: string) =>
+    (await core.completeTag({ input: text, matchLimit: 100_000 })).tags.filter((tag) => present.current.has(tag.toLowerCase())).slice(0, 12);
+
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
       title={plainLabel(tr(remove ? "browsing-remove-tags" : "browsing-add-tags2"))}
+      description={about}
       footer={
         <Footer
           busy={busy}
           label={remove ? tr("actions-remove-tag") : tr("actions-add")}
-          disabled={!tags.trim()}
+          disabled={!tags.length && !normalizeTag(typed)}
           onCancel={onClose}
-          onConfirm={submit}
+          onConfirm={() => submit(editor.current!.commit())}
         />
       }
     >
-      <FieldLabel htmlFor="browse-tags">{tr(remove ? "browsing-enter-tags-to-delete" : "browsing-enter-tags-to-add")}</FieldLabel>
-      <TextField
+      <FieldLabel htmlFor="browse-tags">{plainLabel(tr(remove ? "browsing-enter-tags-to-delete" : "browsing-enter-tags-to-add"))}</FieldLabel>
+      <TagEditor
+        ref={editor}
         id="browse-tags"
-        autoFocus
-        value={tags}
-        onChange={(e) => setTags(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
-        spellCheck={false}
+        tags={tags}
+        onChange={setTags}
+        onTyping={setTyped}
+        complete={remove ? completePresent : undefined}
+        onSubmit={submit}
       />
     </Dialog>
   );
@@ -184,11 +221,13 @@ export function TagsDialog({ remove, onClose, onSubmit }: { remove: boolean; onC
 /* ------------------------------ Set Due Date ------------------------------ */
 
 export function SetDueDialog({
+  about,
   count,
   context = "browser",
   onClose,
   onSubmit,
 }: {
+  about?: string;
   count: number;
   context?: "browser" | "reviewer";
   onClose: () => void;
@@ -217,6 +256,7 @@ export function SetDueDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("actions-set-due-date")}
+      description={about}
       footer={<Footer busy={busy} label={tr("actions-set-due-date")} disabled={!days.trim()} onCancel={onClose} onConfirm={submit} />}
     >
       <FieldLabel htmlFor="set-due-days">{tr("scheduling-set-due-date-prompt", { cards: count })}</FieldLabel>
@@ -243,10 +283,14 @@ export function SetDueDialog({
 /* ------------------------------ Reset (Forget) ------------------------------ */
 
 export function ForgetDialog({
+  about,
+  count = 1,
   context = "browser",
   onClose,
   onSubmit,
 }: {
+  about?: string;
+  count?: number;
   context?: "browser" | "reviewer";
   onClose: () => void;
   onSubmit: (restorePosition: boolean, resetCounts: boolean) => Promise<void>;
@@ -270,7 +314,15 @@ export function ForgetDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("actions-forget-card")}
-      footer={<Footer busy={busy} label={tr("actions-forget-card")} onCancel={onClose} onConfirm={() => void run(() => onSubmit(restore, reset))} />}
+      description={about}
+      footer={
+        <Footer
+          busy={busy}
+          label={count === 1 ? tr("actions-forget-card") : tb("resetCards", { count })}
+          onCancel={onClose}
+          onConfirm={() => void run(() => onSubmit(restore, reset))}
+        />
+      }
     >
       <Checkbox checked={restore} onChange={setRestore}>
         {tr("scheduling-restore-position")}
@@ -292,16 +344,21 @@ export interface RepositionValues {
 }
 
 export function RepositionDialog({
+  count,
   queue,
   onClose,
   onSubmit,
 }: {
+  /** The new Cards among the selected ones. */
+  count: number;
   queue: { top: number; bottom: number } | null;
   onClose: () => void;
   onSubmit: (values: RepositionValues) => Promise<void>;
 }) {
-  const [start, setStart] = useState("0");
-  const [step, setStep] = useState("1");
+  const [order, setOrder] = useState({ start: 0, step: 1 });
+  /** The values before they are rendered: one Enter in a field commits and submits. */
+  const latest = useRef(order);
+  const change = (part: Partial<typeof order>) => setOrder((latest.current = { ...latest.current, ...part }));
   const [randomize, setRandomize] = useState(false);
   const [shift, setShift] = useState(false);
   const { busy, run } = useSubmit(onClose);
@@ -314,16 +371,16 @@ export function RepositionDialog({
       })
       .catch(() => undefined);
   }, []);
-  const startN = Number.parseInt(start, 10);
-  const stepN = Number.parseInt(step, 10);
-  const valid = Number.isFinite(startN) && startN >= 0 && Number.isFinite(stepN) && stepN >= 1;
-  const submit = () => valid && run(() => onSubmit({ start: startN, step: stepN, randomize, shift }));
+  const submit = () => run(() => onSubmit({ ...latest.current, randomize, shift }));
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("browsing-reposition-new-cards")}
-      footer={<Footer busy={busy} label={tr("actions-reposition")} disabled={!valid} onCancel={onClose} onConfirm={submit} />}
+      description={tb(count === 1 ? "newCardsSelectedOne" : "newCardsSelected", { count })}
+      footer={
+        <Footer busy={busy} label={count === 1 ? tr("actions-reposition") : tb("repositionCards", { count })} onCancel={onClose} onConfirm={() => void submit()} />
+      }
     >
       {queue && (
         <p className="tabular mb-3 text-caption leading-relaxed text-ink-2">
@@ -332,30 +389,18 @@ export function RepositionDialog({
           {tr("browsing-queue-bottom", { val: queue.bottom })}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div
+        className="flex gap-6"
+        // The field has committed by the time its Enter gets here.
+        onKeyDown={(e) => e.key === "Enter" && e.target instanceof HTMLInputElement && !isComposing(e.nativeEvent) && void submit()}
+      >
         <div>
           <FieldLabel htmlFor="browse-start">{plainLabel(tr("browsing-start-position"))}</FieldLabel>
-          <TextField
-            id="browse-start"
-            autoFocus
-            inputMode="numeric"
-            value={start}
-            onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
-            onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
-            className="tabular"
-          />
+          <NumberField id="browse-start" label={plainLabel(tr("browsing-start-position"))} max={1_000_000} value={order.start} onChange={(start) => change({ start })} />
         </div>
         <div>
           <FieldLabel htmlFor="browse-step">{plainLabel(tr("browsing-step"))}</FieldLabel>
-          <TextField
-            id="browse-step"
-            inputMode="numeric"
-            value={step}
-            onChange={(e) => setStep(e.target.value.replace(/\D/g, ""))}
-            onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
-            className="tabular"
-          />
+          <NumberField id="browse-step" label={plainLabel(tr("browsing-step"))} min={1} max={10_000} value={order.step} onChange={(step) => change({ step })} />
         </div>
       </div>
       <div className="mt-3">
@@ -383,10 +428,12 @@ export interface FindReplaceValues {
 }
 
 export function FindReplaceDialog({
+  about,
   noteIds,
   onClose,
   onSubmit,
 }: {
+  about: string;
   noteIds: bigint[];
   onClose: () => void;
   onSubmit: (values: FindReplaceValues) => Promise<void>;
@@ -420,6 +467,7 @@ export function FindReplaceDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("browsing-find-and-replace")}
+      description={selectedOnly ? about : tr("browsing-whole-collection")}
       width={480}
       footer={<Footer busy={busy} label={trLabel("qt-accel-find-and-replace")} onCancel={onClose} onConfirm={() => void submit()} />}
     >
