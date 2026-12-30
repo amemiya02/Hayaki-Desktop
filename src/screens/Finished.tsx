@@ -5,9 +5,10 @@
  * The Finished screen (DESIGN.md › Finished), under the study
  * strip in the Focus layout. It says that the Deck is done, when its next
  * Card comes, and what this session did, then keeps the loop going: Return
- * continues with the next Deck that has Cards, or goes back to Decks when
- * none has. Custom Study (C), Unbury (U) and Options (O) work as on Anki's
- * overview; Esc returns to Decks.
+ * continues with this Deck when its next learning Card has come due, or with
+ * the next Deck that has Cards, or goes back to Decks when none has. Custom
+ * Study (C), Unbury (U) and Options (O) work as on Anki's overview; Esc returns
+ * to Decks.
  */
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -20,9 +21,10 @@ import { displayChord } from "@/lib/chord";
 import { isTyping } from "@/lib/dom";
 import { localizedNumber, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
-import { keys, leafName, queryClient, totals, useDeckTree } from "@/lib/queries";
+import { keys, leafName, queryClient, refreshCounts, totals, useDeckTree } from "@/lib/queries";
+import { td } from "@/lib/strings/decks";
 import { tstudy } from "@/lib/strings/study";
-import { nextDeckWithCards } from "@/lib/study/next-deck";
+import { deckToContinue } from "@/lib/study/next-deck";
 import { useSession } from "@/lib/study/session";
 import { rolloverTime, spanText, splitSpan } from "@/lib/study/time-text";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
@@ -104,10 +106,23 @@ export function Finished() {
   const unbury = useUnbury(deck?.id, info, () => useSession.getState().reload());
   const buried = hasBuried(info);
   const filtered = !!info?.isFilteredDeck;
-  const next = nextDeckWithCards(tree, deck?.id);
+  const untilLearning = info?.secsUntilNextLearn ?? NO_LEARNING_TODAY;
+  const waited = info ? Math.max(0, now - congrats.dataUpdatedAt) / 1000 : 0;
+  const next = deckToContinue(tree, deck?.id, untilLearning, waited);
+  const again = !!next && next.id === deck?.id;
   const caughtUp = !!tree && !next && totals(tree).total === 0;
 
-  const primary = () => (next ? continueStudy(next.id) : leaveStudy());
+  // The Card waited for is due: count again, and each minute after that until it is counted.
+  const waitOver = !again && waited >= untilLearning;
+  useEffect(() => {
+    if (waitOver) refreshCounts(false);
+  }, [waitOver]);
+
+  const primary = () => {
+    if (again) void useSession.getState().reload();
+    else if (next) continueStudy(next.id);
+    else leaveStudy();
+  };
   const customStudy = () => {
     if (deck && !filtered) openCustomStudy(deck.id);
   };
@@ -166,8 +181,9 @@ export function Finished() {
   }
 
   const name = deck ? leafName(deck.name) : "";
-  const headline = caughtUp ? tstudy("caughtUp") : name ? tstudy("doneToday", { deck: name }) : tr("scheduling-congratulations-finished");
-  const when = info ? whenLine(info, Math.max(0, now - congrats.dataUpdatedAt) / 1000, prefs?.scheduling?.rollover ?? 4) : null;
+  const done = caughtUp ? tstudy("caughtUp") : name ? tstudy("doneToday", { deck: name }) : tr("scheduling-congratulations-finished");
+  const headline = again ? td(next.count === 1 ? "cardsLeftOne" : "cardsLeft", { count: localizedNumber(next.count) }) : done;
+  const when = info && !again ? whenLine(info, waited, prefs?.scheduling?.rollover ?? 4) : null;
   const session =
     answered > 0
       ? tstudy(answered === 1 ? "studiedOne" : "studiedMany", { count: answered, time: spanText(splitSpan(studiedMs / 1000, true)) })

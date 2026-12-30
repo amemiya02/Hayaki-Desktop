@@ -12,7 +12,7 @@
  * show the rest of the same Cards.
  */
 import type { DeckTreeNode } from "../anki/proto/anki/decks_pb";
-import { leafName } from "../queries";
+import { findDeck, leafName } from "../queries";
 
 export interface NextDeck {
   id: bigint;
@@ -45,6 +45,8 @@ function flatten(root: DeckTreeNode): Entry[] {
 
 const total = (node: DeckTreeNode): number => node.newCount + node.learnCount + node.reviewCount;
 
+const offer = (node: DeckTreeNode): NextDeck => ({ id: node.deckId, name: leafName(node.name), fullName: node.name, count: total(node) });
+
 export function nextDeckWithCards(root: DeckTreeNode | undefined, currentId: bigint | null | undefined): NextDeck | null {
   if (!root) return null;
   const order = flatten(root);
@@ -52,20 +54,38 @@ export function nextDeckWithCards(root: DeckTreeNode | undefined, currentId: big
   // A Deck missing from the tree (or none) starts the walk at the top.
   const at = currentId == null ? -1 : order.findIndex((e) => e.node.deckId === currentId);
   const current = at >= 0 ? order[at] : null;
-  const offer = ({ node }: Entry): NextDeck => ({ id: node.deckId, name: leafName(node.name), fullName: node.name, count: total(node) });
   for (let i = 1; i <= n; i++) {
     const entry = order[(at + i) % n];
     const id = entry.node.deckId;
     if (id === currentId) continue;
     if (current && (current.ancestors.includes(id) || entry.ancestors.includes(current.node.deckId))) continue;
-    if (total(entry.node) > 0) return offer(entry);
+    if (total(entry.node) > 0) return offer(entry.node);
   }
   if (!current) return null;
   // Nothing else is due: a Deck above with Cards beyond the finished branch, nearest first.
   const finished = total(current.node);
   for (let i = at - 1; i >= 0; i--) {
     const entry = order[i];
-    if (current.ancestors.includes(entry.node.deckId) && total(entry.node) > finished) return offer(entry);
+    if (current.ancestors.includes(entry.node.deckId) && total(entry.node) > finished) return offer(entry.node);
   }
   return null;
+}
+
+/** The core never says that a learning Card is due in less than a minute, even when it is due already. */
+const SHORTEST_WAIT_SECS = 60;
+
+/**
+ * What Continue on the Finished screen studies: the finished Deck again when
+ * the learning Card it waited for is due, or else the next Deck. The core said
+ * `secsUntilLearning` when it was asked, `waitedSecs` ago.
+ */
+export function deckToContinue(
+  root: DeckTreeNode | undefined,
+  currentId: bigint | null | undefined,
+  secsUntilLearning: number,
+  waitedSecs: number,
+): NextDeck | null {
+  const current = currentId == null ? undefined : findDeck(root, currentId);
+  if (current && current.learnCount > 0 && secsUntilLearning - waitedSecs <= SHORTEST_WAIT_SECS) return offer(current);
+  return nextDeckWithCards(root, currentId);
 }

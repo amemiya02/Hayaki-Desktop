@@ -5,7 +5,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
 import { DeckTreeNodeSchema, type DeckTreeNode } from "../anki/proto/anki/decks_pb";
-import { nextDeckWithCards } from "./next-deck";
+import { deckToContinue, nextDeckWithCards } from "./next-deck";
 
 type Spec = [id: number, name: string, due: number, children?: Spec[]];
 
@@ -84,5 +84,36 @@ describe("the Deck Finished offers next", () => {
   it("finds nothing when no other Deck has Cards, or without a tree", () => {
     expect(nextDeckWithCards(sample({}), 3n)).toBeNull();
     expect(nextDeckWithCards(undefined, 3n)).toBeNull();
+  });
+});
+
+describe("what Continue on Finished studies", () => {
+  // CET-6 (3) is finished with a Learning Card on a 30 minute step, and Japanese (5) has Cards.
+  const HALF_HOUR = 1800;
+  const waiting = (learning: number, japanese = 14) => {
+    const root = sample({ 5: japanese });
+    for (const node of [root.children[0], root.children[0].children[0]]) node.learnCount = learning;
+    return root;
+  };
+  const cet6 = { id: 3n, name: "CET-6", fullName: "English::CET-6", count: 1 };
+
+  it("is the finished Deck once the Learning Card it waited for is due", () => {
+    expect(deckToContinue(waiting(1), 3n, HALF_HOUR, HALF_HOUR)).toEqual(cet6);
+    expect(deckToContinue(waiting(1, 0), 3n, HALF_HOUR, HALF_HOUR)).toEqual(cet6);
+  });
+
+  it("is that Deck when the core is asked after the Card came due: it never says less than a minute", () => {
+    expect(deckToContinue(waiting(1), 3n, 60, 0)).toEqual(cet6);
+  });
+
+  it("is the next Deck until then, whatever an older count says", () => {
+    expect(deckToContinue(waiting(0), 3n, HALF_HOUR, 0)?.id).toBe(5n);
+    expect(deckToContinue(waiting(1), 3n, HALF_HOUR, 600)?.id).toBe(5n);
+    expect(deckToContinue(waiting(1, 0), 3n, 86_400, 0)).toEqual(nextDeckWithCards(waiting(1, 0), 3n));
+  });
+
+  it("is the next Deck when the wait is over but no Learning Card is counted", () => {
+    expect(deckToContinue(waiting(0), 3n, HALF_HOUR, HALF_HOUR)?.id).toBe(5n);
+    expect(deckToContinue(waiting(0, 0), 3n, HALF_HOUR, HALF_HOUR)).toBeNull();
   });
 });
