@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Anki's Add window (REDESIGN-DESKTOP.md §7.7): the Note Type and Deck
+ * Anki's Add window (DESIGN.md › Layout): the Note Type and Deck
  * pop-ups, History and Add in the toolbar; the fields and Tags below. Sticky
  * fields keep their content for the next Note. After each Add a status line
  * names the Deck and offers Undo. A side panel shows a live Card preview or
@@ -36,7 +36,7 @@ import { ToolbarButton, ToolbarChooser, ToolbarSpace, WindowToolbar } from "./to
 
 const ORIGIN = "add";
 
-/** How long the "Added to …" line stays (REDESIGN-DESKTOP.md §7.7). */
+/** How long the "Added to …" line stays (DESIGN.md › Layout). */
 const STATUS_MS = 4000;
 
 /* ------------------------------ Panel preference ------------------------------ */

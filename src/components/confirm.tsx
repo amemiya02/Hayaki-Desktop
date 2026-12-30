@@ -3,7 +3,7 @@
 
 /**
  * `await confirm({...})` from anywhere. In the app it is the system's alert
- * (REDESIGN-DESKTOP.md §8: NSAlert on macOS, a task dialog on Windows), so it
+ * (DESIGN.md › Dialogs: NSAlert on macOS, a task dialog on Windows), so it
  * reads, sounds and answers to keys as the platform's own. Outside Tauri, or
  * when the caller may withdraw it (`signal`), the host renders it in the page
  * instead. Requests made while one is open wait their turn.

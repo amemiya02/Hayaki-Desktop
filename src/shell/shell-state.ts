@@ -8,7 +8,7 @@
  */
 import { create } from "zustand";
 
-/** "auto" shows the Inspector when the window is wide enough (REDESIGN-DESKTOP.md §3.1). */
+/** "auto" shows the Inspector when the window is wide enough (DESIGN.md › Layout). */
 export type InspectorMode = "auto" | "shown" | "hidden";
 
 const INSPECTOR_KEY = "hayaki.inspector";

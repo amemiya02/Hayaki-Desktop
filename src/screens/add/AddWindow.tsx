@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Add window (REDESIGN-DESKTOP.md §3.2, §7.7, §10.4): Anki's Add dialog
+ * The Add window (DESIGN.md › Layout): Anki's Add dialog
  * as a window of its own, one instance, titled "Add". It shows once the
  * editor is ready, remembers its frame, asks before closing over typed text,
  * opens Image Occlusion in place, and takes Notes to start from and Deck or

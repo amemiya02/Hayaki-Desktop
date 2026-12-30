@@ -268,7 +268,7 @@ const host: Record<string, HostMethod> = {
     permission: "ui",
     run(_frame, params) {
       const p = record(params);
-      // Add is a window of its own (REDESIGN-DESKTOP.md §3.2).
+      // Add is a window of its own.
       if (p.to === "add") return import("@/shell/window-bridge").then((bridge) => bridge.openAddWindow());
       const go = useNav.getState().go;
       if (p.to === "browse") go({ name: "browse", search: text(p, "search", 1000, true) ?? "" });

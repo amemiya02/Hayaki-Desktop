@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** The Settings window's panes (REDESIGN-DESKTOP.md §7.6) and what each holds. */
+/** The Settings window's panes and what each holds. */
 import { Archive, Cloud, GraduationCap, PenLine, Settings, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 
 import { t, tr } from "@/lib/i18n";

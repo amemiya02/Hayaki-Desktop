@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The study strip (REDESIGN-DESKTOP.md §6.5): the one row of chrome left in
+ * The study strip (DESIGN.md › Study Strip): the one row of chrome left in
  * Focus. Leading, Close and the Deck path; centre, the labelled queue counts;
  * trailing, the Undo chip and the Card's controls. A 2 px line along the
  * bottom edge fills as the session goes. The strip moves the window, so on
@@ -72,7 +72,7 @@ function chipLabel(last: LastAnswer, showIntervals: boolean): string {
 }
 
 /**
- * "↶ Good · 3d" after each Rating (§6.6). Clicking it undoes the answer, as
+ * "↶ Good · 3d" after each Rating. Clicking it undoes the answer, as
  * Ctrl+Z and U do. It fades in and out with CSS only; under Reduce Motion
  * app.css zeroes the transitions, so it simply appears and goes.
  */

@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The 36 px scope bar under Browse's toolbar (REDESIGN-DESKTOP.md §7.4):
+ * The 36 px scope bar under Browse's toolbar (DESIGN.md › Layout):
  * Deck, Note Type, Card State, Flag and Added pop-ups, each owning one clause
  * of the search, and Save Current Search. The app sidebar's Searches, Tags
  * and Note Types are the sources; this bar narrows what they show.

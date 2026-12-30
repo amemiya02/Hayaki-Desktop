@@ -201,7 +201,6 @@ export function FilteredDeckDialog({
       live = false;
     };
     // The searches are only the starting text; reloading on them would discard edits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckId, attempt]);
 
   const patch = (changes: Partial<FilteredForm>) => setForm((f) => (f ? { ...f, ...changes } : f));

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The classes in here are examples to check, not classes the app uses. */
+@source not "../lib/conventions.test.ts";
 
 /* ------------------------------------------------------------------
    Hayaki Desktop tokens.
@@ -46,16 +48,16 @@
   --dur-slow: 320ms;
 
   /* One tint strength per job. Answer buttons blend their signal over
-     `surface` in sRGB at this strength (10% Light, 14% Dark and Black), the
-     figures contrast_desktop.py verifies. */
+     `surface` in sRGB at this strength (10% Light, 14% Dark and Black), where
+     their text holds 4.5:1. */
   --tint-answer: 10%;
   --tint-pill: 11%;
   --tint-row: 13%;
   --tint-halo: 18%;
 
-  /* Light appearance (REDESIGN-DESKTOP.md §5.2). Lists sit on the plain
-     window; neutrals never take the Theme's hue. Every text pair is checked
-     by redesign-2026-12/desktop/tools/contrast_desktop.py. */
+  /* Light appearance (DESIGN.md › Colors). Lists sit on the plain
+     window; neutrals never take the Theme's hue. Every text pair holds
+     4.5:1 or more. */
   --accent: var(--accent-light);
   --on-accent: #ffffff;
   --bg: #ffffff;
@@ -230,7 +232,7 @@
 }
 
 /* The macOS traffic lights sit over the window's top-left corner (the title
-   bar is an overlay, REDESIGN-DESKTOP.md §10.1). Chrome that starts there —
+   bar is an overlay, DESIGN.md › Layout). Chrome that starts there —
    the toolbar with the sidebar hidden, the study strip, a secondary window's
    toolbar — leaves them this much room. Full screen hides them. */
 :root {
@@ -265,9 +267,9 @@
   --font-weight-semibold: 660;
 }
 
-/* The ten Themes, re-banded so no accent sits near a signal (REDESIGN.md
-   §4.5): a deep ink of the Theme's hue in Light, a tinted paper in Dark.
-   Paper and Midnight also set the study canvas. */
+/* The ten Themes, re-banded so no accent sits near a signal: a deep ink of
+   the Theme's hue in Light, a tinted paper in Dark. Paper and Midnight also
+   set the study canvas. */
 :root[data-theme="hayaki"] { --accent-light: #2e4266; --accent-dark: #eceef2; }
 :root[data-theme="sakura"] { --accent-light: #80183c; --accent-dark: #ffe8ed; }
 :root[data-theme="matcha"] { --accent-light: #254713; --accent-dark: #dbf0ce; }
@@ -367,7 +369,7 @@
   --animate-fade-in: fade-in var(--dur-quick) var(--ease-out);
   --animate-pop-in: pop-in var(--dur-quick) var(--ease-out);
   --animate-dialog-in: dialog-in var(--dur) var(--ease-out);
-  /* Views cut on the desktop (native-feel 06 › Motion): no rising entrances. */
+  /* Views cut on the desktop (DESIGN.md › Layout): no rising entrances. */
   --animate-rise-in: none;
   --animate-rise-quick: none;
 

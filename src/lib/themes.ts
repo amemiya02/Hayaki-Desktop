@@ -3,7 +3,7 @@
 
 // The ten Hayaki Themes, shared with Hayaki for iOS and Android. Source of
 // truth: Hayaki-iOS Packages/HayakiAppearance/Sources/HayakiAppearance/Theme.swift.
-// Re-banded in the Ink & Signal redesign (redesign-2026-12/REDESIGN.md §4.5):
+// Re-banded in the Ink & Signal redesign:
 // a deep ink of each hue in Light, a tinted paper in Dark; Black reuses Dark.
 
 export type ThemeId =

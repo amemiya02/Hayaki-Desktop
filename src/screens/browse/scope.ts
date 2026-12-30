@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The scope bar's clauses (REDESIGN-DESKTOP.md §7.4). Each pop-up owns one
+ * The scope bar's clauses. Each pop-up owns one
  * kind of top-level term in the search, such as `deck:…` or `is:…`, and
  * choosing in it replaces that term and keeps the rest. An exclusion typed
  * into the search (`-is:suspended`) is not a pop-up's choice: it stays

@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Add window's toolbar (REDESIGN-DESKTOP.md §6.1, §7.7): a 52 px band that
+ * The Add window's toolbar (DESIGN.md › Layout): a 52 px band that
  * moves the window, with 28 px ghost buttons and the Note Type and Deck
  * pop-ups. The band leaves room for the macOS traffic lights.
  */

@@ -2,11 +2,10 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The window's source list (REDESIGN-DESKTOP.md §3.4): the three areas, then
+ * The window's source list (DESIGN.md › Navigation): the three areas, then
  * searches, Tags, Note Types and plugin panels. It holds places, not Decks:
  * the Deck outline lives once, in the Decks area. Every row below the areas
- * opens Browse with its search. Nothing critical sits at the bottom
- * (sidebars.md › Desktop).
+ * opens Browse with its search. Nothing critical sits at the bottom.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, Bookmark, ChevronRight, Clock, Flag, Layers, PauseCircle, PlusCircle, Search, Shapes, Tag } from "lucide-react";

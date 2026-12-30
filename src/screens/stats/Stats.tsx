@@ -241,7 +241,7 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
         </div>
       </ToolbarItems>
 
-      {/* One column up to 960 px; two once the content area is 1280 px wide (REDESIGN-DESKTOP.md §7.5). */}
+      {/* One column up to 960 px; two once the content area is 1280 px wide (DESIGN.md › Layout). */}
       <div className="mx-auto grid max-w-[960px] grid-cols-1 gap-4 px-6 pb-12 pt-5 @min-[1280px]:max-w-[1440px] @min-[1280px]:grid-cols-2">
         {body}
       </div>

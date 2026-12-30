@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Settings window (⌘,; REDESIGN-DESKTOP.md §3.2, §7.6, §10.4): a toolbar
+ * The Settings window (⌘,; DESIGN.md › Layout): a toolbar
  * of panes over the chosen pane's groups. The window is 680 wide and as tall
  * as the pane, up to 85% of its screen; its title names the pane, and it
  * opens at the pane asked for or the last one shown. It closes with ⌘W, not

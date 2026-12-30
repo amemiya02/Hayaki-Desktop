@@ -194,7 +194,6 @@ export function RichTextInput({
     el?.addEventListener(MATH_INSERTED_EVENT, openInsertedChip);
     return () => el?.removeEventListener(MATH_INSERTED_EVENT, openInsertedChip);
     // The handler reads only refs and a stable setter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const style: CSSProperties = {

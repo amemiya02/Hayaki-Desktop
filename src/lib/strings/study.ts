@@ -9,10 +9,10 @@ export const tstudy = makeStrings({
   en: {
     timer: "Time on this Card",
     autoAdvanceOn: "Auto Advance is on. Select to turn it off.",
-    // The Undo chip (REDESIGN-DESKTOP.md §6.6): what the last Rating did, as its accessible name.
+    // The Undo chip: what the last Rating did, as its accessible name.
     answered: "Answered {rating}",
     answeredNext: "Answered {rating}, next in {interval}",
-    // Finished (§6.8).
+    // Finished.
     doneToday: "{deck} is done for today",
     caughtUp: "You're caught up",
     nextCardIn: "Next Card in {time}",

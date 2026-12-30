@@ -89,7 +89,7 @@ async function editNote(noteId: bigint, openDialog: (dialog: StudyDialog) => voi
 
 /**
  * Esc and Close. During a session they go back where Study was opened from;
- * once the session is finished they return to Decks (REDESIGN-DESKTOP.md §6.8).
+ * once the session is finished they return to Decks (DESIGN.md › Finished).
  */
 export function leaveStudy(): void {
   const nav = useNav.getState();

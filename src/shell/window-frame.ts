@@ -2,10 +2,9 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Each window remembers where it was and how large (REDESIGN-DESKTOP.md
- * §10.2; native-feel 06 › Windowing). The frame is kept in logical pixels
- * per window label and restored before the window is shown, unless it would
- * land off every connected screen.
+ * Each window remembers where it was and how large (DESIGN.md › Layout). The
+ * frame is kept in logical pixels per window label and restored before the
+ * window is shown, unless it would land off every connected screen.
  */
 import { availableMonitors, getCurrentWindow, LogicalPosition, LogicalSize } from "@tauri-apps/api/window";
 

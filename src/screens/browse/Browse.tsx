@@ -3,7 +3,7 @@
 
 /**
  * Anki's card browser (`aqt/browser/browser.py`), as one area of the main
- * window (REDESIGN-DESKTOP.md §7.4): its search field, Cards|Notes and the
+ * window (DESIGN.md › Layout): its search field, Cards|Notes and the
  * selection's actions in the window toolbar, a scope bar, the Card or Note
  * table and the selected Note's editor as the trailing inspector, with
  * Anki's actions and shortcuts. The app sidebar's Searches, Tags and Note
@@ -550,7 +550,6 @@ export function BrowseScreen({ search }: { search?: string }) {
           runCore(id);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [runCore, setInspectorOpen, switchMode],
   );
 
@@ -720,7 +719,7 @@ export function BrowseScreen({ search }: { search?: string }) {
     </>
   );
 
-  /** The same menu as a native one, for the row just right-clicked (REDESIGN-DESKTOP.md §8). */
+  /** The same menu as a native one, for the row just right-clicked (DESIGN.md › Navigation). */
   const nativeRowItems = (row: CurrentState | undefined): NativeItem[] => {
     const rowCard = row?.card ?? null;
     const rowFlag = rowCard ? rowCard.flags & 7 : 0;

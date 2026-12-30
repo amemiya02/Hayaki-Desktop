@@ -108,7 +108,6 @@ export const CardFrame = forwardRef<CardFrameHandle, Props>(function CardFrame(
       frame: content.frame,
       preloadMath: true,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, content?.html, content?.css, content?.bodyClass, content?.side, frameKey, post]);
 
   useEffect(() => {

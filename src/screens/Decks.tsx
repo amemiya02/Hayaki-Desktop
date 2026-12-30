@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Decks area (REDESIGN-DESKTOP.md §6.2–6.4, §7.1, §7.8): a one-line Today
+ * The Decks area (DESIGN.md › Deck Outline and Inspector): a one-line Today
  * strip, the Deck outline, and the Inspector for the selected Deck. A click
  * selects a Deck and makes it current; Return or a double-click studies it.
  * Anki's overview keys act on the selection: S C O B T R E U.

@@ -38,5 +38,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Vitest empties style sheets; the repository's checks read app.css as text.
+    css: { include: [/\?raw$/] },
   },
 });

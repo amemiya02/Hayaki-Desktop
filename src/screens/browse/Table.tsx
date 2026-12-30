@@ -240,7 +240,6 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     const index = ids.indexOf(selection.current);
     if (index >= 0) scrollToIndex(index);
     // Only when the list itself changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
 
   const startResize = (key: string, startWidth: number) => (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -274,7 +273,6 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
 
   const pickerColumns = useMemo(
     () => [...allColumns].sort((a, b) => label(a, a.key).localeCompare(label(b, b.key))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [allColumns, mode],
   );
 
@@ -448,7 +446,7 @@ const Row = memo(function Row({
       className={cn(
         "group absolute inset-x-0 top-0 grid h-[var(--row-h)] items-center text-[length:var(--cell-font)] leading-[1.45] text-ink",
         "border-b border-line-soft",
-        // A neutral fill, quieter while the table is not focused (REDESIGN-DESKTOP.md §5.1).
+        // A neutral fill, quieter while the table is not focused (DESIGN.md › Colors).
         selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-surface-2",
         current && "group-focus-visible/table:shadow-ring-inset",
       )}

@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The answer area (REDESIGN-DESKTOP.md §6.7). Its 56 px band is held from the
+ * The answer area (DESIGN.md › Answer Area). Its 56 px band is held from the
  * first question, so the Card never moves when the answer shows (the Still
  * Card Rule). Show Answer is a quiet neutral bar with its key; the four
  * answer buttons carry their Rating's signal over a light tint of it, the

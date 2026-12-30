@@ -49,7 +49,6 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       useSession.getState().forgetLastAnswer();
     };
     // Starting a session once per Deck; a change of appearance re-renders the Card below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckId]);
 
   useEffect(() => {

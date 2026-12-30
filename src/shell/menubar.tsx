@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The menu bar (REDESIGN-DESKTOP.md §4): every command, named as Anki names
+ * The menu bar (DESIGN.md › Navigation): every command, named as Anki names
  * it, in the system's menu bar on macOS and behind the toolbar's ⋯ button on
  * Windows and Linux. One table serves both.
  *
@@ -316,7 +316,7 @@ export function MenuBar() {
   // The Deck by what the menus show of it: a refetched tree is a new object with the same values.
   const deck = state.deck;
   const deckKey = deck ? `${deck.deckId}:${deck.name}:${deck.filtered}:${deck.newCount}:${deck.learnCount}:${deck.reviewCount}` : "";
-  const menus = useMemo(() => buildMenus(state), [state.route, state.undo, state.redo, state.canRedo, state.sidebarHidden, state.inspectorShown, state.phase, deckKey, state.syncing, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const menus = useMemo(() => buildMenus(state), [state.route, state.undo, state.redo, state.canRedo, state.sidebarHidden, state.inspectorShown, state.phase, deckKey, state.syncing, lang]);
 
   useEffect(() => {
     if (!MAC) return;

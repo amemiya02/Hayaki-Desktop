@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** The Settings window's panes and size, as pure rules (REDESIGN-DESKTOP.md §3.2, §7.6). */
+/** The Settings window's panes and size, as pure rules (DESIGN.md › Layout). */
 import type { SettingsPane } from "@/shell/window-bridge";
 
 export const PANE_ORDER: readonly SettingsPane[] = ["general", "study", "editing", "sync", "backups", "profiles", "advanced"];

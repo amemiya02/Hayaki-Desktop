@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Hayaki's windows (REDESIGN-DESKTOP.md §3.2, §10.4). The main window holds
+ * Hayaki's windows (DESIGN.md › Layout). The main window holds
  * the sidebar, Decks, Study and Browse; Settings and Add are windows of their
  * own. Every window talks to the same Anki core, which keeps the collection
  * open; this module carries what the windows must tell each other:

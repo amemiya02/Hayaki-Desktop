@@ -194,7 +194,6 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   useEffect(() => {
     if (autoFocus) focusField(0);
     // Only on mount and when the Note Type changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus, notetype.id]);
 
   // Which formatting applies at the caret, for the toolbar's pressed states.

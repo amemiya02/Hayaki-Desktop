@@ -10,7 +10,7 @@ import { clampZoom, type LayoutMode } from "./layout";
 
 /** The editor pane never narrows below this. */
 export const EDITOR_MIN = 260;
-/** The inspector's width on first use (REDESIGN-DESKTOP.md §7.4) and after a double-click on its edge. */
+/** The inspector's width on first use (DESIGN.md › Layout) and after a double-click on its edge. */
 export const INSPECTOR_DEFAULT = 360;
 export const INSPECTOR_MAX = 720;
 

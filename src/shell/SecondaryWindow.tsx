@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Settings and Add windows (REDESIGN-DESKTOP.md §3.5). Each attaches to
+ * The Settings and Add windows (DESIGN.md › Layout). Each attaches to
  * the profile the main window has open (the Rust core is shared), follows
  * the same appearance and preferences, and hands navigation, sync and other
  * main-window work to the main window. Each window shows itself once its

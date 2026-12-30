@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Finished screen (REDESIGN-DESKTOP.md §6.8, §7.3), under the study
+ * The Finished screen (DESIGN.md › Finished), under the study
  * strip in the Focus layout. It says that the Deck is done, when its next
  * Card comes, and what this session did, then keeps the loop going: Return
  * continues with the next Deck that has Cards, or goes back to Decks when

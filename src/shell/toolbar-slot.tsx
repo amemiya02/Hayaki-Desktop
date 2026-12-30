@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The main window has one unified toolbar (REDESIGN-DESKTOP.md §3.3). The
+ * The main window has one unified toolbar (DESIGN.md › Navigation). The
  * shell draws its leading part (sidebar toggle, title, subtitle); each area
  * puts its own trailing items into it with `<ToolbarItems>`, and may set a
  * subtitle such as Browse's "1 204 Cards".

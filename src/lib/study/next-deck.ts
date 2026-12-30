@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Deck the Finished screen offers next (REDESIGN-DESKTOP.md §6.8): the
+ * The Deck the Finished screen offers next (DESIGN.md › Finished): the
  * first Deck after the finished one, in the Deck list's order and wrapping
  * around, that still has Cards today. The finished Deck's subdecks are
  * skipped: they are done with it. A Deck above it is offered only when it

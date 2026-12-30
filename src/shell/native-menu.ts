@@ -4,7 +4,7 @@
 /**
  * Native menus from plain descriptions: context menus (`popupMenu`) and the
  * menu bar (shell/menubar.ts) are drawn by the system, not by the page
- * (REDESIGN-DESKTOP.md §8, native-feel 06).
+ * (DESIGN.md › Navigation).
  */
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { Menu, type MenuItemOptions, type PredefinedMenuItemOptions, type SubmenuOptions } from "@tauri-apps/api/menu";
@@ -18,7 +18,7 @@ export type NativeItem =
   | "-"
   | {
       label: string;
-      /** Disabled items stay in the menu (the-menu-bar.md › Best practices). */
+      /** Disabled items stay in the menu (DESIGN.md › Navigation). */
       enabled?: boolean;
       /** A Tauri accelerator, such as `CmdOrCtrl+Shift+I`. Only chords with a modifier (see menubar.ts). */
       accelerator?: string;

@@ -60,7 +60,6 @@ export function useAutoAdvance(perform: (action: AutoAdvanceAction) => void): vo
       stopWaiting?.();
     };
     // `perform` is read when the timer fires; a new Card or side restarts the timer.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, phase, cardId, shownAt, config]);
 }
 

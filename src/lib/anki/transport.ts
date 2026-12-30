@@ -124,7 +124,6 @@ export async function call<I extends DescMessage, O extends DescMessage>(
   opChangesLevel: number,
   options?: CallOptions,
 ): Promise<unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const request = create(inputSchema, input as any);
   const reply = await callRaw(service, method, toBinary(inputSchema, request));
   const output = fromBinary(outputSchema, reply);

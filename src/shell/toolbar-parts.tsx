@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Controls of the unified toolbar (REDESIGN-DESKTOP.md §3.3, §6.1): plain
+ * Controls of the unified toolbar (DESIGN.md › Buttons): plain
  * 28 px buttons that fill on hover, one prominent action per area, and the
  * search field that leads to Browse.
  */

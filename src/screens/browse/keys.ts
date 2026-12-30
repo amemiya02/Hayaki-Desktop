@@ -4,7 +4,7 @@
 /**
  * The browser's shortcuts, as in Anki's `aqt/forms/browser.ui`, plus the
  * window's Show/Hide Inspector (⌥⌘I, Ctrl+Alt+I elsewhere), which in Browse
- * shows or hides the Note editor (REDESIGN-DESKTOP.md §3.1, §7.4).
+ * shows or hides the Note editor (DESIGN.md › Layout).
  */
 
 export type ActionId =
@@ -135,7 +135,7 @@ export function actionForKey(e: KeyLike): ActionId | null {
 /**
  * An action's shortcut as a native menu accelerator (`Ctrl+Del` is
  * `CmdOrCtrl+Delete`), or nothing for a key without a modifier, which a
- * native menu would take from text fields (REDESIGN-DESKTOP.md §4).
+ * native menu would take from text fields (DESIGN.md › Don't).
  */
 export function accelerator(id: ActionId): string | undefined {
   const chord = SHORTCUTS[id];

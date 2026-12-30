@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The main window (REDESIGN-DESKTOP.md §3): a source-list sidebar, one
+ * The main window (DESIGN.md › Layout): a source-list sidebar, one
  * unified toolbar whose trailing items belong to the area on screen, and the
  * area itself. Settings and Add are windows of their own (main.tsx routes a
  * document to its window); here they are opened, never navigated to.

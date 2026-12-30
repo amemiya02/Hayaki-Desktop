@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What Hayaki's windows may do: the main window, and the Settings and Add windows it opens (REDESIGN-DESKTOP.md §10.4).",
+  "description": "What Hayaki's windows may do: the main window, and the Settings and Add windows it opens.",
   "windows": ["main", "settings", "add"],
   "permissions": [
     "core:default",

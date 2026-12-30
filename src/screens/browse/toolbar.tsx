@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Controls for the window toolbar's trailing items (REDESIGN-DESKTOP.md §6.1):
+ * Controls for the window toolbar's trailing items (DESIGN.md › Buttons):
  * 28 px high, 8 px radius, 16 px icons, ghost until hovered, a neutral fill
  * when pressed or open. Browse and Statistics put them in with `<ToolbarItems>`.
  */
