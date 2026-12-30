@@ -15,7 +15,6 @@ import { toast } from "sonner";
 import { Button, cn, Kbd, LateSpinner, LoadError, onAccentKbd, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
-import { SetDeckCollapsedRequest_Scope } from "@/lib/anki/proto/anki/decks_pb";
 import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
 import { deckSearch, errorMessage, isTyping } from "@/lib/dom";
 import { localizedNumber, t, tr, trLabel } from "@/lib/i18n";
@@ -26,6 +25,7 @@ import { findDeck, getDeckTree, keys, leafName, queryClient, totals, useCurrentD
 import { td } from "@/lib/strings/decks";
 import { ts } from "@/lib/strings/shell";
 import { removeDeck, useDeckDialogs } from "@/screens/decks/actions";
+import { setCollapsed } from "@/screens/decks/collapse";
 import { DeckDescription } from "@/screens/decks/DeckDescription";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
@@ -521,8 +521,7 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
   });
   const unbury = useUnbury(selectedId, congrats);
 
-  const toggle = (node: DeckTreeNode, collapsed = !node.collapsed) =>
-    void core.setDeckCollapsed({ deckId: node.deckId, collapsed, scope: SetDeckCollapsedRequest_Scope.REVIEWER }, { origin: "decks" });
+  const toggle = (node: DeckTreeNode, collapsed = !node.collapsed) => void setCollapsed(node.deckId, collapsed);
 
   // Keep the selected row in view, and give the outline focus when the area opens.
   useEffect(() => {
