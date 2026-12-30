@@ -10,6 +10,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
+import { create } from "zustand";
 
 import { confirm } from "@/components/confirm";
 
@@ -17,6 +18,32 @@ import { t, tr } from "./i18n";
 import { useNav } from "./nav";
 import { askAboutOpenWork, replaceCollection } from "./replace-collection";
 import { ti } from "./strings/import";
+
+interface PackageRequest {
+  path: string;
+  close: () => void;
+}
+
+/** The Deck packages waiting for their options, the first of them on screen (screens/import-csv/host.tsx). */
+export const usePackageImport = create<{ queue: PackageRequest[]; serial: number }>(() => ({ queue: [], serial: 0 }));
+
+/**
+ * Shows the options for importing `path`; the dialog runs the import. A file
+ * that comes while another is imported waits its turn. Resolves when the
+ * dialog closes.
+ */
+function showPackageImport(path: string): Promise<void> {
+  return new Promise((resolve) => {
+    const request: PackageRequest = {
+      path,
+      close: () => {
+        usePackageImport.setState((s) => ({ queue: s.queue.filter((r) => r !== request), serial: s.serial + 1 }));
+        resolve();
+      },
+    };
+    usePackageImport.setState((s) => ({ queue: [...s.queue, request] }));
+  });
+}
 
 async function restoreCollection(file: string): Promise<void> {
   const ok = await confirm({
@@ -50,7 +77,5 @@ export async function importPackage(path?: string): Promise<void> {
   if (!file || Array.isArray(file)) return;
   if (file.toLowerCase().endsWith(".colpkg")) return restoreCollection(file);
   if (/\.(csv|tsv|txt)$/i.test(file)) return useNav.getState().go({ name: "import-csv", path: file });
-  // The package options dialog loads on first use.
-  const { showPackageImport } = await import("@/screens/import-csv/PackageImport");
   return showPackageImport(file);
 }

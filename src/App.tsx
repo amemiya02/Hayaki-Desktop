@@ -39,6 +39,7 @@ import { CardInfoHost } from "@/screens/card-info";
 import { DeckDialogsHost } from "@/screens/decks/actions";
 import { DecksScreen, NewDeckHost } from "@/screens/Decks";
 import { FilteredHost } from "@/screens/filtered";
+import { PackageImportHost } from "@/screens/import-csv/host";
 import { savePreferenceForSettings } from "@/screens/preferences/save";
 import { StudyScreen } from "@/screens/Study";
 import { handledByPage, useWebViewAccelerators } from "@/shell/accelerators-hook";
@@ -72,7 +73,6 @@ const NotetypeEditorScreen = lazy(() => import("@/screens/notetypes").then((m) =
 const ChangeNotetypeScreen = lazy(() => import("@/screens/change-notetype").then((m) => ({ default: m.ChangeNotetypeScreen })));
 const ImportCsvScreen = lazy(() => import("@/screens/import-csv").then((m) => ({ default: m.ImportCsvScreen })));
 const ImageOcclusionScreen = lazy(() => import("@/screens/image-occlusion").then((m) => ({ default: m.ImageOcclusionScreen })));
-const PackageImportHost = lazy(() => import("@/screens/import-csv/PackageImport").then((m) => ({ default: m.PackageImportHost })));
 const StatsScreen = lazy(() => import("@/screens/stats/Stats").then((m) => ({ default: m.StatsScreen })));
 const PluginsScreen = lazy(() => import("@/screens/plugins/PluginsScreen").then((m) => ({ default: m.PluginsScreen })));
 const PluginPanelScreen = lazy(() => import("@/screens/plugins/PanelScreen").then((m) => ({ default: m.PluginPanelScreen })));
@@ -542,9 +542,7 @@ function Workspace() {
       <ReplacingDialog />
       <ToolsHost />
       <AnkiConnectHost onSync={() => void sync.run()} />
-      <Suspense fallback={null}>
-        <PackageImportHost />
-      </Suspense>
+      <PackageImportHost />
       <CardInfoHost />
       <FilteredHost />
       <DeckDialogsHost />

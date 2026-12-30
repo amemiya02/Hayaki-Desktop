@@ -50,6 +50,7 @@ import { ts } from "@/lib/strings/shell";
 import { useSession } from "@/lib/study/session";
 import { openCardInfo } from "@/screens/card-info";
 import { openFilteredDeck } from "@/screens/filtered";
+import { startImageOcclusion } from "@/screens/image-occlusion/start";
 import { SHORTCUTS } from "@/screens/browse/keys";
 import { useBrowseCurrent } from "@/screens/browse/store";
 import { useDeckTree } from "@/lib/queries";
@@ -153,12 +154,6 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
   const studyCard = useSession((s) => s.queued?.card?.id ?? null);
   const infoCard = route === "study" ? studyCard : route === "browse" ? browseCard : null;
 
-  const startImageOcclusion = async () => {
-    const module = (await import("@/screens/image-occlusion")) as Record<string, unknown>;
-    if (typeof module.startImageOcclusion === "function") (module.startImageOcclusion as () => void)();
-    else go({ name: "image-occlusion", mode: { kind: "add" } });
-  };
-
   return (
     <RadixDialog.Root open onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
@@ -205,7 +200,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                   <Item icon={<Info />} label={tr("actions-card-info")} keys={route === "study" ? GLOBAL_KEYS.cardInfoStudy : [SHORTCUTS.cardInfo!]} onSelect={run(() => openCardInfo(infoCard))} />
                 )}
                 <Item icon={<Filter />} label={trLabel("qt-misc-create-filtered-deck")} keys={GLOBAL_KEYS.createFiltered} onSelect={run(() => openFilteredDeck())} />
-                <Item icon={<ImagePlus />} label={tr("notetypes-image-occlusion-name")} onSelect={run(startImageOcclusion)} />
+                <Item icon={<ImagePlus />} label={tr("notetypes-image-occlusion-name")} onSelect={run(() => startImageOcclusion())} />
                 <Item icon={<Users />} label={trLabel("qt-accel-switch-profile")} keys={GLOBAL_KEYS.switchProfile} onSelect={run(() => useApp.getState().switchProfile())} />
                 <Item icon={<PanelLeft />} label={usePrefs.getState().sidebarCollapsed ? ts("showSidebar") : ts("hideSidebar")} keys={GLOBAL_KEYS.sidebar} onSelect={run(() => usePrefs.getState().toggleSidebar())} />
                 <Item icon={<Keyboard />} label={ts("shortcuts")} keys={GLOBAL_KEYS.shortcuts} onSelect={run(() => useShortcutsSheet.getState().show())} />

@@ -322,7 +322,6 @@ describe("layers", () => {
   /** What lib still takes from above. Move the shared part down into lib, then delete its line. */
   const UPWARD = [
     "lib/import.ts imports components/confirm",
-    "lib/import.ts imports screens/import-csv/PackageImport",
     "lib/plugins/commands.ts imports screens/browse/keys",
     "lib/plugins/commands.ts imports screens/study/keys",
     "lib/plugins/commands.ts imports shell/shortcuts",

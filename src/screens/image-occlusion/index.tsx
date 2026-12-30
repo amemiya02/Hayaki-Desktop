@@ -10,7 +10,6 @@
 import { create } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { ClipboardPaste, ImagePlus, ImageUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -37,14 +36,12 @@ import { commit, initHistory, redo, undo, type History } from "./editing";
 import { MaskEditor } from "./MaskEditor";
 import { exportOcclusions, occlusionsFromStored, TEXT_FONT_SIZE, type Occlusion, type Size } from "./shapes";
 import { scaleShape } from "./geometry";
+import { chooseImage, IMAGE_EXTENSIONS } from "./start";
 import { measureText } from "./text-measure";
 
 export type ImageOcclusionMode = { kind: "add"; imagePath?: string; notetypeId?: bigint } | { kind: "edit"; noteId: bigint };
 
 const ORIGIN = "image-occlusion";
-
-/** Upstream's `pics` (aqt/editor.py). */
-export const IMAGE_EXTENSIONS = ["avif", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp"];
 
 const MIME: Record<string, string> = {
   avif: "image/avif",
@@ -59,23 +56,6 @@ const MIME: Record<string, string> = {
 
 function isImagePath(path: string): boolean {
   return IMAGE_EXTENSIONS.includes(path.split(".").pop()?.toLowerCase() ?? "");
-}
-
-async function chooseImage(): Promise<string | null> {
-  const chosen = await openDialog({
-    multiple: false,
-    directory: false,
-    title: tr("editing-add-media"),
-    filters: [{ name: tr("editing-media"), extensions: IMAGE_EXTENSIONS }],
-  });
-  return typeof chosen === "string" ? chosen : null;
-}
-
-/** Opens the image dialog, then the Image Occlusion screen for a new Note. */
-export async function startImageOcclusion(notetypeId?: bigint): Promise<void> {
-  const imagePath = await chooseImage();
-  if (!imagePath) return;
-  useNav.getState().go({ name: "image-occlusion", mode: { kind: "add", imagePath, notetypeId } });
 }
 
 /* ------------------------------ Loading ------------------------------ */

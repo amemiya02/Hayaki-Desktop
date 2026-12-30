@@ -28,7 +28,7 @@ import { localeCompare, t, tr } from "@/lib/i18n";
 import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/shell";
-import { startImageOcclusion } from "@/screens/image-occlusion";
+import { startImageOcclusion } from "@/screens/image-occlusion/start";
 import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
 import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome, type Pressed } from "./add-step";

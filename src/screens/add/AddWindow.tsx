@@ -18,7 +18,7 @@ import { confirm } from "@/components/confirm";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
-import { ImageOcclusionScreen } from "@/screens/image-occlusion";
+import type { ImageOcclusionScreen } from "@/screens/image-occlusion";
 import { announceAddKept, onCollectionReset, onWindowMessage, windowParam } from "@/shell/window-bridge";
 import { restoreFrame, trackFrame } from "@/shell/window-frame";
 
@@ -191,6 +191,13 @@ export function AddWindow() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  // The mask editor loads with the first image; most Notes are typed. Not lazy(): React holds
+  // back what follows an empty fallback for 300 ms.
+  const [MaskScreen, setMaskScreen] = useState<typeof ImageOcclusionScreen | null>(null);
+  useEffect(() => {
+    if (io) void import("@/screens/image-occlusion").then((m) => setMaskScreen(() => m.ImageOcclusionScreen));
+  }, [io]);
+
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
@@ -212,9 +219,7 @@ export function AddWindow() {
             </h1>
             <ToolbarSpace />
           </WindowToolbar>
-          <div className="min-h-0 flex-1">
-            <ImageOcclusionScreen mode={route.mode} />
-          </div>
+          <div className="min-h-0 flex-1">{MaskScreen && <MaskScreen mode={route.mode} />}</div>
         </div>
       )}
     </div>

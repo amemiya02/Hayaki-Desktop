@@ -6,7 +6,6 @@
  * (ts/routes/import-anki-package), then progress, then the import log.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { create } from "zustand";
 
 import { Button, Dialog, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
@@ -21,31 +20,6 @@ import { fileName } from "./csv";
 import { ImportLog } from "./ImportLog";
 import { notesSearch } from "./log";
 import { withImportProgress } from "./progress";
-
-interface PackageRequest {
-  path: string;
-  close: () => void;
-}
-
-const usePackageImport = create<{ queue: PackageRequest[]; serial: number }>(() => ({ queue: [], serial: 0 }));
-
-/**
- * Shows the options for importing `path`; the dialog runs the import. A file
- * that comes while another is imported waits its turn. Resolves when the
- * dialog closes.
- */
-export function showPackageImport(path: string): Promise<void> {
-  return new Promise((resolve) => {
-    const request: PackageRequest = {
-      path,
-      close: () => {
-        usePackageImport.setState((s) => ({ queue: s.queue.filter((r) => r !== request), serial: s.serial + 1 }));
-        resolve();
-      },
-    };
-    usePackageImport.setState((s) => ({ queue: [...s.queue, request] }));
-  });
-}
 
 const UPDATE_CHOICES: [Update, string][] = [
   [Update.IF_NEWER, "importing-update-if-newer"],
@@ -69,7 +43,7 @@ function Row({ label, help, htmlFor, children }: { label: string; help: string; 
   );
 }
 
-function PackageImportDialog({ path, onClose }: { path: string; onClose: () => void }) {
+export function PackageImportDialog({ path, onClose }: { path: string; onClose: () => void }) {
   const go = useNav((s) => s.go);
   const [options, setOptions] = useState<ImportAnkiPackageOptions | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -194,11 +168,4 @@ function PackageImportDialog({ path, onClose }: { path: string; onClose: () => v
       )}
     </Dialog>
   );
-}
-
-/** Mounted once (inside the export dialog's host). */
-export function PackageImportHost() {
-  const { queue, serial } = usePackageImport();
-  if (!queue[0]) return null;
-  return <PackageImportDialog key={serial} path={queue[0].path} onClose={queue[0].close} />;
 }
