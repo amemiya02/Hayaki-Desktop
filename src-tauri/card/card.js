@@ -222,7 +222,10 @@
         (target instanceof HTMLElement && target.isContentEditable);
       const mod = event.ctrlKey || event.metaKey;
       if (typing) {
-        if (event.key === "Enter" && target.id === "typeans") {
+        // The Enter that confirms an IME candidate is not the answer yet; from
+        // WKWebView it comes with keyCode 229 and isComposing already false.
+        const composing = event.isComposing || event.keyCode === 229;
+        if (event.key === "Enter" && !composing && target.id === "typeans") {
           event.preventDefault();
           bridgeCommand("ans");
         }
