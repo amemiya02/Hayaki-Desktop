@@ -184,7 +184,7 @@ export type MainMessage =
   | { kind: "export"; deckId?: string | null }
   // From Settings (src/screens/settings): what only the main window holds.
   | { kind: "zoom"; action: "in" | "out" | "reset" }
-  | { kind: "language-changed" }
+  | { kind: "choose-language"; code: string | null }
   | { kind: "profiles-changed" }
   | { kind: "set-preference"; change: PreferenceChange }
   | { kind: "sync-prefs"; prefs: { autoSync?: boolean; syncMedia?: boolean } }
@@ -200,7 +200,9 @@ export type SecondaryMessage =
   | { kind: "preference-saved"; error: string | null }
   | { kind: "add-preset"; deckId?: string; notetypeId?: string }
   // The interface language changed: reload to read the new strings (the Add window only when it holds no text).
-  | { kind: "language-changed" };
+  | { kind: "language-changed" }
+  // The answer to `choose-language` when it did not: unsaved work was kept, or the core failed.
+  | { kind: "language-kept" };
 
 const MAIN_EVENT = "hayaki://to-main";
 const SECONDARY_EVENT = "hayaki://to-window";
@@ -244,6 +246,7 @@ const SHOWS_IN_MAIN = new Set<MainMessage["kind"]>([
   "backups",
   "restore-backup",
   "export",
+  "choose-language",
   "media-log",
   "install-update",
   "set-data-folder",

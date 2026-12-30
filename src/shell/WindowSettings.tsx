@@ -12,14 +12,16 @@ import { toast } from "sonner";
 
 import { SettingsRow } from "@/components/settings";
 import { IconButton, Kbd, SelectField } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
-import { chooseLanguage, LANGUAGES, languageTag, storedLanguage } from "@/lib/language";
-import { setCoreLangs } from "@/lib/profiles";
+import { chooseLanguage, LANGUAGES, storedLanguage } from "@/lib/language";
+import { askAboutOpenWork } from "@/lib/replace-collection";
 import { tp } from "@/lib/strings/preferences";
 import { ts } from "@/lib/strings/shell";
+import { preferencesSaved } from "@/screens/preferences/save";
 
 import { displayChord } from "./shortcuts";
-import { isMainWindow, sendToMain, sendToWindow } from "./window-bridge";
+import { onWindowMessage, sendToMain, sendToWindow, type SecondaryMessage } from "./window-bridge";
 import { nextZoom, parseZoom, ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, type ZoomAction } from "./zoom";
 
 /** A sentence followed by the chords that do it, in this platform's keys. */
@@ -34,29 +36,32 @@ function HintKeys({ text, chords }: { text: string; chords: string[] }) {
   );
 }
 
-/** Where `lib/language.ts` keeps the choice; null follows the system. */
-const LANGUAGE_KEY = "hayaki.language";
-
 /**
- * Switches the language from a window other than the main one: the core
- * restarts in it, the choice is stored, then the main window and this one
- * reload so every screen and the menu bar read the new strings. The main
- * window reloads only after the core has switched, or it would read the old
- * strings again.
+ * In the main window: switches the language Settings asks for, once the
+ * person has answered for unsaved work here, which the reload would discard.
+ * The windows reload only after the core has switched, or they would read the
+ * old strings again.
  */
-async function chooseLanguageEverywhere(code: string | null): Promise<void> {
-  if (isMainWindow()) return chooseLanguage(code);
-  const system = typeof navigator === "undefined" ? [] : [...navigator.languages];
-  await setCoreLangs(code ? [languageTag(code)] : system.length > 0 ? system : ["en-US"]);
+export async function chooseLanguageForSettings(code: string | null): Promise<void> {
+  let changed = false;
   try {
-    if (code) localStorage.setItem(LANGUAGE_KEY, code);
-    else localStorage.removeItem(LANGUAGE_KEY);
-  } catch {
-    // Without storage the choice lasts until the windows close.
+    if (await askAboutOpenWork()) {
+      await chooseLanguage(code);
+      changed = true;
+    }
+  } catch (error) {
+    toast.error(ts("languageFailed"), { description: errorMessage(error) });
   }
-  await sendToMain({ kind: "language-changed" });
+  const tell = (label: "settings" | "add", message: SecondaryMessage) => sendToWindow(label, message).catch(() => false);
+  if (!changed) {
+    await tell("settings", { kind: "language-kept" });
+    return;
+  }
+  await tell("settings", { kind: "language-changed" });
   // The Add window reloads too, unless it holds text (it then keeps the old strings until it closes).
-  await sendToWindow("add", { kind: "language-changed" }).catch(() => undefined);
+  await tell("add", { kind: "language-changed" });
+  // What was changed in Settings just before is still on its way to the collection.
+  await preferencesSaved();
   location.reload();
 }
 
@@ -64,15 +69,20 @@ export function LanguageRow() {
   const [language, setLanguage] = useState(storedLanguage() ?? "");
   const [changing, setChanging] = useState(false);
 
+  const showStored = () => {
+    setLanguage(storedLanguage() ?? "");
+    setChanging(false);
+  };
+  useEffect(() => onWindowMessage((message) => message.kind === "language-kept" && showStored()), []);
+
   const pick = async (code: string) => {
     setLanguage(code);
     setChanging(true);
     try {
-      await chooseLanguageEverywhere(code || null);
+      await sendToMain({ kind: "choose-language", code: code || null });
     } catch (error) {
-      setLanguage(storedLanguage() ?? "");
-      setChanging(false);
-      toast.error(ts("languageFailed"), { description: error instanceof Error ? error.message : String(error) });
+      showStored();
+      toast.error(ts("languageFailed"), { description: errorMessage(error) });
     }
   };
 

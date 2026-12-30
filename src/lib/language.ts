@@ -109,12 +109,11 @@ export async function applyStoredLanguage(): Promise<void> {
 
 /**
  * Switches the language: the core restarts in it (reopening the collection)
- * and the window reloads so every screen reads the new strings. `null` is
- * the system language.
+ * and the choice is stored. The windows then reload to read the new strings
+ * (`shell/WindowSettings.tsx`). `null` is the system language.
  */
 export async function chooseLanguage(code: string | null): Promise<void> {
   const system = typeof navigator === "undefined" ? [] : [...navigator.languages];
   await setCoreLangs(code ? [languageTag(code)] : system.length > 0 ? system : ["en-US"]);
   store(code);
-  location.reload();
 }

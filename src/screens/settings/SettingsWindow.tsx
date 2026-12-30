@@ -141,12 +141,13 @@ export function SettingsWindow() {
       .catch(() => undefined);
   }, [label]);
 
-  // The main window asks for a pane (⌘, from a screen, Tools ▸ Backups…) or answers for a preference.
+  // The main window asks for a pane (⌘, from a screen, Tools ▸ Backups…), answers for a preference or has switched the language.
   useEffect(
     () =>
       onWindowMessage((message) => {
         if (message.kind === "settings-pane" && isSettingsPane(message.pane)) setPane(message.pane);
         else if (message.kind === "preference-saved") preferenceAnswered(client, message.error);
+        else if (message.kind === "language-changed") window.location.reload();
       }),
     [client],
   );

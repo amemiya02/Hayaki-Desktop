@@ -40,7 +40,7 @@ import { CardInfoHost } from "@/screens/card-info";
 import { DeckDialogsHost } from "@/screens/decks/actions";
 import { DecksScreen, NewDeckHost } from "@/screens/Decks";
 import { FilteredHost } from "@/screens/filtered";
-import { preferencesSaved, savePreferenceForSettings } from "@/screens/preferences/save";
+import { savePreferenceForSettings } from "@/screens/preferences/save";
 import { StudyScreen } from "@/screens/Study";
 import { handledByPage, useWebViewAccelerators } from "@/shell/accelerators-hook";
 import { AnkiConnectHost } from "@/shell/AnkiConnectHost";
@@ -62,6 +62,7 @@ import { checkDatabase, checkMedia, emptyCards, ToolsHost } from "@/shell/Tools"
 import { closeSecondaryWindows, onMainMessage, openAddWindow, openSettingsWindow, shareStateAcrossWindows, type MainMessage } from "@/shell/window-bridge";
 import { restoreFrame, trackFrame, trackFullscreen, trackWindowFocus } from "@/shell/window-frame";
 import { WindowHost } from "@/shell/WindowHost";
+import { chooseLanguageForSettings } from "@/shell/WindowSettings";
 import { applyStoredZoom, zoom } from "@/shell/zoom";
 
 // The larger screens load on first use, so the app starts with only what Decks and Study need.
@@ -287,9 +288,8 @@ function runMainMessage(message: MainMessage): void {
       // Zoom belongs to the main window, which stores it.
       zoom(message.action);
       break;
-    case "language-changed":
-      // Settings switched the core's language and stored it; the interface reads it at start.
-      void preferencesSaved().then(() => window.location.reload());
+    case "choose-language":
+      void chooseLanguageForSettings(message.code);
       break;
     case "profiles-changed":
       void useApp.getState().refreshProfiles().catch(fail);
