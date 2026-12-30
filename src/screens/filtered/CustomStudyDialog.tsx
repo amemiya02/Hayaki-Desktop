@@ -169,6 +169,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
   };
 
   const spinner = defaults ? spinnerFor(mode, defaults) : null;
+  const after = spinner ? tr(spinner.after, { count: value }) : "";
   const hint = !defaults
     ? ""
     : mode === "new"
@@ -248,8 +249,10 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
                 min={spinner.min}
                 max={spinner.max}
                 onChange={setValue}
+                unit={mode === "cram" ? undefined : after}
               />
-              <span>{tr(spinner.after, { count: value })}</span>
+              {/* No unit but the rest of the sentence, in Japanese with its verb. */}
+              {mode === "cram" && <span>{after}</span>}
             </div>
           </div>
 
