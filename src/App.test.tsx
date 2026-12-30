@@ -40,7 +40,8 @@ beforeAll(() => {
   );
   for (const effect of effects) if (String(effect).includes('"keydown"')) effect();
 
-  const matches = (element: Record<string, string>, selector: string) => [...selector.matchAll(/\[([\w-]+)=([\w-]+)\]/g)].every(([, name, value]) => element[name] === value);
+  const matches = (element: Record<string, string>, selector: string) =>
+    (!selector.endsWith(":focus") || ":focus" in element) && [...selector.matchAll(/\[([\w-]+)=([\w-]+)\]/g)].every(([, name, value]) => element[name] === value);
   vi.stubGlobal("document", { querySelector: (list: string) => page.find((element) => list.split(", ").some((selector) => matches(element, selector))) ?? null });
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -79,7 +80,18 @@ it("keeps them beside a list that is part of the page, such as a Note Type's Fie
   expect(LETTERS.filter((key) => press(key))).toEqual(LETTERS);
 });
 
-it("still hears chords over a menu, which has no use for them", () => {
-  page = [{ role: "menu", "data-state": "open" }];
+it("leaves them to a closed pop-up field that has the focus, which picks by them as well", () => {
+  const field = { role: "combobox", "data-state": "closed" };
+  page = [{ ...field, ":focus": "" }];
+  expect(LETTERS.filter((key) => press(key))).toEqual([]);
+  page = [field];
+  expect(LETTERS.filter((key) => press(key)), "with the focus elsewhere").toEqual(LETTERS);
+});
+
+it.each([
+  ["a menu", { role: "menu", "data-state": "open" }],
+  ["a pop-up field that has the focus", { role: "combobox", "data-state": "closed", ":focus": "" }],
+])("still hears chords over %s, which has no use for them", (_, element) => {
+  page = [element];
   expect([press("e", { ctrlKey: true }), press("k", { ctrlKey: true })]).toEqual([true, true]);
 });
