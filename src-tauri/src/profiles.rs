@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::sync::RwLock;
 
+use anki::collection::CollectionBuilder;
 use anki::error::AnkiError;
 use anki::error::DbErrorKind;
 use anki::services::BackendCollectionService;
@@ -29,6 +30,7 @@ use tauri::AppHandle;
 use tauri::Manager;
 use tauri::State;
 
+use crate::core::panic_message;
 use crate::core::Core;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -180,21 +182,13 @@ impl Held<'_> {
     /// Makes a backup of the open collection now. False: nothing changed since
     /// the last one written, so there is one of the collection as it is.
     pub fn back_up(&self, core: &Core, profile: &OpenProfile) -> Result<bool, String> {
-        if self.create_backup(core, profile, true).map_err(error_text)? {
-            return Ok(true);
+        let created = self.create_backup(core, profile, true).map_err(error_text)?;
+        if created || !self.session.backup_failed.load(Ordering::SeqCst) {
+            return Ok(created);
         }
-        if !self.session.backup_failed.load(Ordering::SeqCst) {
-            return Ok(false);
-        }
-        // The core forgets the backup it did not write only with the
-        // collection. That empties Undo, which weighs less than no backup.
-        core.backend()
-            .close_collection(CloseCollectionRequest {
-                downgrade_to_schema11: false,
-            })
-            .map_err(error_text)?;
-        self.reopen(core, profile)?;
-        self.create_backup(core, profile, true).map_err(error_text)
+        back_up_copy(core, profile)?;
+        self.session.backup_failed.store(false, Ordering::SeqCst);
+        Ok(true)
     }
 
     /// Opens the open profile's collection again after the core closed it. If
@@ -234,13 +228,44 @@ impl Held<'_> {
     }
 }
 
+/// Makes a backup of a copy of the open collection, when the core takes the
+/// collection for backed up but could not write the file. The core forgets
+/// that only when the collection closes, and a closed one may not open again:
+/// on a full disk it does not. The file has everything in it, because the core
+/// emptied its log into it before that backup and nothing changed since.
+fn back_up_copy(core: &Core, profile: &OpenProfile) -> Result<(), String> {
+    let folder = profile.folder.join("backup-copy");
+    let path = folder.join("collection.anki2");
+    let back_up = || {
+        fs::create_dir_all(&folder).map_err(|err| err.to_string())?;
+        fs::copy(&profile.collection_path, &path).map_err(|err| err.to_string())?;
+        // The check refuses a copy that a write in the middle of it tore.
+        let mut copy = CollectionBuilder::new(&path)
+            .set_tr(core.backend().i18n().clone())
+            .set_check_integrity(true)
+            .build()
+            .map_err(error_text)?;
+        let writing = copy.maybe_backup(profile.backup_folder.clone(), true).map_err(error_text)?;
+        match writing.ok_or("no-backup")?.join() {
+            Ok(written) => written.map_err(error_text),
+            Err(payload) => Err(panic_message(&*payload)),
+        }
+    };
+    // A crash may have left one.
+    let _ = fs::remove_dir_all(&folder);
+    let result = back_up();
+    let _ = fs::remove_dir_all(&folder);
+    result
+}
+
 /// Why a collection did not open or a backup was not written. The core's own
-/// text for a database or file error is only its type.
+/// text for these errors is only their type.
 fn error_text(err: AnkiError) -> String {
     match err {
         AnkiError::DbError { source } if source.kind == DbErrorKind::Locked => "collection-in-use".into(),
         AnkiError::DbError { source } => source.to_string(),
         AnkiError::FileIoError { source } => source.message(),
+        AnkiError::InvalidInput { source } => source.message(),
         err => err.to_string(),
     }
 }
@@ -767,6 +792,8 @@ pub fn sync_prefs_set(session: State<'_, Session>, profile: String, prefs: SyncP
 
 #[cfg(test)]
 mod tests {
+    use prost::Message;
+
     use super::*;
 
     fn open_in(dir: &Path, core: &Core, session: &Session) -> OpenProfile {
@@ -1104,6 +1131,97 @@ mod tests {
         assert_eq!(back_up(), Ok(true), "the collection is open and still has no backup");
         assert_eq!(backups_in(&a), 1);
         assert_eq!(back_up(), Ok(false), "nothing changed since that one");
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// One value of the open collection, asked for in SQL.
+    fn ask(core: &Core, sql: &str) -> String {
+        let request = serde_json::json!({ "kind": "query", "sql": sql, "args": [], "first_row_only": true });
+        String::from_utf8(core.backend().run_db_command_bytes(request.to_string().as_bytes()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_backup_that_fails_again_leaves_the_collection_open() {
+        let root = temp_root("backup-fails-again");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let a = profile_at(root.join("a"), "a");
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        // CollectionService is service 3, AddCustomUndoEntry its method 10 and GetUndoStatus 7, in Anki 26.09.4.
+        let step = anki_proto::generic::String { val: "Step".into() };
+        core.backend().run_service_method(3, 10, &step.encode_to_vec()).unwrap();
+        let undo = || {
+            let status = core.backend().run_service_method(3, 7, &[]).unwrap();
+            anki_proto::collection::UndoStatus::decode(status.as_slice()).unwrap().undo
+        };
+        let back_up = || session.hold().back_up(&core, &a);
+
+        let repair_backups = break_backups(&a);
+        assert!(back_up().is_err());
+        // As on a full disk, the collection would not open again if it closed now.
+        let repair_collection = break_collection(&a);
+        let refused = [back_up(), back_up()];
+        assert!(refused.iter().all(|result| result.as_ref().is_err_and(|err| err.contains(' '))), "{refused:?}");
+        assert!(session.current().is_some(), "{refused:?}");
+        assert_eq!(undo(), "Step", "it was never closed");
+
+        repair_collection();
+        repair_backups();
+        assert_eq!(back_up(), Ok(true));
+        assert_eq!(undo(), "Step", "nor for the backup that was made");
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_backup_made_on_a_later_try_holds_the_collection() {
+        let root = temp_root("later-backup");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let (a, b) = (profile_at(root.join("a"), "a"), profile_at(root.join("b"), "b"));
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        ask(&core, "insert into config (key, usn, mtime_secs, val) values ('mine', 0, 0, x'31')");
+
+        let repair = break_backups(&a);
+        assert!(session.hold().back_up(&core, &a).is_err());
+        repair();
+        assert_eq!(session.hold().back_up(&core, &a), Ok(true));
+        let left: Vec<_> = fs::read_dir(&a.folder).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+        assert!(left.iter().all(|name| !name.to_string_lossy().contains("copy")), "{left:?}");
+        let backup = fs::read_dir(&a.backup_folder).unwrap().next().unwrap().unwrap().path();
+
+        session.hold().switch_to(&core, b).unwrap();
+        replace_collection(&core, &session.hold(), backup.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(ask(&core, "select count() from config where key = 'mine'"), "[[1]]");
+        close_current(&core, &session, OnClose::Unload);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_torn_copy_does_not_become_a_backup() {
+        let root = temp_root("torn-copy");
+        let core = Core::new(vec!["en".into()]).unwrap();
+        let session = Session::default();
+        let a = profile_at(root.join("a"), "a");
+        session.hold().switch_to(&core, a.clone()).unwrap();
+        let root_page = ask(&core, "select rootpage from sqlite_master where name = 'ix_cards_nid'");
+        let end = 4096 * root_page.trim_matches(['[', ']']).parse::<usize>().unwrap();
+        let repair = break_backups(&a);
+        assert!(session.hold().back_up(&core, &a).is_err());
+        repair();
+
+        // As if the core was writing this page while the file was copied.
+        let whole = fs::read(&a.collection_path).unwrap();
+        let mut torn = whole.clone();
+        torn[end - 4096..end].fill(0);
+        fs::write(&a.collection_path, torn).unwrap();
+        let refused = session.hold().back_up(&core, &a);
+        assert!(refused.as_ref().is_err_and(|err| err.starts_with("corrupt")), "{refused:?}");
+        assert_eq!(backups_in(&a), 0);
+
+        fs::write(&a.collection_path, whole).unwrap();
+        assert_eq!(session.hold().back_up(&core, &a), Ok(true));
         close_current(&core, &session, OnClose::Unload);
         let _ = fs::remove_dir_all(root);
     }
