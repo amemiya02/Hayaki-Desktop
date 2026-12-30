@@ -4,7 +4,7 @@
 /** Hayaki's base controls, built on Radix primitives with the app's tokens. */
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
-import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
+import { DropdownMenu, Dialog as RadixDialog, Select, Tooltip as RadixTooltip } from "radix-ui";
 import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
@@ -163,6 +163,87 @@ export function SelectField({ className, ...props }: SelectHTMLAttributes<HTMLSe
   );
 }
 
+export interface Choice<T extends string | number> {
+  value: T;
+  label: string;
+  disabled?: boolean;
+}
+
+/**
+ * A pop-up of a few choices, as wide as the one chosen. `SelectField` is for
+ * lists that may run to hundreds, which this one would draw in full.
+ */
+export function ChoiceField<T extends string | number>({
+  value,
+  choices,
+  onChange,
+  label,
+  id,
+  disabled,
+}: {
+  value: T;
+  choices: Choice<T>[];
+  onChange: (value: T) => void;
+  label: string;
+  id?: string;
+  disabled?: boolean;
+}) {
+  // Items are known by their place, as Radix takes no empty value.
+  return (
+    <Select.Root disabled={disabled} value={String(choices.findIndex((c) => c.value === value))} onValueChange={(index) => onChange(choices[Number(index)].value)}>
+      <Select.Trigger
+        id={id}
+        aria-label={label}
+        onPointerEnter={(e) => {
+          // The whole text as a tooltip, only when the field had to cut it.
+          const text = e.currentTarget.firstElementChild as HTMLElement;
+          e.currentTarget.title = text.scrollWidth > text.clientWidth ? (text.textContent ?? "") : "";
+        }}
+        className={cn(
+          "inline-flex h-8 w-fit min-w-[160px] max-w-[min(320px,100%)] items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control text-ink outline-none",
+          "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong disabled:opacity-45",
+          "focus-visible:border-accent focus-visible:shadow-ring focus-visible:outline-none data-[state=open]:border-accent",
+        )}
+      >
+        <span className="min-w-0 truncate">
+          <Select.Value />
+        </span>
+        <Select.Icon>
+          <ChevronDown className="size-3.5 shrink-0 text-ink-3" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          position="popper"
+          sideOffset={4}
+          collisionPadding={8}
+          align="end"
+          className="z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in"
+        >
+          <Select.ScrollUpButton className="grid h-5 place-items-center text-ink-3">
+            <ChevronUp className="size-3.5" />
+          </Select.ScrollUpButton>
+          <Select.Viewport>
+            {choices.map((choice, index) => (
+              <Select.Item key={index} value={String(index)} disabled={choice.disabled} className={cn(menuItemClass, "h-auto min-h-8 py-1.5")}>
+                <span className="size-4 shrink-0">
+                  <Select.ItemIndicator>
+                    <Check />
+                  </Select.ItemIndicator>
+                </span>
+                <Select.ItemText>{choice.label}</Select.ItemText>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+          <Select.ScrollDownButton className="grid h-5 place-items-center text-ink-3">
+            <ChevronDown className="size-3.5" />
+          </Select.ScrollDownButton>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
 export interface NumberFieldProps {
   value: number;
   onChange: (value: number) => void;
@@ -173,9 +254,10 @@ export interface NumberFieldProps {
   step?: number;
   /** Shown as a percentage, stored as a proportion. */
   percentage?: boolean;
+  /** What the number counts, such as "mins". */
+  unit?: string;
   disabled?: boolean;
   onFocus?: () => void;
-  className?: string;
 }
 
 /**
@@ -184,7 +266,7 @@ export interface NumberFieldProps {
  * with Shift (PageUp and PageDown too). Figures are tabular so values do not
  * shift as they change.
  */
-export function NumberField({ value, onChange, label, id, min = 0, max = 9999, step = 1, percentage, disabled, onFocus, className }: NumberFieldProps) {
+export function NumberField({ value, onChange, label, id, min = 0, max = 9999, step = 1, percentage, unit = percentage ? "%" : undefined, disabled, onFocus }: NumberFieldProps) {
   const multiplier = percentage ? 100 : 1;
   const range = { min, max, step };
   const shownPlaces = Math.max(0, placesOf(step) - (percentage ? 2 : 0));
@@ -231,12 +313,19 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
   };
 
   return (
-    <div className={cn("relative", percentage ? "w-[136px]" : "w-[124px]", className)}>
-      <TextField
+    // A label, so a click anywhere in the field but its steppers reaches the input.
+    <label
+      className={cn(
+        "flex h-8 w-fit shrink-0 items-center gap-1.5 rounded-[8px] border border-line bg-surface pe-1 text-control text-ink transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
+        "hover:border-line-strong focus-within:border-accent focus-within:shadow-ring",
+        disabled && "opacity-45",
+      )}
+    >
+      <input
         id={id}
         inputMode={placesOf(step) ? "decimal" : "numeric"}
         role="spinbutton"
-        aria-label={label}
+        aria-label={unit && !percentage ? `${label} (${unit})` : label}
         aria-valuemin={min * multiplier}
         aria-valuemax={max * multiplier}
         aria-valuenow={Number(text)}
@@ -252,18 +341,18 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
           else if (e.key === "ArrowDown" || e.key === "PageDown") (e.preventDefault(), nudge(-1, e.shiftKey || e.key === "PageDown"));
           else if (e.key === "Escape" && draft !== null) (e.stopPropagation(), setDraft(null));
         }}
-        className={cn("tabular pe-[58px] text-end", percentage && "pe-[72px]")}
+        className="tabular h-full w-16 min-w-0 bg-transparent ps-2.5 text-end outline-none focus-visible:outline-none"
       />
-      {percentage && (
-        <span aria-hidden className="pointer-events-none absolute end-[58px] top-1/2 -translate-y-1/2 text-control text-ink-3">
-          %
+      {unit && (
+        <span aria-hidden className="text-caption text-ink-2">
+          {unit}
         </span>
       )}
-      <div className="absolute inset-y-0 end-1 flex items-center gap-px">
+      <span className="flex gap-px">
         {stepper(-1)}
         {stepper(1)}
-      </div>
-    </div>
+      </span>
+    </label>
   );
 }
 

@@ -11,25 +11,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
-import { NumberField, Spinner, TextField } from "@/components/ui";
+import { ChoiceField, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import type { Preferences } from "@/lib/anki/proto/anki/config_pb";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { tp } from "@/lib/strings/preferences";
-import { SelectField, Switch } from "@/screens/deck-options/controls";
 
 import { changePreference, preferencesQuery } from "./change";
 import { minsToSecs, secsToMins, type Fields, type Groups, type PreferenceChange } from "./model";
-
-/** A number with Anki's unit after it, such as "mins". */
-function Amount({ id, label, unit, value, min, max, onChange }: { id: string; label: string; unit?: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <NumberField id={id} label={label} value={value} min={min} max={max} onChange={onChange} />
-      {unit && <span className="w-[120px] text-caption text-ink-2">{unit}</span>}
-    </div>
-  );
-}
 
 /** Commits on blur or Enter, so typing does not save on every key. */
 function SearchText({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -109,7 +98,7 @@ export function StudyPreferencesSections() {
     <>
       <SettingsSection title={tr("preferences-scheduler")}>
         <SettingsRow label={tr("preferences-next-day-starts-at")} htmlFor="pref-rollover">
-          <Amount
+          <NumberField
             id="pref-rollover"
             label={tr("preferences-next-day-starts-at")}
             unit={tr("preferences-hours-past-midnight")}
@@ -120,7 +109,7 @@ export function StudyPreferencesSections() {
           />
         </SettingsRow>
         <SettingsRow label={tr("preferences-learn-ahead-limit")} htmlFor="pref-learn-ahead">
-          <Amount
+          <NumberField
             id="pref-learn-ahead"
             label={tr("preferences-learn-ahead-limit")}
             unit={tr("preferences-mins")}
@@ -131,7 +120,7 @@ export function StudyPreferencesSections() {
           />
         </SettingsRow>
         <SettingsRow label={tr("preferences-timebox-time-limit")} htmlFor="pref-timebox">
-          <Amount
+          <NumberField
             id="pref-timebox"
             label={tr("preferences-timebox-time-limit")}
             unit={tr("preferences-mins")}
@@ -195,7 +184,7 @@ export function EditingPreferencesSections() {
     <>
       <SettingsSection title={tr("preferences-editing")}>
         <SettingsRow label={tr("preferences-default-deck")} htmlFor="pref-default-deck">
-          <SelectField
+          <ChoiceField
             id="pref-default-deck"
             label={tr("preferences-default-deck")}
             value={editing?.addingDefaultsToCurrentDeck ? 0 : 1}

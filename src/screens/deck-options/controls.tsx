@@ -2,8 +2,8 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** The grouped rows and compact controls the Deck options screen is built from. */
-import { AlertTriangle, Check, ChevronDown, Globe, Info, RotateCcw } from "lucide-react";
-import { Popover, Select } from "radix-ui";
+import { AlertTriangle, Globe, Info, RotateCcw } from "lucide-react";
+import { Popover } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
 import { cn, IconButton, Segmented, TextField, Tooltip } from "@/components/ui";
@@ -139,7 +139,7 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
 /* ------------------------------ Controls ------------------------------ */
 
 // Shared controls from ui.tsx; Deck options re-exports them to keep imports stable.
-export { NumberField, Switch, type NumberFieldProps } from "@/components/ui";
+export { ChoiceField as SelectField, NumberField, Switch, type Choice, type NumberFieldProps } from "@/components/ui";
 
 /** Learning steps typed as "1m 10m 1d"; parsed on blur exactly as Anki does. */
 export function StepsField({ value, onChange, label, id }: { value: number[]; onChange: (v: number[]) => void; label: string; id?: string }) {
@@ -159,71 +159,6 @@ export function StepsField({ value, onChange, label, id }: { value: number[]; on
       onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && commit()}
       className="tabular w-[200px]"
     />
-  );
-}
-
-export interface Choice<T extends number> {
-  value: T;
-  label: string;
-  disabled?: boolean;
-}
-
-export function SelectField<T extends number>({
-  value,
-  choices,
-  onChange,
-  label,
-  id,
-}: {
-  value: T;
-  choices: Choice<T>[];
-  onChange: (value: T) => void;
-  label: string;
-  id?: string;
-}) {
-  return (
-    <Select.Root value={String(value)} onValueChange={(v) => onChange(Number(v) as T)}>
-      <Select.Trigger
-        id={id}
-        aria-label={label}
-        className={cn(
-          "inline-flex h-8 w-[260px] max-w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-left text-control text-ink outline-none",
-          "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong",
-          "focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)] focus-visible:outline-none data-[state=open]:border-accent",
-        )}
-      >
-        <span className="min-w-0 truncate">
-          <Select.Value />
-        </span>
-        <Select.Icon>
-          <ChevronDown className="size-4 shrink-0 text-ink-3" />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content
-          position="popper"
-          sideOffset={4}
-          align="end"
-          className="z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
-        >
-          <Select.Viewport>
-            {choices.map((choice) => (
-              <Select.Item
-                key={choice.value}
-                value={String(choice.value)}
-                disabled={choice.disabled}
-                className="relative flex min-h-8 cursor-default select-none items-center rounded-[6px] py-1.5 pl-8 pr-3 text-control text-ink outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-accent-soft"
-              >
-                <Select.ItemIndicator className="absolute left-2.5 inline-flex">
-                  <Check className="size-4 text-accent-ink" />
-                </Select.ItemIndicator>
-                <Select.ItemText>{choice.label}</Select.ItemText>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
   );
 }
 

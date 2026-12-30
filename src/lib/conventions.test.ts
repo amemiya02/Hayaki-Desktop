@@ -240,7 +240,7 @@ describe("what is left to clean up, by file", () => {
         "screens/card-info/ForgettingCurve.tsx": 1,
         "screens/change-notetype/ChangeNotetype.tsx": 2,
         "screens/deck-options/DeckOptions.tsx": 5,
-        "screens/deck-options/controls.tsx": 5,
+        "screens/deck-options/controls.tsx": 1,
         "screens/deck-options/sections.tsx": 2,
         "screens/filtered/CustomStudyDialog.tsx": 1,
         "screens/import-csv/ImportLog.tsx": 2,
@@ -269,7 +269,6 @@ describe("what is left to clean up, by file", () => {
       compare(inStrings(/\bfocus(?:-visible|-within)?(?:\/\w+)?:(?:shadow-\[|ring-)[^\s"'`]*/g), {
         "screens/deck-options/FsrsSection.tsx": 1,
         "screens/deck-options/Simulator.tsx": 3,
-        "screens/deck-options/controls.tsx": 1,
         "screens/deck-options/sections.tsx": 2,
         "screens/filtered/CustomStudyDialog.tsx": 2,
         "screens/image-occlusion/MaskEditor.tsx": 5,

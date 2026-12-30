@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { SettingsRow } from "@/components/settings";
-import { IconButton, Kbd, SelectField } from "@/components/ui";
+import { ChoiceField, IconButton, Kbd } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { chooseLanguage, LANGUAGES, storedLanguage } from "@/lib/language";
@@ -88,20 +88,14 @@ export function LanguageRow() {
 
   return (
     <SettingsRow label={tr("preferences-language")} hint={ts("languageHint")} htmlFor="settings-language">
-      <SelectField
+      <ChoiceField
         id="settings-language"
+        label={tr("preferences-language")}
         value={language}
         disabled={changing}
-        onChange={(e) => void pick(e.target.value)}
-        className="w-[240px] max-w-full"
-      >
-        <option value="">{t("settings.system")}</option>
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.name}
-          </option>
-        ))}
-      </SelectField>
+        choices={[{ value: "", label: t("settings.system") }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]}
+        onChange={(code) => void pick(code)}
+      />
     </SettingsRow>
   );
 }
