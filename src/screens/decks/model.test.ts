@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeckTreeNodeSchema, type DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 
-import { dropState, moveTargets, parentIdOf, TOP_LEVEL } from "./model";
+import { dropState, moveTargets, parentIdOf, todayBar, TOP_LEVEL } from "./model";
 
 function node(id: number, name: string, children: DeckTreeNode[] = [], filtered = false): DeckTreeNode {
   return create(DeckTreeNodeSchema, { deckId: BigInt(id), name, children, filtered });
@@ -59,5 +59,26 @@ describe("moveTargets", () => {
   it("narrows by name without the top level", () => {
     expect(moveTargets(tree, 3n, "mus").map((t) => t.id)).toEqual([4n]);
     expect(moveTargets(tree, 3n, "zzz")).toEqual([]);
+  });
+});
+
+describe("todayBar", () => {
+  const left = (newCount: number, learnCount: number, reviewCount: number) => ({ newCount, learnCount, reviewCount });
+
+  it("draws what was done first, then new, learning and due", () => {
+    expect(todayBar(8, left(10, 2, 9))).toEqual([
+      { kind: "studied", value: 8 },
+      { kind: "new", value: 10 },
+      { kind: "learn", value: 2 },
+      { kind: "due", value: 9 },
+    ]);
+  });
+  it("gives a count of zero no segment", () => {
+    expect(todayBar(380, left(0, 0, 800)).map((part) => part.kind)).toEqual(["studied", "due"]);
+    expect(todayBar(0, left(15, 0, 14)).map((part) => part.kind)).toEqual(["new", "due"]);
+  });
+  it("is not drawn once nothing is left", () => {
+    expect(todayBar(29, left(0, 0, 0))).toEqual([]);
+    expect(todayBar(0, left(0, 0, 0))).toEqual([]);
   });
 });

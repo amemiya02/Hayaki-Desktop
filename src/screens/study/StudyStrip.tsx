@@ -44,7 +44,7 @@ function QueueCounts() {
               ·
             </span>
           )}
-          <span>
+          <span className={cn(item.value === 0 && "text-ink-3")}>
             {item.label}{" "}
             <span
               aria-current={item.active ? "true" : undefined}

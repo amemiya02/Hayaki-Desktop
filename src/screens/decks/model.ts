@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** Pure rules for moving a Deck inside the Deck tree. `0n` is the top level. */
+/** Pure rules of the Decks area: moving a Deck inside the Deck tree, where `0n` is the top level, and the Today bar. */
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 
 export const TOP_LEVEL = 0n;
@@ -63,4 +63,23 @@ export function moveTargets(root: DeckTreeNode, source: bigint, query = ""): Mov
   };
   walk(root.children, 0);
   return out;
+}
+
+export interface TodayPart {
+  kind: "studied" | "new" | "learn" | "due";
+  value: number;
+}
+
+/**
+ * The Today bar's segments in order, what was done and then what is left, each
+ * as long as its share. A zero has none, and once nothing is left there is no bar.
+ */
+export function todayBar(done: number, left: { newCount: number; learnCount: number; reviewCount: number }): TodayPart[] {
+  const parts: TodayPart[] = [
+    { kind: "new", value: left.newCount },
+    { kind: "learn", value: left.learnCount },
+    { kind: "due", value: left.reviewCount },
+  ];
+  if (parts.every((part) => part.value === 0)) return [];
+  return [{ kind: "studied" as const, value: done }, ...parts].filter((part) => part.value > 0);
 }

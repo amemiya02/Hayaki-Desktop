@@ -30,7 +30,7 @@ import { DeckDescription } from "@/screens/decks/DeckDescription";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
 import { typeaheadMatch, visibleRows, type VisibleRow } from "@/screens/decks/outline";
-import { TOP_LEVEL } from "@/screens/decks/model";
+import { todayBar, TOP_LEVEL } from "@/screens/decks/model";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
 import { emptyFilteredDeck, openCustomStudy, openFilteredDeck, rebuildFilteredDeck } from "@/screens/filtered";
 import { useExport } from "@/shell/ExportDialog";
@@ -55,11 +55,18 @@ function useWindowWidth(): number {
   return width;
 }
 
-/** Cards answered today, counted by search so the figure never depends on parsing a sentence. */
+/**
+ * Cards answered today, counted by search so the figure never depends on parsing a sentence.
+ * `done` leaves out those due again today, which the Deck tree counts among what is left.
+ */
 function useStudiedCount() {
   return useQuery({
     queryKey: ["studiedCount"],
-    queryFn: async () => (await core.searchCards({ search: "rated:1" })).ids.length,
+    queryFn: async () => {
+      const count = async (search: string) => (await core.searchCards({ search })).ids.length;
+      const studied = await count("rated:1");
+      return { studied, done: studied && (await count("rated:1 -prop:due<=0")) };
+    },
   });
 }
 
@@ -95,13 +102,15 @@ export function deckActions(node: DeckTreeNode): NativeItem[] {
 
 /* ------------------------------ Today strip ------------------------------ */
 
-const SIGNAL_BG = { new: "bg-new", learn: "bg-learn", due: "bg-due" } as const;
+const BAR_BG = { studied: "bg-ink-3", new: "bg-new", learn: "bg-learn", due: "bg-due" } as const;
 const SIGNAL_TEXT = { new: "text-new", learn: "text-learn", due: "text-due" } as const;
 
 function TodayStrip({ tree }: { tree: DeckTreeNode }) {
   const sum = totals(tree);
-  const { data: studied } = useStudiedCount();
-  const parts = [
+  const { studied, done } = useStudiedCount().data ?? { studied: 0, done: 0 };
+  const legend = [
+    // All of today's, as in the line above: a Card that comes again today is among them, though its segment is Learning's.
+    ...(studied > 0 ? [{ kind: "studied" as const, value: studied, label: td("studied") }] : []),
     { kind: "new" as const, value: sum.newCount, label: t("decks.newCount") },
     { kind: "learn" as const, value: sum.learnCount, label: t("decks.learnCount") },
     { kind: "due" as const, value: sum.reviewCount, label: t("decks.dueCount") },
@@ -111,21 +120,20 @@ function TodayStrip({ tree }: { tree: DeckTreeNode }) {
     <section aria-label={left} className="flex flex-col gap-2">
       <p className="text-control text-ink">
         <span className="tabular font-semibold">{left}</span>
-        {!!studied && <span className="tabular text-ink-2"> · {td("studiedCount", { count: localizedNumber(studied) })}</span>}
+        {studied > 0 && <span className="tabular text-ink-2"> · {td("studiedCount", { count: localizedNumber(studied) })}</span>}
       </p>
       {sum.total > 0 && (
         <>
           <div className="flex h-1.5 max-w-[520px] gap-0.5" aria-hidden>
-            {parts.map(
-              (part) =>
-                part.value > 0 && <span key={part.kind} className={cn("rounded-full", SIGNAL_BG[part.kind])} style={{ flexGrow: part.value, flexBasis: 0 }} />,
-            )}
+            {todayBar(done, sum).map((part) => (
+              <span key={part.kind} className={cn("min-w-[3px] rounded-full", BAR_BG[part.kind])} style={{ flexGrow: part.value, flexBasis: 0 }} />
+            ))}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
-            {parts.map((part) => (
-              <span key={part.kind} className="inline-flex items-center gap-1.5">
-                <span aria-hidden className={cn("size-2 rounded-full", SIGNAL_BG[part.kind])} />
-                {part.label} <span className="tabular font-medium text-ink">{localizedNumber(part.value)}</span>
+            {legend.map((part) => (
+              <span key={part.kind} className={cn("inline-flex items-center gap-1.5", part.value === 0 && "text-ink-3")}>
+                <span aria-hidden className={cn("size-2 rounded-full", BAR_BG[part.kind], part.value === 0 && "opacity-40")} />
+                {part.label} <span className={cn("tabular", part.value > 0 && "font-medium text-ink")}>{localizedNumber(part.value)}</span>
               </span>
             ))}
           </div>
@@ -308,8 +316,8 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {counts.map((count) => (
           <div key={count.kind} className="flex flex-col-reverse">
-            <dt className="text-micro text-ink-2">{count.label}</dt>
-            <dd className={cn("tabular text-headline font-semibold", count.value > 0 ? SIGNAL_TEXT[count.kind] : "text-ink-3")}>{localizedNumber(count.value)}</dd>
+            <dt className={cn("text-micro", count.value > 0 ? "text-ink-2" : "text-ink-3")}>{count.label}</dt>
+            <dd className={cn("tabular text-headline", count.value > 0 ? cn("font-semibold", SIGNAL_TEXT[count.kind]) : "text-ink-3")}>{localizedNumber(count.value)}</dd>
           </div>
         ))}
       </dl>

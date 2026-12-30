@@ -448,7 +448,7 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 - **Accent Soft / Softer** (accent at 13% / 7% in Light, 24% / 9% in Dark): highlighted menu and palette items, pressed editor and tool-rail buttons, the chosen row in pick lists, valid Deck drop targets, the 3px field focus halo; Softer marks the code editor's active line, masks being drawn and field drop targets. **Selection** (text) is the accent at 22% (32% in Dark).
 
 ### Secondary
-- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. A count above zero wears its colour; the Today bar draws new, learning, due in that order; each answer button tints its signal over `surface`.
+- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. A count above zero wears its colour; the Today bar draws new, learning, due in that order, after what was studied in `ink-3`; each answer button tints its signal over `surface`.
 - **Statistics Series** (`stat-relearn`, `stat-filtered`): relearning is the learning red mixed 50% toward the surface in Light, and reviews in filtered Decks are ink at 26% over the surface. In Dark and Black both are fixed values (`stat-relearn-dark`, `stat-filtered-dark`) held at 3:1 or more on the panels, because mixing toward a dark surface drops under 3:1.
 - **Markers** (`marked` indigo, `suspended` yellow, `buried` grey): Anki's Note and Card markers. The study strip's star, Browse's row tints and the scope bar's Card State dots. They never borrow answer or flag colours.
 - **Flags** (`flag-red` to `flag-purple`, with Dark values): Anki's seven flags, as `--flag-1` to `--flag-7`. Flag icons, and on Browse rows a `--tint-row` tint plus a 3px stripe.
@@ -458,7 +458,7 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 - **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, settings groups, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
 - **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill.
 - **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
-- **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits and the study progress fill.
+- **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits, the study progress fill and the studied part of the Today bar.
 - **Knob** (`knob`): the Switch knob while off; on, it is `on-accent`, so it stands on the accent in every Theme.
 - **Thumb** (`thumb`): the selected Segmented option. In Dark and Black it is lighter than its `surface-3` track by 1.5:1 at least, which `raised` is not; in Light it is white and the Thumb shadow draws its edge.
 - **Sidebar** (`sidebar`): a cool neutral, not tinted by the Theme; translucent over a backdrop (see Elevation).
@@ -473,7 +473,7 @@ One tint strength per job, as tokens: `--tint-answer` 10% (14% in Dark and Black
 
 **The Anki Signal Rule.** Blue, red and green mean new, learning and due; the four answer colours mean the four answers; flag and marker colours mean flags and markers. Card states never take the Theme accent, so they read the same in every Theme.
 
-**The Earned Colour Rule.** A count wears its colour and weight 600 only when it is above zero. A zero is `ink-3` at weight 400. Counts carry no pill.
+**The Earned Colour Rule.** A count wears its colour and weight 600 only when it is above zero. A zero is `ink-3` at weight 400, and so is its word where one stands beside it. Counts carry no pill.
 
 **The Role Not Hex Rule.** Surfaces read roles from `src/styles/app.css`; Themes change only the accent pair and canvas. A new surface writes no hex value. The only literal colours in components are content palettes the person picks from (editor text and highlight colours, Image Occlusion mask fills) and the Theme swatches, which preview other Themes.
 
@@ -523,7 +523,7 @@ Spacing follows a 4px grid (`--spacing`, in pixels, so `h-7` is 28px whatever th
 Views cut: an area swaps its content at once and nothing rises in (`--animate-rise-in` is `none`). A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons.
 
 ### Named Rules
-**The 520 Rule.** The Today bar (new, learning, due) is drawn in one order and colours and is never wider than 520px.
+**The 520 Rule.** The Today bar is the whole day: studied, new, learning, due, in one order and colours, each as long as its share. It is never wider than 520px.
 
 **The Still Card Rule.** Nothing in the study layout changes size between question and answer; the answer band is reserved from the first question.
 
@@ -618,7 +618,7 @@ Also Help ▸ Keyboard Shortcuts, and where Anki's single keys are listed. 760px
 A full-window `bg` screen with a centred 440px column and no entrance motion: a 48px mark, a 22px headline, a 12px group container of 56px profiles divided by `line-soft` (the selected one `accent-soft` with its name in `accent-ink`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
 
 ### Deck Outline and Inspector
-- **Today strip:** one 13px line, "29 Cards left · 40 studied today", over a 6px bar in rounded segments with 2px gaps and a legend of dots, words and numbers.
+- **Today strip:** one 13px line, "29 Cards left · 40 studied today", over a 6px bar in rounded segments with 2px gaps, at least 3px each, and a legend of dots, words and numbers in the bar's order. The bar fills from the leading edge with what was studied; a Card that comes again today counts as Learning there, not as studied. Studied is left out until there is one. With nothing left the line says so, without bar or legend.
 - **Outline:** a tree grid under a sticky 28px header (Deck, New, Learning, Due) with count columns of 64, 80 and 64px; 18px indent per level, a 14px `ink-3` chevron that turns without animation, a filter glyph before Filtered Decks. The selected row is `selected` while the outline has focus, `selected-idle` otherwise. A click selects the Deck and makes it current; Return or a double-click studies; arrows, type-ahead, Delete and Anki's overview keys (S, C, O, B, T, R, E, U) act on the selection, and F makes a Filtered Deck. Dragging reparents.
 - **Inspector:** the path in 12px `ink-3`, the name, three counts over 11px labels, Study Now with its S key, then 32px plain actions with their key at the trailing edge (Custom Study… C or Rebuild R and Empty E, Options… O, Browse B, Statistics T, Unbury U when something is buried), and the description with Edit Description.
 - **Empty collection:** three 260px buttons under one sentence: Sync with AnkiWeb (primary), Import a Package, Create a Deck.
@@ -653,7 +653,7 @@ CodeMirror in the Card Template editor, themed entirely from app tokens: `surfac
 - **Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-answer`, `--tint-pill`, `--tint-row`, `--tint-halo`).
 - **Do** keep one prominent accent item per area and make everything else plain, ghost or icon.
 - **Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.
-- **Do** draw today's queue as new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.
+- **Do** draw today as studied in `ink-3`, then new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.
 - **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.
 - **Do** use the shared controls in `components/ui.tsx` and the `SettingsSection` and `SettingsRow` of `components/settings.tsx`.
 - **Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.
