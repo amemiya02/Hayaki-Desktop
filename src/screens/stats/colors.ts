@@ -28,9 +28,5 @@ export const measureColor = "color-mix(in oklab, var(--accent) 78%, var(--surfac
 
 export const lineColor = "var(--ink-2)";
 
-/** Calendar shade for `t` in 0–1 (0 = fewest reviews). */
-export function heatColor(t: number): string {
-  if (t <= 0) return "var(--surface-3)";
-  const p = Math.round((22 + 78 * t) / 6) * 6;
-  return `color-mix(in oklab, var(--accent) ${Math.min(100, p)}%, var(--surface-3))`;
-}
+/** The Calendar's shades: no reviews, then the four of `dayShades`. */
+export const heatColors = ["var(--surface-3)", ...[28, 50, 74, 100].map((strength) => `color-mix(in oklab, var(--accent) ${strength}%, var(--surface-3))`)];

@@ -595,6 +595,10 @@ Quiet and compact, native in proportion.
 - **Theme swatches** (Settings ▸ General): five to a row under their label, 64px tall, each a small window in the current Appearance: the Theme's canvas, a `surface` card with a line of ink, and its accent as a pill, over its name in 12px `ink-2`. The chosen one has a 2px accent ring at a 2px offset and its name in 600 `ink`. It is a radio group: a click or an arrow key applies the Theme at once, up and down move by a row.
 - **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
 
+### Charts
+Statistics draws its own SVG. What is counted and how it is put into bars is Anki's; how it is shown follows these rules.
+- **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade.
+
 ### Navigation
 - **Sidebar:** a source list, 10px insets. The areas first: Decks (with the day's due total in 12px tabular `ink-3`), Browse, Statistics. Then groups under 11px / 600 `ink-3` labels: Searches (four fixed, then Anki's saved searches), Tags and Note Types (closed by default) and Plugins. Rows are 28px with 16px `ink-2` icons and 13px text; hover `sidebar-hover`, the selected row `selected`. A row below the areas opens Browse with its search and stays selected while Browse shows exactly that search. No Deck tree, and nothing at the bottom.
 - **Toolbar:** 52px on `bg` with a hairline bottom: the sidebar toggle, Back (⌘[) on pages, the 15px / 600 title and an optional 12px `ink-2` subtitle, then the area's items. Decks: Sync, + Add, New ▾, the search field and Study {Deck}, the prominent item ("Nothing due" and disabled when the selection has none). Browse: its search field, Cards | Notes, the selection's actions and the inspector toggle, with the shown count as the subtitle. Statistics: the scope pop-up and the period.

@@ -124,6 +124,26 @@ export function buildCalendar(
   return { days: Array.from(dayMap.values()), maxCount };
 }
 
+/**
+ * How dark each number of reviews is drawn, from 1 to 4. The days studied are
+ * split at their quartiles, so a steady learner's still differ; days with the
+ * same number stay together, in the shade of their middle. Under ten days have
+ * no quartiles worth the name and are measured against the busiest. Days that
+ * are all alike are neither light nor dark.
+ */
+export function dayShades(counts: number[]): Map<number, number> {
+  const studied = counts.filter((n) => n > 0).sort((a, b) => a - b);
+  const [lowest, busiest] = [studied[0], studied[studied.length - 1]];
+  const shades = new Map<number, number>();
+  studied.forEach((n, i) => {
+    if (shades.has(n)) return;
+    const middle = (i + studied.lastIndexOf(n) + 1) / 2;
+    if (lowest === busiest) shades.set(n, 3);
+    else shades.set(n, studied.length < 10 ? Math.ceil((n / busiest) * 4) : Math.floor((middle / studied.length) * 4) + 1);
+  });
+  return shades;
+}
+
 /** Review totals per Anki day, all kinds together. */
 export function dailyTotals(count: { [key: number]: { learn: number; relearn: number; young: number; mature: number; filtered: number } }): Map<number, number> {
   return new Map(

@@ -3,7 +3,7 @@
 
 /** Each Statistics section, with upstream's titles, descriptions and figures. */
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Button, IconButton, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger, Segmented } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
@@ -193,6 +193,7 @@ export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: S
   const [year, setYear] = useState(maxYear);
   const target = Math.max(minYear, Math.min(maxYear, year));
   const cal = buildCalendar(totals, data.rolloverHour, prefs.calendarFirstDayOfWeek, target, revlogRange);
+  const weekStarts = ts("weekStarts", { day: weekdayLabel(prefs.calendarFirstDayOfWeek, "long") });
 
   return (
     <Panel
@@ -210,29 +211,28 @@ export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: S
               <ChevronRight />
             </IconButton>
           </div>
-          <Menu>
-            <MenuTrigger asChild>
-              <Button variant="ghost" size="sm" aria-label={ts("weekStart")}>
+          {/* In a narrow page the icon stands alone, with a tooltip for its text. */}
+          <div className="@min-[640px]:hidden">
+            <WeekStartMenu value={prefs.calendarFirstDayOfWeek} onChange={(d) => setPref("calendarFirstDayOfWeek", d)}>
+              <IconButton label={weekStarts} size="sm">
                 <CalendarDays />
-                {weekdayLabel(prefs.calendarFirstDayOfWeek, "long")}
+              </IconButton>
+            </WeekStartMenu>
+          </div>
+          <div className="hidden @min-[640px]:block">
+            <WeekStartMenu value={prefs.calendarFirstDayOfWeek} onChange={(d) => setPref("calendarFirstDayOfWeek", d)}>
+              <Button variant="ghost" size="sm">
+                <CalendarDays />
+                {weekStarts}
               </Button>
-            </MenuTrigger>
-            <MenuContent>
-              <MenuLabel>{ts("weekStart")}</MenuLabel>
-              {WEEK_STARTS.map((d) => (
-                <MenuCheckItem key={d} checked={prefs.calendarFirstDayOfWeek === d} onSelect={() => setPref("calendarFirstDayOfWeek", d)}>
-                  {weekdayLabel(d, "long")}
-                </MenuCheckItem>
-              ))}
-            </MenuContent>
-          </Menu>
+            </WeekStartMenu>
+          </div>
         </>
       }
     >
       {cal ? (
         <Heatmap
           days={cal.days}
-          maxCount={cal.maxCount}
           year={target}
           firstDayOfWeek={prefs.calendarFirstDayOfWeek}
           onActivate={(d) => browse(`"prop:rated=${d.day}"`)}
@@ -241,6 +241,22 @@ export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: S
         <ChartEmpty height={140}>{ts("noData")}</ChartEmpty>
       )}
     </Panel>
+  );
+}
+
+function WeekStartMenu({ value, onChange, children }: { value: number; onChange: (day: number) => void; children: ReactNode }) {
+  return (
+    <Menu>
+      <MenuTrigger asChild>{children}</MenuTrigger>
+      <MenuContent>
+        <MenuLabel>{ts("weekStart")}</MenuLabel>
+        {WEEK_STARTS.map((d) => (
+          <MenuCheckItem key={d} checked={value === d} onSelect={() => onChange(d)}>
+            {weekdayLabel(d, "long")}
+          </MenuCheckItem>
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }
 

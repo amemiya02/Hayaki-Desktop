@@ -4,19 +4,17 @@
 /** The review calendar: one square per day, shaded by reviews. */
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 
-import { cn } from "@/components/ui";
 import { firstLanguage, localizedDate } from "@/lib/i18n";
 import { ts } from "@/lib/strings/stats";
 
 import type { CalendarDay } from "./calendar";
-import { countWeeks, floorYear } from "./calendar";
+import { countWeeks, dayShades, floorYear } from "./calendar";
 import { TipCard, useShownOnce, useWidth, type Tip } from "./Chart";
-import { heatColor } from "./colors";
+import { heatColors } from "./colors";
 import { trs, weekdayLabel } from "./format";
 
 export interface HeatmapProps {
   days: CalendarDay[];
-  maxCount: number;
   year: number;
   firstDayOfWeek: number;
   onActivate: (day: CalendarDay) => void;
@@ -31,7 +29,6 @@ export function Heatmap(props: HeatmapProps) {
 /** The calendar drawn at a known width. */
 export function HeatmapBody({
   days,
-  maxCount,
   year,
   firstDayOfWeek,
   onActivate,
@@ -43,24 +40,28 @@ export function HeatmapBody({
   const descId = useId();
 
   const sorted = useMemo(() => [...days].sort((a, b) => +a.date - +b.date), [days]);
+  const shades = useMemo(() => dayShades(days.map((d) => d.count)), [days]);
+
+  const { months, weeks } = useMemo(() => {
+    const yearStart = floorYear(new Date(year, 0, 1));
+    const weekOf = (date: Date) => countWeeks(yearStart, date, firstDayOfWeek);
+    return {
+      months: Array.from({ length: 12 }, (_, m) => {
+        const first = new Date(year, m, 1);
+        return { week: weekOf(first), label: first.toLocaleDateString(firstLanguage(), { month: "short" }) };
+      }),
+      // 53, or 54 in a leap year that starts on the last day of a week
+      weeks: weekOf(new Date(year, 11, 31)) + 1,
+    };
+  }, [year, firstDayOfWeek]);
 
   const labelW = 22;
   const monthH = 16;
-  const pitch = Math.max(7, Math.min(17, (width - labelW) / 54));
-  const cell = Math.max(5, pitch - (pitch > 10 ? 3 : 2));
+  const gap = (width - labelW) / weeks > 10 ? 3 : 2;
+  const pitch = Math.max(7, (width - labelW + gap) / weeks);
+  const cell = pitch - gap;
   const height = monthH + pitch * 7;
-  const gridW = labelW + pitch * 54;
-
-  const months = useMemo(() => {
-    const out: { x: number; label: string }[] = [];
-    const yearStart = floorYear(new Date(year, 0, 1));
-    for (let m = 0; m < 12; m++) {
-      const first = new Date(year, m, 1);
-      const week = countWeeks(yearStart, first, firstDayOfWeek);
-      out.push({ x: week + 1, label: first.toLocaleDateString(firstLanguage(), { month: "short" }) });
-    }
-    return out;
-  }, [year, firstDayOfWeek]);
+  const gridW = labelW + pitch * weeks - gap;
 
   const weekdays = Array.from({ length: 7 }, (_, i) => (firstDayOfWeek + i) % 7);
 
@@ -91,7 +92,7 @@ export function HeatmapBody({
   };
 
   const activeDay = active !== null ? sorted[active] : null;
-  const ax = activeDay ? labelW + (activeDay.weekNumber + 1) * pitch : 0;
+  const ax = activeDay ? labelW + activeDay.weekNumber * pitch : 0;
   const ay = activeDay ? monthH + activeDay.weekDay * pitch : 0;
 
   return (
@@ -99,13 +100,13 @@ export function HeatmapBody({
       <div className="relative w-full select-none" style={{ height }}>
         {(
           <svg
-            width={Math.min(width, gridW)}
+            width={gridW}
             height={height}
             tabIndex={0}
             role="group"
             aria-label={`${trs("statistics-calendar-title")} ${year}`}
             aria-describedby={descId}
-            className="block rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             onKeyDown={move}
             onFocus={(e) => {
               if (active === null && sorted.length && e.currentTarget.matches(":focus-visible")) {
@@ -120,7 +121,7 @@ export function HeatmapBody({
             onPointerLeave={() => !keyboard && setActive(null)}
           >
             {months.map((m) => (
-              <text key={m.label + m.x} x={labelW + m.x * pitch} y={11} fontSize={11} fill="var(--ink-3)">
+              <text key={m.label + m.week} x={labelW + m.week * pitch} y={11} fontSize={11} fill="var(--ink-3)">
                 {m.label}
               </text>
             ))}
@@ -139,31 +140,28 @@ export function HeatmapBody({
                 </text>
               ) : null,
             )}
-            {sorted.map((d, i) => {
-              const t = d.count > 0 ? Math.sqrt(d.count) / Math.sqrt(maxCount) : 0;
-              return (
-                <rect
-                  key={i}
-                  x={labelW + (d.weekNumber + 1) * pitch}
-                  y={monthH + d.weekDay * pitch}
-                  width={cell}
-                  height={cell}
-                  rx={Math.min(3, cell / 4)}
-                  fill={shown ? heatColor(t) : "var(--surface-3)"}
-                  stroke={active === i ? "var(--ink)" : "none"}
-                  strokeWidth={active === i ? 1.5 : 0}
-                  style={{
-                    transition: `fill 300ms var(--ease-out) ${Math.min(240, d.weekNumber * 4)}ms`,
-                    cursor: d.count > 0 ? "pointer" : "default",
-                  }}
-                  onPointerEnter={() => {
-                    setKeyboard(false);
-                    setActive(i);
-                  }}
-                  onClick={() => d.count > 0 && onActivate(d)}
-                />
-              );
-            })}
+            {sorted.map((d, i) => (
+              <rect
+                key={i}
+                x={labelW + d.weekNumber * pitch}
+                y={monthH + d.weekDay * pitch}
+                width={cell}
+                height={cell}
+                rx={Math.min(3, cell / 4)}
+                fill={heatColors[shown ? (shades.get(d.count) ?? 0) : 0]}
+                stroke={active === i ? "var(--ink)" : "none"}
+                strokeWidth={active === i ? 1.5 : 0}
+                style={{
+                  transition: `fill 300ms var(--ease-out) ${Math.min(240, d.weekNumber * 4)}ms`,
+                  cursor: d.count > 0 ? "pointer" : "default",
+                }}
+                onPointerEnter={() => {
+                  setKeyboard(false);
+                  setActive(i);
+                }}
+                onClick={() => d.count > 0 && onActivate(d)}
+              />
+            ))}
           </svg>
         )}
         <p id={descId} className="sr-only">
@@ -188,10 +186,10 @@ export function HeatmapBody({
           </div>
         )}
       </div>
-      <div className="mt-2 flex items-center justify-end gap-1.5 text-micro text-ink-3" aria-hidden="true">
+      <div className="mt-2 flex items-center justify-end gap-1.5 text-micro text-ink-3" style={{ width: gridW }} aria-hidden="true">
         {ts("less")}
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-          <span key={t} className={cn("size-2.5 rounded-[3px]")} style={{ background: heatColor(t) }} />
+        {heatColors.map((color) => (
+          <span key={color} className="size-2.5 rounded-[3px]" style={{ background: color }} />
         ))}
         {ts("more")}
       </div>
