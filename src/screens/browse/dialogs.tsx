@@ -76,7 +76,8 @@ export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor
 
 export function ChangeDeckDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (deckId: bigint) => Promise<void> }) {
   const { data } = useQuery({
-    queryKey: ["browse", "deckNames"],
+    // Not the scope bar's ["browse", "deckNames"]: that one holds names only, filtered Decks too.
+    queryKey: ["browse", "deckNames", "normal"],
     queryFn: () => core.getDeckNames({ skipEmptyDefault: true, includeFiltered: false }),
   });
   const [filter, setFilter] = useState("");
