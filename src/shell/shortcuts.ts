@@ -11,6 +11,7 @@ import { isMacPlatform } from "@/lib/chord";
 import { tb } from "@/lib/strings/browse";
 import { ts } from "@/lib/strings/shell";
 import { SHORTCUTS, type ActionId } from "@/screens/browse/keys";
+import { STUDY_KEYS } from "@/screens/study/keys";
 import { STUDY_SHEET_ITEMS } from "@/screens/study/shortcut-items";
 
 export interface ShortcutItem {
@@ -59,7 +60,6 @@ export const GLOBAL_KEYS = {
   zoomOut: ["Ctrl+-"],
   zoomReset: ["Ctrl+0"],
   createFiltered: ["F"],
-  cardInfoStudy: ["I"],
 } as const satisfies Record<string, readonly string[]>;
 
 const browseLabels: Partial<Record<ActionId, () => string>> = {
@@ -144,6 +144,22 @@ const zoomItems: ShortcutItem[] = [
   { label: () => trLabel("qt-accel-reset-zoom"), keys: [...GLOBAL_KEYS.zoomReset] },
 ];
 
+const browseItems = (ids: ActionId[]): ShortcutItem[] =>
+  ids.filter((id) => SHORTCUTS[id] && browseLabels[id]).map((id) => ({ label: browseLabels[id]!, keys: [SHORTCUTS[id]!] }));
+
+/** Study's commands on the Card and its Note. */
+const studyItems: ShortcutItem[] = [
+  { label: () => tr("studying-edit"), keys: ["E"] },
+  { label: () => tr("actions-card-info"), keys: ["I"] },
+  { label: () => tr("actions-replay-audio"), keys: ["R", "F5"] },
+  { label: () => tr("studying-mark-note"), keys: ["*"] },
+  { label: () => tr("studying-bury-card"), keys: ["-"] },
+  { label: () => tr("studying-bury-note"), keys: ["="] },
+  { label: () => tr("actions-suspend-card"), keys: ["@"] },
+  { label: () => tr("studying-suspend-note"), keys: ["!"] },
+  { label: () => tr("studying-delete-note"), keys: ["Ctrl+Delete"] },
+];
+
 export const SECTIONS: ShortcutSection[] = [
   {
     id: "everywhere",
@@ -209,16 +225,8 @@ export const SECTIONS: ShortcutSection[] = [
       { label: () => tr("studying-easy"), keys: ["4"] },
       { label: () => tr("undo-undo"), keys: ["Ctrl+Z", "U"] },
       { label: () => tr("undo-redo"), keys: [...GLOBAL_KEYS.redo] },
-      { label: () => tr("studying-edit"), keys: ["E"] },
-      { label: () => tr("actions-card-info"), keys: ["I"] },
-      { label: () => tr("actions-replay-audio"), keys: ["R", "F5"] },
-      { label: () => tr("studying-mark-note"), keys: ["*"] },
+      ...studyItems,
       { label: () => tr("studying-flag-card"), keys: ["Ctrl+1"] },
-      { label: () => tr("studying-bury-card"), keys: ["-"] },
-      { label: () => tr("studying-bury-note"), keys: ["="] },
-      { label: () => tr("actions-suspend-card"), keys: ["@"] },
-      { label: () => tr("studying-suspend-note"), keys: ["!"] },
-      { label: () => tr("studying-delete-note"), keys: ["Ctrl+Delete"] },
       ...STUDY_SHEET_ITEMS,
       { label: () => ts("openPalette"), keys: [...GLOBAL_KEYS.palette] },
       { label: () => trLabel("qt-misc-study-deck"), keys: [...GLOBAL_KEYS.studyDeck] },
@@ -230,9 +238,7 @@ export const SECTIONS: ShortcutSection[] = [
     id: "browse",
     title: () => t("nav.browse"),
     items: [
-      ...browseOrder
-        .filter((id) => SHORTCUTS[id] && browseLabels[id])
-        .map((id) => ({ label: browseLabels[id]!, keys: [SHORTCUTS[id]!] })),
+      ...browseItems(browseOrder),
       { label: () => ts("hideSidebar"), keys: [...GLOBAL_KEYS.sidebar] },
       // Ctrl+P is Previous Card here.
       { label: () => trLabel("qt-accel-preferences"), keys: ["Ctrl+,"] },
@@ -318,4 +324,49 @@ export function sheetSections(route: string, mac: boolean = isMacPlatform()): Re
   return resolveSections(SECTIONS, mac)
     .filter((s) => (route === "browse" ? ["everywhere", "browse", "editor"].includes(s.id) : route !== "study" || s.id !== "elsewhere"))
     .sort((a, b) => place(a) - place(b));
+}
+
+/* ------------------------------ For the command palette ------------------------------ */
+
+/** Browse's commands on the selected Cards, then those on the list. */
+const browseCards: ActionId[] = [
+  "toggleSuspend",
+  "setDue",
+  "changeDeck",
+  "addTags",
+  "removeTags",
+  "toggleMark",
+  "toggleBury",
+  "forget",
+  "reposition",
+  "gradeNow",
+  "changeNotetype",
+  "createCopy",
+  "preview",
+  "cardInfo",
+  "exportNotes",
+  "delete",
+];
+const browseList: ActionId[] = ["findReplace", "createFiltered", "selectAll", "invert", "toggleMode", "toggleFilters", "toggleInspector"];
+
+/** The current screen's own commands, each run by its first chord. `onCard`: whether there is a Card to run them on. */
+export function screenCommands(route: string, onCard: boolean): ShortcutItem[] {
+  if (route === "browse") return browseItems([...(onCard ? browseCards : []), ...browseList]);
+  // Not the More menu, whose commands these are.
+  if (route === "study" && onCard) return [...studyItems, ...STUDY_SHEET_ITEMS.filter((i) => i.keys[0] !== STUDY_KEYS.menu)];
+  return [];
+}
+
+const chordsOf = (...commands: (keyof typeof GLOBAL_KEYS)[]): string[] => commands.flatMap((c) => [...GLOBAL_KEYS[c]]);
+
+/** The app-wide chords that Study and Browse leave to the app. The rest they refuse, or use for something of their own. */
+const LEFT_TO_APP: Partial<Record<string, readonly string[]>> = {
+  study: chordsOf("sync", "shortcuts", "fullscreen", "undo", "redo", "studyDeck", "zoomIn", "zoomOut", "zoomReset"),
+  browse: [...chordsOf("sync", "shortcuts", "fullscreen", "undo", "sidebar"), "Ctrl+Shift+Z", "Ctrl+,"],
+};
+
+/** Of an app-wide command's chords, those that run it on this screen. */
+export function chordsOn(route: string, chords: readonly string[]): readonly string[] {
+  const left = LEFT_TO_APP[route];
+  return left ? chords.filter((chord) => left.includes(chord)) : chords;
 }

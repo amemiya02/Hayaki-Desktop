@@ -101,6 +101,18 @@ export function plainText(text: string): string {
   return text.replace(/[\u2066\u2069]/g, "");
 }
 
+/** What a label says in English, for finding what is shown in another language by its English name. */
+export function inEnglish(label: () => string): string {
+  const shown = { bundles, hayakiLang };
+  bundles = bundles.slice(-1);
+  hayakiLang = "en";
+  try {
+    return label();
+  } finally {
+    ({ bundles, hayakiLang } = shown);
+  }
+}
+
 type Args = Record<string, string | number>;
 
 /** Puts the values in a string Hayaki adds. It is English in every language read right to left. */
