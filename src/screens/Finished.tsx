@@ -27,6 +27,7 @@ import { tstudy } from "@/lib/strings/study";
 import { deckToContinue } from "@/lib/study/next-deck";
 import { useSession } from "@/lib/study/session";
 import { rolloverTime, spanText, splitSpan } from "@/lib/study/time-text";
+import { DeckPhrase } from "@/screens/decks/DeckPhrase";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
 import { openCustomStudy, openFilteredDeck } from "@/screens/filtered";
 
@@ -192,10 +193,9 @@ export function Finished() {
   let primaryLabel: ReactNode = t("study.back");
   if (next) {
     primaryLabel = (
-      <span className="min-w-0 truncate">
-        {tstudy("continueWith", { deck: next.name })}
+      <DeckPhrase text={tstudy("continueWith")} deck={next.name}>
         <span className="tabular"> · {localizedNumber(next.count)}</span>
-      </span>
+      </DeckPhrase>
     );
   }
 
@@ -212,7 +212,7 @@ export function Finished() {
         )}
         {session && <p className="tabular mt-1.5 text-caption text-ink-2">{session}</p>}
 
-        <div className="mt-7 flex w-full max-w-[320px] flex-col items-stretch gap-2">
+        <div className="mt-7 flex w-full flex-col items-stretch gap-2">
           <Button variant="primary" size="lg" className="w-full" onClick={primary} title={next?.fullName} aria-keyshortcuts="Enter">
             {primaryLabel}
             <span aria-hidden="true">

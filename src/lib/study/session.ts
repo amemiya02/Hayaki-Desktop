@@ -245,8 +245,8 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
           rendered: null,
           answerHtml: null,
           counts,
-          // The session is over; the chip goes with it.
-          lastAnswer: null,
+          // The chip stays: a wrong key may have ended the session.
+          lastAnswer,
           previousCardId: shownId ?? get().previousCardId,
         });
         return;

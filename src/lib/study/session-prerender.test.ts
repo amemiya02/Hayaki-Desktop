@@ -422,3 +422,33 @@ describe("undoing past the first answer", () => {
     expect(session()).toMatchObject({ phase: "question", queued: { card: { id: 1n } } });
   });
 });
+
+describe("the last answer of a session", () => {
+  /** Answers the only Card left, which ends the session. */
+  async function finish() {
+    core.getQueuedCards.mockResolvedValue(queue(queued(1n)));
+    await session().start(1n, false);
+    await session().reveal(null);
+    core.getQueuedCards.mockResolvedValue(queue());
+    core.getUndoStatus.mockResolvedValue({ undo: "actions-answer-card", lastStep: 7 });
+    await session().answer(Rating.EASY);
+    expect(session().phase).toBe("finished");
+  }
+
+  it("can still be taken back by the Undo chip, and its Card returns", async () => {
+    await finish();
+    expect(session().lastAnswer).toMatchObject({ rating: Rating.EASY, step: 7 });
+
+    core.undo.mockResolvedValue({ operation: "actions-answer-card", changes: { studyQueues: true } });
+    core.getQueuedCards.mockResolvedValue(queue(queued(1n)));
+    await session().undo();
+    expect(session()).toMatchObject({ phase: "question", lastAnswer: null, answered: 0, queued: { card: { id: 1n } } });
+  });
+
+  it("is not offered once another step followed it", async () => {
+    await finish();
+    core.getUndoStatus.mockResolvedValue({ undo: "studying-unbury", lastStep: 8 });
+    await session().confirmLastAnswer();
+    expect(session().lastAnswer).toBeNull();
+  });
+});

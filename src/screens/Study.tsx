@@ -170,7 +170,7 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   if (s.phase === "finished") {
     return (
       <div className="flex h-full flex-col bg-canvas">
-        <StudyStrip studying={false} onClose={leaveStudy} />
+        <StudyStrip studying={false} onClose={leaveStudy} onUndo={s.error === null ? undo : undefined} />
         <main className="min-h-0 flex-1">
           {s.error === null ? (
             <Finished />

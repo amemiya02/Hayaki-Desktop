@@ -217,7 +217,12 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
       </>
     );
   } else {
-    trailing = <SyncIndicator closedClassName="-ms-0.5" />;
+    trailing = (
+      <>
+        {onUndo && <UndoChip onUndo={onUndo} />}
+        <SyncIndicator closedClassName="-ms-0.5" />
+      </>
+    );
   }
 
   return (
