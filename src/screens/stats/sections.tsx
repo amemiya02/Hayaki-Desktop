@@ -241,7 +241,7 @@ export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: S
           onActivate={(d) => browse(`"prop:rated=${d.day}"`)}
         />
       ) : (
-        <ChartEmpty height={140}>{ts("noData")}</ChartEmpty>
+        noData()
       )}
     </Panel>
   );
@@ -883,7 +883,7 @@ export function AddedSection({ data, range, browse }: SectionProps) {
       browse,
     );
   return (
-    <Panel title={tr("statistics-added-title")} description={tr("statistics-added-subtitle")}>
+    <Panel title={tr("statistics-added-title")} description={tr("statistics-added-subtitle")} wide>
       {r && chart ? (
         <>
           <BarChart label={tr("statistics-added-title")} bars={chart.bars} domain={r.histogram.domain} line={chart.line} />

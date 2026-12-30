@@ -42,18 +42,22 @@ export function Panel({
   );
 }
 
-/** The figures under a graph: label above value. */
+/** The figures under a graph: label above value. Without room for one line they break in the middle, not before the last. */
 export function Figures({ items }: { items: { label: string; value: string }[] }) {
-  if (!items.length) return null;
+  const half = Math.ceil(items.length / 2);
   return (
-    <dl className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-3 border-t border-line pt-4">
-      {items.map((item) => (
-        <div key={item.label} className="min-w-0">
-          <dt className="text-caption text-ink-3">{item.label}</dt>
-          <dd className="selectable mt-0.5 text-body font-medium tabular text-ink">{item.value}</dd>
-        </div>
+    <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
+      {[items.slice(0, half), items.slice(half)].map((line, i) => (
+        <dl key={i} className="flex flex-wrap gap-x-8 gap-y-3 empty:hidden">
+          {line.map((item) => (
+            <div key={item.label} className="min-w-[104px]">
+              <dt className="text-caption text-ink-3">{item.label}</dt>
+              <dd className="selectable mt-0.5 whitespace-nowrap text-body font-medium tabular text-ink">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       ))}
-    </dl>
+    </div>
   );
 }
 

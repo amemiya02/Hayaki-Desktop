@@ -597,7 +597,10 @@ Quiet and compact, native in proportion.
 
 ### Charts
 Statistics draws its own SVG. What is counted and how it is put into bars is Anki's; how it is shown follows these rules.
+- **Size:** a chart is as wide as its panel and 200px tall. Beside a taller panel it grows to 320px at most, so the grid has no empty corner.
+- **Figures:** a 12px `ink-3` label over a 14px / 500 value that never wraps. Without room for one line they break in the middle.
 - **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade.
+- **Empty:** 72px of `surface-2`, or what a taller neighbour leaves, with 8px corners and one line in `ink-3`, no border. The panel keeps its controls.
 
 ### Navigation
 - **Sidebar:** a source list, 10px insets. The areas first: Decks (with the day's due total in 12px tabular `ink-3`), Browse, Statistics. Then groups under 11px / 600 `ink-3` labels: Searches (four fixed, then Anki's saved searches), Tags and Note Types (closed by default) and Plugins. Rows are 28px with 16px `ink-2` icons and 13px text; hover `sidebar-hover`, the selected row `selected`. A row below the areas opens Browse with its search and stays selected while Browse shows exactly that search. No Deck tree, and nothing at the bottom.

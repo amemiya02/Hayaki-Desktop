@@ -247,7 +247,6 @@ describe("what is left to clean up, by file", () => {
         "screens/notetypes/FieldsTab.tsx": 3,
         "screens/notetypes/List.tsx": 3,
         "screens/notetypes/TemplatePreview.tsx": 1,
-        "screens/stats/Chart.tsx": 2,
       }),
       "Write the side the text starts or ends on: ms, me, ps, pe, text-start, float-start, border-s, border-e, rounded-s, rounded-e, start, end.",
     ).toEqual([]);

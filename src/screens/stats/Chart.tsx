@@ -4,7 +4,6 @@
 /** Hand-drawn SVG bar charts for the Statistics screen. */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
-import { cn } from "@/components/ui";
 import { ts } from "@/lib/strings/stats";
 
 import { lineColor } from "./colors";
@@ -13,18 +12,24 @@ import { linear, nice, ticks } from "./scale";
 
 /* ------------------------------ Hooks ------------------------------ */
 
-/** The element's content width, kept current with a ResizeObserver. */
-export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
+/** The element's content size, kept current with a ResizeObserver. */
+function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setWidth(el.clientWidth);
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    setSize({ width: el.clientWidth, height: el.clientHeight });
+    const observer = new ResizeObserver(([{ contentRect }]) => setSize({ width: Math.floor(contentRect.width), height: Math.floor(contentRect.height) }));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  return [ref, size];
+}
+
+/** The element's content width, kept current with a ResizeObserver. */
+export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
+  const [ref, { width }] = useSize<T>();
   return [ref, width];
 }
 
@@ -77,7 +82,7 @@ export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
           <tbody>
             {tip.rows.map((row, i) => (
               <tr key={i}>
-                <td className="py-[1px] pr-3 text-ink-2">
+                <td className="py-[1px] pe-3 text-ink-2">
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="size-2 shrink-0 rounded-[2px]"
@@ -87,7 +92,7 @@ export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
                     {row.label}
                   </span>
                 </td>
-                <td className="py-[1px] text-right tabular font-medium text-ink">{row.value}</td>
+                <td className="py-[1px] text-end tabular font-medium text-ink">{row.value}</td>
               </tr>
             ))}
           </tbody>
@@ -161,25 +166,27 @@ export interface BarChartProps {
   xFormat?: (n: number) => string;
   yFormat?: (n: number) => string;
   line?: ChartLine;
-  height?: number;
   /** Space between neighbouring bars, in pixels or as a fraction of the bar's slot (below 1). */
   gap?: number;
   label: string;
-  className?: string;
 }
 
-/** A bar chart that fills its container's width. */
+/**
+ * A bar chart that fills its container's width, and in a panel taller than its
+ * content the free height. The drawing is out of the flow, so it never holds
+ * the box open.
+ */
 export function BarChart(props: BarChartProps) {
-  const [box, width] = useWidth<HTMLDivElement>();
+  const [box, { width, height }] = useSize<HTMLDivElement>();
   const shown = useShownOnce(box, width > 0);
   return (
-    <div ref={box} className={cn("relative w-full select-none", props.className)} style={{ height: props.height ?? 200 }}>
-      {width > 0 && <BarChartBody {...props} width={width} shown={shown} />}
+    <div ref={box} className="relative max-h-[320px] min-h-[200px] w-full flex-1 select-none">
+      {width > 0 && <BarChartBody {...props} width={width} height={height} shown={shown} />}
     </div>
   );
 }
 
-/** The chart drawn at a known width; `shown` grows the bars to full height. */
+/** The chart drawn at a known size; `shown` grows the bars to full height. */
 export function BarChartBody({
   bars,
   domain,
@@ -187,12 +194,12 @@ export function BarChartBody({
   xFormat = (n) => num(n),
   yFormat = (n) => num(n),
   line,
-  height = 200,
   gap = 1,
   label,
   width,
+  height = 200,
   shown,
-}: BarChartProps & { width: number; shown: boolean }) {
+}: BarChartProps & { width: number; height?: number; shown: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const descId = useId();
@@ -273,7 +280,7 @@ export function BarChartBody({
           role="group"
           aria-label={label}
           aria-describedby={descId}
-          className="block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          className="absolute inset-0 block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           onKeyDown={move}
           onFocus={(e) => {
             // only for keyboard focus; a click shows the bar under the pointer
@@ -420,15 +427,8 @@ export function BarChartBody({
 }
 
 /** Where a chart would be, while there is nothing to draw. */
-export function ChartEmpty({ height = 200, children }: { height?: number; children: ReactNode }) {
-  return (
-    <div
-      className="grid place-items-center rounded-[8px] border border-dashed border-line text-control text-ink-3"
-      style={{ height }}
-    >
-      {children}
-    </div>
-  );
+export function ChartEmpty({ children }: { children: ReactNode }) {
+  return <div className="grid min-h-[72px] flex-1 place-items-center rounded-[8px] bg-surface-2 text-control text-ink-3">{children}</div>;
 }
 
 /** A colour key: swatch and label per series. */
