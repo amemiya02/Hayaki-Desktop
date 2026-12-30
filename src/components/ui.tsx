@@ -299,8 +299,8 @@ export function Switch({
       <span
         aria-hidden
         className={cn(
-          "absolute start-[3px] top-[3px] size-4 rounded-full bg-knob shadow-knob transition-transform duration-[var(--dur-quick)] ease-standard",
-          checked && "translate-x-4 rtl:-translate-x-4",
+          "absolute start-[3px] top-[3px] size-4 rounded-full shadow-knob transition-[translate,background-color] duration-[var(--dur-quick)] ease-standard",
+          checked ? "translate-x-4 bg-on-accent rtl:-translate-x-4" : "bg-knob",
         )}
       />
     </button>
@@ -810,7 +810,7 @@ export function Segmented<T extends string>({
             )}
           >
             {/* A native segmented control moves its selection without travel. */}
-            {selected && <span className="pointer-events-none absolute inset-0 rounded-[7px] bg-raised shadow-thumb" />}
+            {selected && <span className="pointer-events-none absolute inset-0 rounded-[7px] bg-thumb shadow-thumb" />}
             <span className="relative z-10">{option.label}</span>
           </button>
         );

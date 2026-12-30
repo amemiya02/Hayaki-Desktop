@@ -75,7 +75,10 @@
   --ink: #141922;
   --ink-2: #4a5262;
   --ink-3: #5f6777;
+  /* The Switch's knob while off; on, it is on-accent. */
   --knob: #ffffff;
+  /* The chosen segment, lighter than its surface-3 track in every Appearance. */
+  --thumb: #ffffff;
   --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 7%, transparent);
   --accent-ink: color-mix(in oklab, var(--accent) 88%, black);
@@ -152,6 +155,7 @@
   --ink-2: #b4bbc7;
   --ink-3: #9aa2af;
   --knob: #f4f5f6;
+  --thumb: #434b59;
   --accent-soft: color-mix(in oklab, var(--accent) 24%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-ink: var(--accent);
@@ -206,6 +210,7 @@
   --surface-2: #0e1014;
   --surface-3: #171a20;
   --raised: #12151a;
+  --thumb: #3a404a;
   --line: #23272e;
   --line-strong: #30353d;
   --selected: #20252f;
@@ -312,6 +317,7 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-knob: var(--knob);
+  --color-thumb: var(--thumb);
   --color-new: var(--count-new);
   --color-learn: var(--count-learn);
   --color-due: var(--count-due);

@@ -27,6 +27,7 @@ colors:
   ink-2: "#4a5262"
   ink-3: "#5f6777"
   knob: "#ffffff"
+  thumb: "#ffffff"
   bg-dark: "#171b22"
   surface-dark: "#171b22"
   surface-2-dark: "#1f242d"
@@ -40,11 +41,13 @@ colors:
   ink-2-dark: "#b4bbc7"
   ink-3-dark: "#9aa2af"
   knob-dark: "#f4f5f6"
+  thumb-dark: "#434b59"
   bg-black: "#000000"
   surface-black: "#000000"
   surface-2-black: "#0e1014"
   surface-3-black: "#171a20"
   raised-black: "#12151a"
+  thumb-black: "#3a404a"
   line-black: "#23272e"
   line-strong-black: "#30353d"
   selected-black: "#20252f"
@@ -275,16 +278,18 @@ components:
   switch-off:
     backgroundColor: "{colors.line-strong}"
   switch-knob:
-    backgroundColor: "{colors.knob}"
+    backgroundColor: "{colors.on-accent}"
     rounded: "{rounded.full}"
     size: "16px"
+  switch-knob-off:
+    backgroundColor: "{colors.knob}"
   segmented:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.ink-2}"
     rounded: "{rounded.track}"
     padding: "3px"
   segmented-option-selected:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.thumb}"
     textColor: "{colors.ink}"
     typography: "{typography.control}"
     rounded: "{rounded.control-sm}"
@@ -449,7 +454,8 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 - **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill.
 - **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits and the study progress fill.
-- **Knob** (`knob`): the Switch knob.
+- **Knob** (`knob`): the Switch knob while off; on, it is `on-accent`, so it stands on the accent in every Theme.
+- **Thumb** (`thumb`): the selected Segmented option. In Dark and Black it is lighter than its `surface-3` track by 1.5:1 at least, which `raised` is not; in Light it is white and the Thumb shadow draws its edge.
 - **Sidebar** (`sidebar`): a cool neutral, not tinted by the Theme; translucent over a backdrop (see Elevation).
 - **Study Canvas** (`canvas`): the Card's ground. White / `#171b22` by default, warm paper or cool blue for the Paper and Midnight Themes, black in Black.
 - **Danger** (`danger`, `on-danger`): destructive menu items, the danger button and its text, field and search errors.
@@ -577,8 +583,8 @@ Quiet and compact, native in proportion.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
 - **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, 124px wide (136px for percentages, with a `%` suffix), and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
-- **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px `knob` with the Knob shadow sliding over 140ms.
-- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option lifts to `raised` with the Thumb shadow and moves without travel.
+- **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
+- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel.
 - **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
 
 ### Navigation
