@@ -604,7 +604,7 @@ Statistics draws its own SVG. What is counted and how it is put into bars is Ank
 - **Overdue:** the backlog is one bar at the start of Future Due, 12px before today, in the due green mixed 65% over the surface. Above twice the busiest coming day the axis ends at 1.15 times that day; the bar is cut near its top and its number stands over it.
 - **Key:** 12px `ink-2` under the chart, a 10px square for bars and a 14 by 2px stroke for the line, and only what the chart shows. A chart of one plain series needs none.
 - **Figures:** a 12px `ink-3` label over a 14px / 500 value that never wraps. Without room for one line they break in the middle. Today's four are 22px / 600 with a 12px detail under them.
-- **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade.
+- **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade. The year fills the panel. Zoomed in, its squares shrink to 4px, with every other month named where twelve have no room; below that the year scrolls inside the panel and opens at its latest day.
 - **Empty:** 72px of `surface-2`, or what a taller neighbour leaves, with 8px corners and one line in `ink-3`, no border. The panel keeps its controls.
 
 ### Navigation

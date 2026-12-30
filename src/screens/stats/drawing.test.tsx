@@ -27,8 +27,10 @@ vi.mock("./Heatmap", async (importOriginal) => {
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
+import { buildCalendar } from "./calendar";
 import type { ChartLine } from "./Chart";
 import { buildFutureDue, gatherFutureDue, type GraphRange } from "./data";
+import { HeatmapBody } from "./Heatmap";
 import {
   AddedSection,
   CalendarSection,
@@ -242,5 +244,41 @@ describe("Calendar", () => {
 
   it("measures under ten days against the busiest", () => {
     expect(shades([1, 25, 26, 50, 75, 100]).map(([, n]) => n)).toEqual([2, 2, 1, 1]);
+  });
+
+  /** A whole year in a panel of this width: the grid, its squares, and whether it scrolls inside the panel. */
+  const grid = (width: number, year = 2025) => {
+    const { days } = buildCalendar(new Map([[-1, 5]]), 4, 0, year, "all", new Date(year + 1, 0, 1, 12))!;
+    const html = renderToString(<HeatmapBody days={days} year={year} firstDayOfWeek={0} onActivate={() => {}} width={width} shown />);
+    const squares = [...html.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].map(([, x, size]) => ({ end: Number(x) + Number(size), size: Number(size) }));
+    return {
+      drawn: Math.max(Number(html.match(/<svg width="([\d.]+)"/)![1]), ...squares.map((s) => s.end)),
+      set: Math.max(0, ...[...html.matchAll(/<div[^>]*style="[^"]*\bwidth:([\d.]+)px/g)].map(([, w]) => Number(w))),
+      size: Math.min(...squares.map((s) => s.size)),
+      scrolls: /<div[^>]*class="[^"]*overflow-x-auto/.test(html),
+      months: [...html.matchAll(/<text[^>]*y="11"[^>]*>([^<]*)</g)].map(([, text]) => text),
+    };
+  };
+
+  it("never runs out of its panel, however far the page is zoomed in", () => {
+    // the content widths of the panel in an 880px window at 100 to 270%, and a year of 54 weeks
+    for (const year of [2025, 2028]) {
+      for (const width of [542, 462, 395, 366, 339, 338, 302, 249, 165, 102, 14]) {
+        const { drawn, set, scrolls } = grid(width, year);
+        expect(scrolls || drawn <= width + 0.01, `${year} at ${width}px draws ${drawn}px`).toBe(true);
+        expect(set, `${year} at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it("shows the whole year while its squares can be 4px, and then scrolls rather than shrink them", () => {
+    expect([1496, 542, 339, 302].map((width) => grid(width).scrolls)).toEqual([false, false, false, false]);
+    expect([249, 102].map((width) => grid(width).scrolls)).toEqual([true, true]);
+    for (const width of [1496, 542, 395, 339, 302, 249, 14]) expect(grid(width).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it("names every other month where twelve have no room", () => {
+    expect(grid(542).months).toHaveLength(12);
+    expect(grid(302).months).toEqual(["Jan", "Mar", "May", "Jul", "Sep", "Nov"]);
   });
 });
