@@ -3,13 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 
+import { tr, trLabel } from "@/lib/i18n";
 import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "@/lib/prefs";
 import { materialFor, platformOf } from "@/lib/useAppearance";
 import { SHORTCUTS } from "@/screens/browse/keys";
 import { gridTemplate } from "@/screens/browse/store";
 
 import { isWebViewAccelerator } from "./accelerators";
-import { displayChord, displayKeys, filterSections, resolveSections, SECTIONS, splitChord, withChord, type ResolvedSection } from "./shortcuts";
+import { displayChord, displayKeys, filterSections, GLOBAL_KEYS, resolveSections, SECTIONS, sheetSections, splitChord, withChord, type ResolvedSection } from "./shortcuts";
 
 describe("window material", () => {
   it("reads the platform from the user agent", () => {
@@ -76,6 +77,31 @@ describe("shortcuts sheet", () => {
       const repeats = [...seen].filter(([k, n]) => n > 1 && !(section.id === "study" && k === "Space"));
       expect(repeats).toEqual([]);
     }
+  });
+
+  it("lists on a screen only keys that work there, and names the screens the others are for", () => {
+    const keys = (route: string, id: ResolvedSection["id"]) => sheetSections(route, false).find((s) => s.id === id)?.items.flatMap((i) => i.keys) ?? [];
+    const ids = (route: string) => sheetSections(route, false).map((s) => s.id);
+    // What Study and Browse refuse or use for something else, measured on every screen.
+    const refused = [...GLOBAL_KEYS.decks, ...GLOBAL_KEYS.add, ...GLOBAL_KEYS.stats, ...GLOBAL_KEYS.studyDeck, ...GLOBAL_KEYS.palette, ...GLOBAL_KEYS.zoomIn, ...GLOBAL_KEYS.import];
+    for (const route of ["decks", "deck", "stats", "study", "browse"]) {
+      expect(keys(route, "everywhere"), route).toEqual([...GLOBAL_KEYS.paletteAnywhere, ...GLOBAL_KEYS.sync, ...GLOBAL_KEYS.shortcuts, ...GLOBAL_KEYS.fullscreen]);
+    }
+    for (const route of ["decks", "stats"]) {
+      expect(ids(route).slice(0, 3), route).toEqual(["everywhere", "elsewhere", "decks"]);
+      expect(keys(route, "elsewhere"), route).toEqual(expect.arrayContaining(refused));
+    }
+    expect(ids("deck").slice(0, 3)).toEqual(["everywhere", "elsewhere", "overview"]);
+
+    expect(ids("browse")).toEqual(["everywhere", "browse", "editor"]);
+    const browse = sheetSections("browse", false).flatMap((s) => s.items);
+    expect(browse.filter((i) => i.keys.includes("Ctrl+K")).map((i) => i.label)).toEqual([tr("browsing-toggle-mark")]);
+    expect(browse.filter((i) => i.keys.includes("Ctrl+N")).map((i) => i.label)).toEqual([trLabel("qt-accel-next-card")]);
+    expect(keys("browse", "browse")).toEqual(expect.arrayContaining([...GLOBAL_KEYS.sidebar, "Ctrl+,", ...GLOBAL_KEYS.zoomIn]));
+
+    expect(ids("study").slice(0, 2)).toEqual(["everywhere", "study"]);
+    expect(ids("study")).not.toContain("elsewhere");
+    expect(keys("study", "study")).toEqual(expect.arrayContaining([...GLOBAL_KEYS.palette, ...GLOBAL_KEYS.studyDeck, ...GLOBAL_KEYS.zoomIn, ...GLOBAL_KEYS.zoomReset]));
   });
 
   it("filters by label or exact key", () => {

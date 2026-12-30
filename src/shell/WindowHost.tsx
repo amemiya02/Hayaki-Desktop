@@ -2,9 +2,10 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The main window's own chords (full screen, zoom, undo and redo, Study Deck)
- * and the Study Deck chooser they open. `handleWindowChord` also serves keys
- * forwarded from the Card page, which never reach the window.
+ * The main window's own chords (full screen, zoom, undo and redo, Study Deck,
+ * the command palette) and the Study Deck chooser they open.
+ * `handleWindowChord` also serves keys forwarded from the Card page, which
+ * never reach the window.
  */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
@@ -14,9 +15,10 @@ import { isTyping } from "@/lib/dom";
 import { useNav } from "@/lib/nav";
 import { useApp } from "@/lib/session-store";
 
+import { usePalette } from "./palette";
 import { openStudyDeck, StudyDeckHost } from "./StudyDeck";
 import { runRedo, runUndo } from "./undo";
-import { chordAction, chordAppliesOnRoute, type KeyLike } from "./window-keys";
+import { chordAction, chordAppliesOnRoute, togglesPalette, type KeyLike } from "./window-keys";
 import { zoom } from "./zoom";
 
 export async function toggleFullscreen(): Promise<void> {
@@ -37,22 +39,25 @@ export function handleWindowChord(e: KeyLike, target: EventTarget | null = null)
   const action = chordAction(e);
   if (!action) return false;
   const route = useNav.getState().route.name;
-  // Undo, redo and Study Deck need an open collection.
-  const blocked = isTyping(target) || !!document.querySelector("[role=dialog]") || useApp.getState().status !== "ready";
+  // Undo, redo, Study Deck and the palette need an open collection.
+  const ready = useApp.getState().status === "ready";
+  const typing = isTyping(target);
+  const dialogOpen = !!document.querySelector("[role=dialog]");
+  const blocked = typing || dialogOpen || !ready;
   switch (action) {
     case "fullscreen":
       void toggleFullscreen();
       return true;
     case "zoomIn":
-      if (isTyping(target) || route === "browse") return false;
+      if (typing || route === "browse") return false;
       zoom("in");
       return true;
     case "zoomOut":
-      if (isTyping(target) || route === "browse") return false;
+      if (typing || route === "browse") return false;
       zoom("out");
       return true;
     case "zoomReset":
-      if (isTyping(target) || route === "browse") return false;
+      if (typing || route === "browse") return false;
       zoom("reset");
       return true;
     case "studyDeck":
@@ -66,6 +71,10 @@ export function handleWindowChord(e: KeyLike, target: EventTarget | null = null)
     case "redo":
       if (blocked || !chordAppliesOnRoute("redo", route)) return false;
       void runRedo();
+      return true;
+    case "palette":
+      if (!ready || !togglesPalette(e, { route, typing, dialogOpen, paletteOpen: usePalette.getState().open })) return false;
+      usePalette.getState().toggle();
       return true;
   }
 }

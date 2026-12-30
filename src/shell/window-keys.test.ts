@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { chordAction, chordAppliesOnRoute, togglesPalette, type KeyLike } from "./window-keys";
+import { useNav, type Route } from "@/lib/nav";
+import { useApp } from "@/lib/session-store";
+import { SHORTCUTS } from "@/screens/browse/keys";
+
+import { usePalette } from "./palette";
+import { chordAction, chordAppliesOnRoute, togglesPalette, type KeyLike, type PaletteChordContext } from "./window-keys";
+import { handleWindowChord } from "./WindowHost";
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...mods });
 
@@ -33,18 +39,72 @@ describe("window chords", () => {
   });
 });
 
-describe("the command palette's chord", () => {
-  const chord = key("k", { metaKey: true });
+describe("the command palette's chords", () => {
+  const plain = [key("k", { metaKey: true }), key("k", { ctrlKey: true })];
+  const shifted = [key("K", { metaKey: true, shiftKey: true }), key("K", { ctrlKey: true, shiftKey: true })];
+  const routes: Route["name"][] = [
+    "decks", "deck", "deck-options", "study", "browse", "stats", "add", "settings", "notetypes", "notetype", "change-notetype",
+    "import-csv", "plugins", "plugin", "image-occlusion",
+  ];
+  const on = (route: string, more: Partial<PaletteChordContext> = {}): PaletteChordContext => ({ route, typing: false, paletteOpen: false, dialogOpen: false, ...more });
 
-  it("opens the palette and closes it again", () => {
-    expect(togglesPalette(chord, false, false)).toBe(true);
-    expect(togglesPalette(chord, true, true)).toBe(true);
-    expect(togglesPalette(key("k"), false, false)).toBe(false);
-    expect(togglesPalette(key("K", { ctrlKey: true, shiftKey: true }), false, false)).toBe(false);
+  it("open it on every screen with Shift, and without Shift everywhere but in Browse, where that is Mark", () => {
+    for (const route of routes) {
+      for (const chord of shifted) expect(togglesPalette(chord, on(route)), route).toBe(true);
+      for (const chord of plain) expect(togglesPalette(chord, on(route)), route).toBe(route !== "browse");
+    }
+    expect(SHORTCUTS.toggleMark).toBe("Ctrl+K");
+    expect(Object.values(SHORTCUTS)).not.toContain("Ctrl+Shift+K");
   });
 
-  it("does not open it over another dialog, such as an import in progress", () => {
-    expect(togglesPalette(chord, false, true)).toBe(false);
+  it("open it from a text field in Browse, where Mark does not listen", () => {
+    for (const chord of [...plain, ...shifted]) expect(togglesPalette(chord, on("browse", { typing: true }))).toBe(true);
+  });
+
+  it("close it again, both of them and on every screen", () => {
+    for (const route of routes) {
+      for (const chord of [...plain, ...shifted]) expect(togglesPalette(chord, on(route, { typing: true, paletteOpen: true, dialogOpen: true })), route).toBe(true);
+    }
+  });
+
+  it("do not open it over another dialog, such as an import in progress", () => {
+    for (const route of routes) {
+      for (const chord of [...plain, ...shifted]) expect(togglesPalette(chord, on(route, { dialogOpen: true })), route).toBe(false);
+    }
+  });
+
+  it("are no other keys", () => {
+    const others = [key("k"), key("K", { shiftKey: true }), key("k", { ctrlKey: true, altKey: true }), key("p", { ctrlKey: true, shiftKey: true }), key("k", { ctrlKey: true, isComposing: true })];
+    for (const other of others) expect(togglesPalette(other, on("decks")), JSON.stringify(other)).toBe(false);
+  });
+});
+
+describe("a chord the Card page forwards", () => {
+  let dialogs: string[] = [];
+  beforeEach(() => {
+    dialogs = [];
+    vi.stubGlobal("document", { querySelector: (selector: string) => (dialogs.includes(selector) ? {} : null) });
+    useNav.setState({ route: { name: "study", deckId: 1n } });
+    useApp.setState({ status: "ready" });
+    usePalette.setState({ open: false });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens the command palette, with Shift or without", () => {
+    for (const chord of [key("k", { metaKey: true }), key("K", { metaKey: true, shiftKey: true })]) {
+      usePalette.setState({ open: false });
+      expect(handleWindowChord(chord)).toBe(true);
+      expect(usePalette.getState().open).toBe(true);
+    }
+  });
+
+  it("opens nothing over a dialog, nor before a collection is open", () => {
+    dialogs = ["[role=dialog]"];
+    expect(handleWindowChord(key("k", { metaKey: true }))).toBe(false);
+    dialogs = [];
+    useApp.setState({ status: "choose-profile" });
+    expect(handleWindowChord(key("K", { metaKey: true, shiftKey: true }))).toBe(false);
+    expect(usePalette.getState().open).toBe(false);
   });
 });
 

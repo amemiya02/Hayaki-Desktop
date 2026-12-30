@@ -4,10 +4,10 @@
 /**
  * Anki's main-window chords that do not belong to one screen: full screen,
  * zoom, undo and redo, and the Study Deck chooser (`aqt/main.py`,
- * `forms/main.ui`). Matching is pure so it can be tested; `WindowHost` runs
- * the action.
+ * `forms/main.ui`), and Hayaki's command palette. Matching is pure so it can
+ * be tested; `WindowHost` runs the action.
  */
-export type ChordAction = "fullscreen" | "zoomIn" | "zoomOut" | "zoomReset" | "undo" | "redo" | "studyDeck";
+export type ChordAction = "fullscreen" | "zoomIn" | "zoomOut" | "zoomReset" | "undo" | "redo" | "studyDeck" | "palette";
 
 export type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey"> & {
   isComposing?: boolean;
@@ -27,6 +27,7 @@ export function chordAction(e: KeyLike): ChordAction | null {
     if (key === "0") return "zoomReset";
     if (key === "z") return e.shiftKey ? "redo" : "undo";
     if (key === "y" && !e.shiftKey) return "redo";
+    if (key === "k") return "palette";
     return null;
   }
   if (e.key === "/" && !mod && !e.altKey) return "studyDeck";
@@ -45,8 +46,20 @@ export function chordAppliesOnRoute(action: "undo" | "redo", route: string): boo
   return (action === "undo" ? UNDO_ROUTES : REDO_ROUTES).includes(route);
 }
 
-/** Ctrl/⌘+K opens the command palette and closes it again. Nothing opens over a dialog that waits for an answer or an end. */
-export function togglesPalette(e: KeyLike, paletteOpen: boolean, dialogOpen: boolean): boolean {
-  // Ctrl+Shift+P stays Anki's Switch Profile.
-  return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && (paletteOpen || !dialogOpen);
+export interface PaletteChordContext {
+  route: string;
+  typing: boolean;
+  paletteOpen: boolean;
+  dialogOpen: boolean;
+}
+
+/**
+ * Ctrl/⌘+Shift+K opens the command palette on every screen, and Ctrl/⌘+K where
+ * it is free: in Browse it is Anki's Toggle Mark, which leaves it to text
+ * fields. Either closes it again. Nothing opens over a dialog that waits for an
+ * answer or an end.
+ */
+export function togglesPalette(e: KeyLike, { route, typing, paletteOpen, dialogOpen }: PaletteChordContext): boolean {
+  if (chordAction(e) !== "palette") return false;
+  return paletteOpen || (!dialogOpen && (e.shiftKey || typing || route !== "browse"));
 }

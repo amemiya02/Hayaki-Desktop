@@ -20,7 +20,7 @@ export interface ShortcutItem {
 }
 
 export interface ShortcutSection {
-  id: "everywhere" | "decks" | "overview" | "study" | "browse" | "editor";
+  id: "everywhere" | "elsewhere" | "decks" | "overview" | "study" | "browse" | "add" | "editor";
   title: () => string;
   items: ShortcutItem[];
 }
@@ -44,6 +44,7 @@ export const GLOBAL_KEYS = {
   search: ["Ctrl+F"],
   studyDeck: ["/"],
   palette: ["Ctrl+K"],
+  paletteAnywhere: ["Ctrl+Shift+K"],
   sidebar: ["Ctrl+\\"],
   import: ["Ctrl+Shift+I"],
   export: ["Ctrl+E"],
@@ -137,31 +138,42 @@ const browseOrder: ActionId[] = [
   "redo",
 ];
 
+const zoomItems: ShortcutItem[] = [
+  { label: () => trLabel("qt-accel-zoom-in"), keys: [...GLOBAL_KEYS.zoomIn] },
+  { label: () => trLabel("qt-accel-zoom-out"), keys: [...GLOBAL_KEYS.zoomOut] },
+  { label: () => trLabel("qt-accel-reset-zoom"), keys: [...GLOBAL_KEYS.zoomReset] },
+];
+
 export const SECTIONS: ShortcutSection[] = [
   {
     id: "everywhere",
     title: () => ts("everywhere"),
+    items: [
+      { label: () => ts("openPalette"), keys: [...GLOBAL_KEYS.paletteAnywhere] },
+      { label: () => tr("qt-misc-sync"), keys: [...GLOBAL_KEYS.sync] },
+      { label: () => ts("showShortcuts"), keys: [...GLOBAL_KEYS.shortcuts] },
+      { label: () => trLabel("qt-accel-full-screen"), keys: [...GLOBAL_KEYS.fullscreen, MAC_FULLSCREEN_CHORD] },
+    ],
+  },
+  {
+    id: "elsewhere",
+    title: () => ts("elsewhere"),
     items: [
       { label: () => t("nav.decks"), keys: [...GLOBAL_KEYS.decks] },
       { label: () => tr("actions-add"), keys: [...GLOBAL_KEYS.add] },
       { label: () => t("nav.browse"), keys: [...GLOBAL_KEYS.browse] },
       { label: () => t("nav.stats"), keys: [...GLOBAL_KEYS.stats] },
       { label: () => tr("studying-study-now"), keys: [...GLOBAL_KEYS.study] },
-      { label: () => tr("qt-misc-sync"), keys: [...GLOBAL_KEYS.sync] },
       { label: () => ts("focusSearch"), keys: [...GLOBAL_KEYS.search] },
-      { label: () => trLabel("qt-misc-study-deck"), keys: [...GLOBAL_KEYS.studyDeck] },
       { label: () => ts("openPalette"), keys: [...GLOBAL_KEYS.palette] },
+      { label: () => trLabel("qt-misc-study-deck"), keys: [...GLOBAL_KEYS.studyDeck] },
       { label: () => ts("hideSidebar"), keys: [...GLOBAL_KEYS.sidebar] },
       { label: () => trLabel("qt-accel-import"), keys: [...GLOBAL_KEYS.import] },
       { label: () => trLabel("qt-accel-export"), keys: [...GLOBAL_KEYS.export] },
       { label: () => tr("qt-misc-manage-note-types"), keys: [...GLOBAL_KEYS.notetypes] },
       { label: () => trLabel("qt-accel-switch-profile"), keys: [...GLOBAL_KEYS.switchProfile] },
       { label: () => trLabel("qt-accel-preferences"), keys: [...GLOBAL_KEYS.preferences] },
-      { label: () => ts("showShortcuts"), keys: [...GLOBAL_KEYS.shortcuts] },
-      { label: () => trLabel("qt-accel-full-screen"), keys: [...GLOBAL_KEYS.fullscreen, MAC_FULLSCREEN_CHORD] },
-      { label: () => trLabel("qt-accel-zoom-in"), keys: [...GLOBAL_KEYS.zoomIn] },
-      { label: () => trLabel("qt-accel-zoom-out"), keys: [...GLOBAL_KEYS.zoomOut] },
-      { label: () => trLabel("qt-accel-reset-zoom"), keys: [...GLOBAL_KEYS.zoomReset] },
+      ...zoomItems,
     ],
   },
   {
@@ -208,23 +220,37 @@ export const SECTIONS: ShortcutSection[] = [
       { label: () => tr("studying-suspend-note"), keys: ["!"] },
       { label: () => tr("studying-delete-note"), keys: ["Ctrl+Delete"] },
       ...STUDY_SHEET_ITEMS,
+      { label: () => ts("openPalette"), keys: [...GLOBAL_KEYS.palette] },
+      { label: () => trLabel("qt-misc-study-deck"), keys: [...GLOBAL_KEYS.studyDeck] },
+      ...zoomItems,
       { label: () => ts("leaveStudy"), keys: ["Esc"] },
     ],
   },
   {
     id: "browse",
     title: () => t("nav.browse"),
-    items: browseOrder
-      .filter((id) => SHORTCUTS[id] && browseLabels[id])
-      .map((id) => ({ label: browseLabels[id]!, keys: [SHORTCUTS[id]!] })),
+    items: [
+      ...browseOrder
+        .filter((id) => SHORTCUTS[id] && browseLabels[id])
+        .map((id) => ({ label: browseLabels[id]!, keys: [SHORTCUTS[id]!] })),
+      { label: () => ts("hideSidebar"), keys: [...GLOBAL_KEYS.sidebar] },
+      // Ctrl+P is Previous Card here.
+      { label: () => trLabel("qt-accel-preferences"), keys: ["Ctrl+,"] },
+    ],
+  },
+  {
+    id: "add",
+    title: () => tr("actions-add"),
+    items: [
+      { label: () => ts("addNote"), keys: ["Ctrl+Enter"] },
+      { label: () => ts("chooseNotetype"), keys: ["Ctrl+N"] },
+      { label: () => ts("chooseDeck"), keys: ["Ctrl+D"] },
+    ],
   },
   {
     id: "editor",
     title: () => ts("editor"),
     items: [
-      { label: () => ts("addNote"), keys: ["Ctrl+Enter"] },
-      { label: () => ts("chooseNotetype"), keys: ["Ctrl+N"] },
-      { label: () => ts("chooseDeck"), keys: ["Ctrl+D"] },
       { label: () => ts("tagsField"), keys: ["Ctrl+Shift+T"] },
       { label: () => ts("nextField"), keys: ["Tab"] },
       { label: () => tr("editing-bold-text"), keys: ["Ctrl+B"] },
@@ -262,4 +288,34 @@ export function resolveSections(sections: ShortcutSection[] = SECTIONS, mac: boo
     title: s.title(),
     items: s.items.map((i) => ({ label: i.label(), keys: mac ? i.keys : i.keys.filter((k) => k !== MAC_FULLSCREEN_CHORD) })),
   }));
+}
+
+/** Which section the current screen's shortcuts live in, so it leads the sheet. */
+function leadSection(route: string): ShortcutSection["id"] {
+  switch (route) {
+    case "study":
+      return "study";
+    case "browse":
+      return "browse";
+    case "deck":
+      return "overview";
+    case "add":
+      return "add";
+    default:
+      return "decks";
+  }
+}
+
+/**
+ * What the sheet lists on a screen: the keys that work everywhere, then the
+ * screen's own, then the other screens'. Study and Browse refuse most of the
+ * app's keys. Browse also has its own use for many of the others, so there only
+ * what works is left.
+ */
+export function sheetSections(route: string, mac: boolean = isMacPlatform()): ResolvedSection[] {
+  const lead = ["everywhere", "elsewhere", leadSection(route)];
+  const place = (s: ResolvedSection) => (lead.includes(s.id) ? lead.indexOf(s.id) : lead.length);
+  return resolveSections(SECTIONS, mac)
+    .filter((s) => (route === "browse" ? ["everywhere", "browse", "editor"].includes(s.id) : route !== "study" || s.id !== "elsewhere"))
+    .sort((a, b) => place(a) - place(b));
 }

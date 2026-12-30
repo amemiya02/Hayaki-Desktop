@@ -7,14 +7,14 @@ import { Dialog as RadixDialog } from "radix-ui";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { Button, IconButton, Kbd, scrimClass } from "@/components/ui";
+import { Button, cn, IconButton, Kbd, scrimClass } from "@/components/ui";
 import { isTyping } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
 
 import { openManual } from "./help";
-import { filterSections, displayKeys, resolveSections, type ResolvedSection } from "./shortcuts";
+import { filterSections, displayKeys, sheetSections } from "./shortcuts";
 
 export const useShortcutsSheet = create<{ open: boolean; toggle(): void; show(): void; hide(): void }>((set) => ({
   open: false,
@@ -22,22 +22,6 @@ export const useShortcutsSheet = create<{ open: boolean; toggle(): void; show():
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
 }));
-
-/** Which section the current screen's shortcuts live in, so it leads the sheet. */
-function leadSection(route: string): ResolvedSection["id"] {
-  switch (route) {
-    case "study":
-      return "study";
-    case "browse":
-      return "browse";
-    case "deck":
-      return "overview";
-    case "add":
-      return "editor";
-    default:
-      return "decks";
-  }
-}
 
 function Chord({ chord }: { chord: string }) {
   return (
@@ -72,18 +56,7 @@ export function ShortcutsSheet() {
     if (!open) setQuery("");
   }, [open]);
 
-  const sections = useMemo(() => {
-    if (!open) return [];
-    const all = resolveSections();
-    const lead = leadSection(route);
-    // Everywhere first, then the current screen, then the rest in their usual order.
-    const ordered = [
-      ...all.filter((s) => s.id === "everywhere"),
-      ...all.filter((s) => s.id === lead),
-      ...all.filter((s) => s.id !== "everywhere" && s.id !== lead),
-    ];
-    return filterSections(ordered, query);
-  }, [open, route, query]);
+  const sections = useMemo(() => (open ? filterSections(sheetSections(route), query) : []), [open, route, query]);
 
   return (
     <RadixDialog.Root open={open} onOpenChange={(o) => (o ? useShortcutsSheet.getState().show() : useShortcutsSheet.getState().hide())}>
@@ -116,11 +89,12 @@ export function ShortcutsSheet() {
             ) : (
               <div className="columns-1 gap-8 sm:columns-2">
                 {sections.map((section) => (
-                  <section key={section.id} className="break-inside-avoid pt-4">
-                    <h3 className="mb-1 px-1 text-caption font-semibold text-ink-2">{section.title}</h3>
+                  // Browse's keys are most of what is listed there: kept in one column, they would leave the other empty.
+                  <section key={section.id} className={cn("pt-4", route !== "browse" && "break-inside-avoid")}>
+                    <h3 className="mb-1 break-after-avoid px-1 text-caption font-semibold text-ink-2">{section.title}</h3>
                     <dl className="divide-y divide-line-soft">
                       {section.items.map((item, i) => (
-                        <div key={i} className="flex min-h-9 items-center gap-4 px-1 py-1">
+                        <div key={i} className="flex min-h-9 break-inside-avoid items-center gap-4 px-1 py-1">
                           <dt className="min-w-0 flex-1 text-control text-ink">{item.label}</dt>
                           <dd className="flex shrink-0 items-center gap-1.5 text-caption text-ink-3">
                             {item.keys.map((chord, k) => (

@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** Ctrl+K: every destination, Deck and tool, reachable by typing. */
+/** Ctrl+K, and in Browse Ctrl+Shift+K: every destination, Deck and tool, reachable by typing. */
 import { Command } from "cmdk";
 import {
   Archive,
@@ -37,7 +37,7 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Kbd } from "@/components/ui";
@@ -58,10 +58,10 @@ import { themeNames, themeOrder } from "@/lib/themes";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 
 import { openManual } from "./help";
+import { usePalette } from "./palette";
 import { openStudyDeck } from "./StudyDeck";
 import { redoLabel, runRedo, runUndo, undoLabel, useUndoStatus } from "./undo";
 import { toggleFullscreen } from "./WindowHost";
-import { togglesPalette } from "./window-keys";
 import { zoom } from "./zoom";
 import { useExport } from "./ExportDialog";
 import { GLOBAL_KEYS, displayKeys } from "./shortcuts";
@@ -115,20 +115,12 @@ function Group({ heading, children }: { heading: string; children: ReactNode }) 
 }
 
 export function CommandPalette({ onSync }: { onSync: () => void }) {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => {
-      if (!togglesPalette(e, open, !!document.querySelector("[role=dialog]"))) return;
-      e.preventDefault();
-      setOpen(!open);
-    };
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, [open]);
+  const { open, hide } = usePalette();
+  // Another collection starts with it closed.
+  useEffect(() => hide, [hide]);
 
   if (!open) return null;
-  return <CommandPaletteDialog onSync={onSync} onClose={() => setOpen(false)} />;
+  return <CommandPaletteDialog onSync={onSync} onClose={hide} />;
 }
 
 function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose: () => void }) {
