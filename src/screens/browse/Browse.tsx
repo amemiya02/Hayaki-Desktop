@@ -93,6 +93,7 @@ import {
   type Sort,
 } from "./config";
 import { SaveSearchDialog } from "./dialogs";
+import { CaretRequest } from "./inspector";
 import { accelerator, actionForKey, SHORTCUTS, type ActionId } from "./keys";
 import { CtxCheck, CtxItem, CtxSeparator, CtxSub } from "./menus";
 import { NoteInspector } from "./NoteInspector";
@@ -468,16 +469,10 @@ export function BrowseScreen({ search }: { search?: string }) {
 
   const focusField = () =>
     editorPane.current?.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="checkbox"])')?.focus();
-  /** The selection whose Note is to take the caret, in case it is still loading or the inspector was hidden. */
-  const focusFor = useRef<Selection | null>(null);
+  const [caret] = useState(() => new CaretRequest(focusField));
   const focusEditor = () => {
     setInspectorOpen(true);
-    focusField();
-    focusFor.current = state.current.selection;
-  };
-  const onEditorReady = () => {
-    if (focusFor.current === state.current.selection) focusField();
-    focusFor.current = null;
+    caret.ask(state.current.selection);
   };
 
   const runAction = useCallback(
@@ -499,6 +494,7 @@ export function BrowseScreen({ search }: { search?: string }) {
           usePrefs.getState().toggleSidebar();
           return;
         case "toggleInspector":
+          caret.drop();
           setInspectorOpen(!useBrowseLayout.getState().inspectorOpen);
           return;
         case "toggleMode":
@@ -1057,7 +1053,7 @@ export function BrowseScreen({ search }: { search?: string }) {
               <NoteInspector
                 row={single}
                 noteId={editorNoteId}
-                onReady={onEditorReady}
+                onReady={(ready) => caret.onReady(ready, state.current.selection)}
                 empty={
                   <div className="grid h-full place-items-center px-8 text-center">
                     <div>

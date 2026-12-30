@@ -74,3 +74,38 @@ export class NoteReader {
     this.show(shown);
   }
 }
+
+/**
+ * Enter puts the caret in the Note. While the Note is loading, or the inspector
+ * is still to open, that waits until the Note is there. It is dropped when
+ * anything else is done first, so that the caret never leaves a place the person
+ * has moved it to: what they type there would be saved into the Note.
+ */
+export class CaretRequest {
+  private noteReady = false;
+  private waiting: { selection: unknown; from: Element | null } | null = null;
+
+  /** @param place Puts the caret in the Note in view. */
+  constructor(private readonly place: () => void) {}
+
+  ask(selection: unknown): void {
+    if (this.noteReady) this.place();
+    else this.waiting = { selection, from: document.activeElement };
+  }
+
+  /** Whether the inspector shows the Note of the selected row. */
+  onReady(ready: boolean, selection: unknown): void {
+    this.noteReady = ready;
+    if (!ready) return;
+    const { waiting } = this;
+    this.waiting = null;
+    if (!waiting || waiting.selection !== selection) return;
+    const { activeElement, body } = document;
+    // The body has the focus when what had it is gone, such as a field of the Note before.
+    if (activeElement === waiting.from || activeElement === body) this.place();
+  }
+
+  drop(): void {
+    this.waiting = null;
+  }
+}

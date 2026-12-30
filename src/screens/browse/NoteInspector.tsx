@@ -22,7 +22,12 @@ interface Props {
   empty: ReactNode;
 }
 
-export function NoteInspector({ onReady, ...props }: Props & { onReady: () => void }) {
+interface Ready {
+  /** Told whether the selected row's Note is in view, and false when the inspector closes. */
+  onReady: (ready: boolean) => void;
+}
+
+export function NoteInspector({ onReady, ...props }: Props & Ready) {
   const { row, noteId } = props;
   const [shown, setShown] = useState<Shown | null>(null);
   const [reader] = useState(() => new NoteReader(setShown));
@@ -33,7 +38,8 @@ export function NoteInspector({ onReady, ...props }: Props & { onReady: () => vo
 
   const ready = isReady(shown, noteId);
   useEffect(() => {
-    if (ready) onReady();
+    onReady(ready);
+    return () => onReady(false);
   }, [ready, row]);
 
   return <InspectorView shown={shown} {...props} />;

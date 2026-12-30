@@ -15,7 +15,7 @@ import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { NotetypeSchema } from "@/lib/anki/proto/anki/notetypes_pb";
 import { closeDrafts, reopenDrafts, saveDrafts } from "@/lib/note-draft";
 
-import { NoteReader, RUN, type Shown } from "./inspector";
+import { CaretRequest, NoteReader, RUN, type Shown } from "./inspector";
 import { InspectorView } from "./NoteInspector";
 
 const A = 1n;
@@ -80,6 +80,7 @@ afterEach(async () => {
   await closeDrafts("test");
   reopenDrafts();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 it("goes from one Note to the next with nothing in between", async () => {
@@ -212,4 +213,80 @@ it("saves what is typed in a Note that was opened again while a picture for it w
   // The app closes before the edit saves on its own.
   await saveDrafts();
   expect(core.updateNotes.mock.lastCall?.[0].notes[0].fields).toEqual(["typed in A"]);
+});
+
+/** Where the caret goes when Enter asks for it. The inspector is hidden to begin with. */
+function caret() {
+  const [table, search, field, body] = ["table", "search", "field", "body"];
+  const page = { activeElement: table, body };
+  vi.stubGlobal("document", page);
+  const row = {};
+  let shown = false;
+  const request = new CaretRequest(() => {
+    if (shown) page.activeElement = field;
+  });
+  return {
+    row,
+    request,
+    focus: (on: "table" | "search" | "body") => (page.activeElement = { table, search, body }[on]),
+    /** The Note of the selected row comes into view, or goes. */
+    note(ready: boolean, selection: object = row) {
+      shown = ready;
+      request.onReady(ready, selection);
+    },
+    at: () => page.activeElement,
+  };
+}
+
+it("puts the caret in the Note at once, or as soon as it is there", () => {
+  const { row, request, focus, note, at } = caret();
+  request.ask(row);
+  expect(at()).toBe("table");
+  note(true);
+  expect(at()).toBe("field");
+  focus("table");
+  request.ask(row);
+  expect(at()).toBe("field");
+  // Asked for from a field that was locked and is gone.
+  note(false);
+  request.ask(row);
+  focus("body");
+  note(true);
+  expect(at()).toBe("field");
+});
+
+it.each(["table", "search"] as const)("leaves the caret in the %s when the inspector is hidden and shown after an Enter that was answered", (place) => {
+  const { row, request, focus, note, at } = caret();
+  note(true);
+  request.ask(row);
+  expect(at()).toBe("field");
+  focus(place);
+  note(false);
+  note(true);
+  expect(at()).toBe(place);
+});
+
+it("leaves the caret where the person went while the Note was loading", () => {
+  const { row, request, focus, note, at } = caret();
+  request.ask(row);
+  focus("search");
+  note(true);
+  expect(at()).toBe("search");
+  // Nor later, back in the table.
+  focus("table");
+  note(false);
+  note(true);
+  expect(at()).toBe("table");
+});
+
+it("forgets an Enter once another row is selected or the inspector is hidden", () => {
+  const { row, request, note, at } = caret();
+  request.ask(row);
+  note(true, {});
+  expect(at()).toBe("table");
+  note(false);
+  request.ask(row);
+  request.drop();
+  note(true);
+  expect(at()).toBe("table");
 });
