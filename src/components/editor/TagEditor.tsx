@@ -202,6 +202,7 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
               return;
             }
             setText(value);
+            setHighlight(-1);
           }}
           onKeyDown={(e) => {
             if (composing.current || isComposing(e.nativeEvent)) {
@@ -275,7 +276,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
                 e.preventDefault();
                 commitText(tag);
               }}
-              onMouseEnter={() => setHighlight(i)}
+              // Only by a pointer that moves: the list also opens under one that rests, and Enter must then take what is typed.
+              onMouseMove={(e) => (e.movementX || e.movementY) && setHighlight(i)}
               className={cn(
                 "flex h-7 items-center rounded-[6px] px-2.5 text-control text-ink",
                 i === highlight && "bg-accent-soft",
