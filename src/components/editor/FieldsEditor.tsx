@@ -12,6 +12,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -161,6 +162,11 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
 
   const rich = useRef<(HTMLDivElement | null)[]>([]);
   const plain = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const noticeId = useId();
+  /** A field's inputs are described by the notice under it. */
+  const describe = (el: HTMLElement | null, index: number) => {
+    if (notices?.[index]) el?.setAttribute("aria-describedby", noticeId + index);
+  };
   const active = useRef<{ index: number; kind: InputKind }>({ index: 0, kind: "rich" });
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [activeKind, setActiveKind] = useState<InputKind>("rich");
@@ -194,6 +200,8 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     const { collapsed: c, richOpen: r } = latest.current;
     if (c[index]) setCollapsed((prev) => prev.map((v, i) => (i === index ? false : v)));
     requestAnimationFrame(() => {
+      // Behind the toolbar it counts as in view, and focus alone would leave it there.
+      if (index === 0 && root.current) root.current.scrollTop = 0;
       const element = r[index] !== false ? rich.current[index] : plain.current[index];
       const fallback = element ?? plain.current[index] ?? rich.current[index];
       if (fallback) focusAtEnd(fallback);
@@ -567,11 +575,13 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
             onFiles={(names, files) => onFiles(index, names, files)}
             registerRich={(el) => {
               rich.current[index] = el;
+              describe(el, index);
             }}
             registerPlain={(el) => {
               plain.current[index] = el;
+              describe(el, index);
             }}
-            notice={notices?.[index]}
+            notice={notices?.[index] && <div id={noticeId + index}>{notices[index]}</div>}
           />
         ))}
         <div className="pt-1">

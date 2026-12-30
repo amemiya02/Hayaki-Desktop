@@ -4,7 +4,7 @@
 /**
  * Anki's Add window (DESIGN.md › Layout): the Note Type and Deck
  * pop-ups, History and Add in the toolbar; the fields and Tags below. Sticky
- * fields keep their content for the next Note. After each Add a status line
+ * fields keep their content for the next Note. After each Add the footer
  * names the Deck and offers Undo. A side panel shows a live Card preview or
  * the history of added Notes.
  */
@@ -376,8 +376,9 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         return;
       case "refused":
         setTriedAdd(true);
-        toast.error(checkMessage(outcome.state));
+        // An empty first field says so itself.
         if (outcome.state === CheckState.EMPTY) editor.current?.focusField(0);
+        else toast.error(checkMessage(outcome.state));
         return;
       case "declined":
         return;
@@ -575,7 +576,8 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     content = (
       <FieldsEditor
         ref={editor}
-        className="flex-1"
+        // The footer's place, kept at the end of the fields.
+        className="flex-1 scroll-pb-8 pb-8"
         mode="add"
         notetype={notetype}
         fields={fields}
@@ -669,14 +671,11 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         </Button>
       </WindowToolbar>
 
-      <StatusLine
-        added={added}
-        onUndo={() => void undoAdd()}
-        onHold={setHoldStatus}
-      />
-
       <div ref={container} className="relative flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">{content}</div>
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          {content}
+          <StatusLine added={added} onUndo={() => void undoAdd()} onHold={setHoldStatus} className={cn(narrowPanel && "pe-[308px]")} />
+        </div>
 
         {panel.open && (
           <aside
@@ -735,39 +734,61 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
 }
 
 /**
- * The 30 px line under the toolbar after an Add: "Added to {Deck} · Undo", or
- * what Undo did. The live region stays in place so screen readers hear it.
+ * The window's 32 px footer: "Added to {Deck} · Undo" after an Add, or what Undo
+ * did. It has its own place, so the fields never move, and shows nothing the rest
+ * of the time. The live region stays in place so screen readers hear it.
  */
-function StatusLine({ added, onUndo, onHold }: { added: Added | null; onUndo: () => void; onHold: (hold: boolean) => void }) {
+function StatusLine({
+  added,
+  onUndo,
+  onHold,
+  className,
+}: {
+  added: Added | null;
+  onUndo: () => void;
+  onHold: (hold: boolean) => void;
+  className?: string;
+}) {
+  // The last words stay while they fade out.
+  const [line, setLine] = useState(added);
+  if (added && added !== line) setLine(added);
   return (
-    <div
-      role="status"
-      onPointerEnter={() => onHold(true)}
-      onPointerLeave={() => onHold(false)}
-      onFocus={() => onHold(true)}
-      onBlur={() => onHold(false)}
-    >
-      {added && (
-        <div className="flex h-[30px] items-center gap-1.5 border-b border-line bg-surface-2 ps-4 pe-3 text-caption text-ink-2">
-          {added.undone ? (
-            <span className="truncate">{added.undone}</span>
-          ) : (
+    <div role="status">
+      <div
+        onPointerEnter={() => onHold(true)}
+        onPointerLeave={() => onHold(false)}
+        onFocus={() => onHold(true)}
+        onBlur={() => onHold(false)}
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-10 flex h-8 items-center gap-1.5 border-t border-line bg-bg ps-5 pe-3 text-caption text-ink-2",
+          "transition-[opacity,visibility] duration-[var(--dur-fast)]",
+          !added && "invisible opacity-0",
+          className,
+        )}
+      >
+        {line?.undone ? (
+          <span className="truncate">{line.undone}</span>
+        ) : (
+          line && (
             <>
-              <span className="min-w-0 truncate">{added.deck ? te("addedTo", { deck: added.deck }) : tr("adding-added")}</span>
+              {/* A new element for each Note: the same words are said again. */}
+              <span key={line.noteId} className="min-w-0 truncate">
+                {line.deck ? te("addedTo", { deck: line.deck }) : tr("adding-added")}
+              </span>
               <span aria-hidden className="text-ink-3">
                 ·
               </span>
               <button
                 type="button"
                 onClick={onUndo}
-                className="h-6 shrink-0 rounded-[6px] px-1.5 font-medium text-ink hover:bg-selected-idle"
+                className="-ms-1 h-6 shrink-0 rounded-[6px] px-1.5 font-medium text-ink hover:bg-selected-idle"
               >
                 {tr("undo-undo")}
               </button>
             </>
-          )}
-        </div>
-      )}
+          )
+        )}
+      </div>
     </div>
   );
 }
