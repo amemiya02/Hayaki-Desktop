@@ -3,7 +3,8 @@
 
 /**
  * The formatting toolbar above the fields, with Anki's shortcuts. Buttons never
- * take focus, so the selection in the field stays where it was.
+ * take focus, so the selection in the field stays where it was. It is one row:
+ * the tools it has no room for are in "…", and open their popovers there.
  */
 import {
   AlignCenter,
@@ -13,13 +14,17 @@ import {
   Baseline,
   Bold,
   Brackets,
+  Check,
   ChevronDown,
+  ChevronRight,
   Highlighter,
   IndentDecrease,
   IndentIncrease,
   Italic,
   List,
   ListOrdered,
+  Mic,
+  MoreHorizontal,
   Paperclip,
   RemoveFormatting,
   Sigma,
@@ -29,15 +34,16 @@ import {
   Underline,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useRef, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn, Tooltip } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
-import { tr } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
 import { RecordButton } from "./AudioRecorder";
 import type { MathKind } from "./markup";
+import { toolsThatFit } from "./toolbar-fit";
 
 /** Colours offered for text and highlight. They are written into Card Content, so they are literal values. */
 export const TEXT_COLOURS = ["#000000", "#c92a2a", "#e8590c", "#2b8a3e", "#0b7285", "#1864ab", "#5f3dc4", "#a61e4d", "#868e96"];
@@ -100,15 +106,6 @@ function ToolButton({
   );
 }
 
-/** Tools that wrap together, behind a divider. The toolbar clips the divider of a row's first group. */
-function ToolGroup({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative flex items-center ps-[9px] before:absolute before:start-1 before:top-1/2 before:h-4 before:w-px before:-translate-y-1/2 before:bg-line">
-      {children}
-    </div>
-  );
-}
-
 const popoverSurface =
   "z-50 rounded-[10px] border border-line bg-raised p-1.5 shadow-pop data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]";
 
@@ -131,6 +128,8 @@ function ToolPopover({
         <Popover.Content
           align="start"
           sideOffset={6}
+          collisionPadding={8}
+          onMouseDown={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           className={popoverSurface}
@@ -142,18 +141,39 @@ function ToolPopover({
   );
 }
 
-function MenuRow({ label, shortcut, onClick, icon }: { label: string; shortcut?: string; onClick: () => void; icon: ReactNode }) {
+function MenuRow({
+  label,
+  shortcut,
+  onClick,
+  icon,
+  pressed,
+  disabled,
+  opens,
+}: {
+  label: string;
+  shortcut?: string;
+  onClick: () => void;
+  icon: ReactNode;
+  pressed?: boolean;
+  disabled?: boolean;
+  /** Its popover follows, so the row ends in a chevron. */
+  opens?: boolean;
+}) {
   return (
     <button
       type="button"
       tabIndex={-1}
+      aria-pressed={pressed}
+      disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft [&_svg]:size-4 [&_svg]:text-ink-2"
+      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2"
     >
       {icon}
       <span className="flex-1">{label}</span>
-      {shortcut && <span className="tabular ps-6 text-caption text-ink-3">{displayChord(shortcut)}</span>}
+      {pressed && <Check aria-hidden />}
+      {shortcut && <span className={cn("tabular text-caption text-ink-3", !pressed && "ps-6")}>{displayChord(shortcut)}</span>}
+      {opens && <ChevronRight aria-hidden className="rtl:rotate-180" />}
     </button>
   );
 }
@@ -248,6 +268,25 @@ function ColourControl({
   );
 }
 
+/** The tools that come and go as one, in the groups the dividers show. */
+const GROUPS = [
+  ["basic", "script"],
+  ["text", "highlight", "clear"],
+  ["lists", "alignment"],
+  ["cloze", "clozeAgain", "equations", "attach", "record"],
+] as const;
+type Unit = (typeof GROUPS)[number][number];
+
+interface Tool {
+  label: string;
+  icon: ReactNode;
+  shortcut?: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  /** Without it, the tool is the unit's own control and opens a popover. */
+  onClick?: () => void;
+}
+
 export function EditorToolbar({
   active,
   richTarget,
@@ -262,112 +301,177 @@ export function EditorToolbar({
   clozeEnabled,
 }: ToolbarProps) {
   const off = !richTarget;
+  const command = (name: string, label: string, shortcut: string, icon: ReactNode): Tool => ({
+    label: tr(label),
+    shortcut,
+    icon,
+    pressed: active.has(name),
+    disabled: off,
+    onClick: () => onCommand(name),
+  });
+  const colour = (kind: ColourKind) => (
+    <ColourControl
+      kind={kind}
+      colour={colours[kind]}
+      open={colourOpen === kind}
+      onOpen={(open) => onColourOpen(open ? kind : null)}
+      onColour={(c) => onColour(kind, c)}
+      disabled={off}
+    />
+  );
+  const units: Record<Unit, { tools: Tool[]; control?: ReactNode }> = {
+    basic: {
+      tools: [
+        command("bold", "editing-bold-text", "Ctrl+B", <Bold />),
+        command("italic", "editing-italic-text", "Ctrl+I", <Italic />),
+        command("underline", "editing-underline-text", "Ctrl+U", <Underline />),
+      ],
+    },
+    script: {
+      tools: [
+        command("superscript", "editing-superscript", "Ctrl+Shift+=", <Superscript />),
+        command("subscript", "editing-subscript", "Ctrl+=", <Subscript />),
+      ],
+    },
+    text: { tools: [{ label: tr("editing-text-color"), icon: <Baseline />, disabled: off }], control: colour("text") },
+    highlight: { tools: [{ label: tr("editing-text-highlight-color"), icon: <Highlighter />, disabled: off }], control: colour("highlight") },
+    clear: { tools: [{ label: tr("editing-remove-formatting"), shortcut: "Ctrl+R", icon: <RemoveFormatting />, disabled: off, onClick: () => onCommand("removeFormat") }] },
+    lists: {
+      tools: [
+        command("insertUnorderedList", "editing-unordered-list", "Ctrl+,", <List />),
+        command("insertOrderedList", "editing-ordered-list", "Ctrl+.", <ListOrdered />),
+      ],
+    },
+    alignment: { tools: [{ label: tr("editing-alignment"), icon: <AlignLeft />, disabled: off }], control: <AlignmentControl disabled={off} active={active} onCommand={onCommand} /> },
+    cloze: { tools: [{ label: tr("editing-cloze-deletion"), shortcut: "Ctrl+Shift+C", icon: <Brackets />, disabled: !clozeEnabled, onClick: () => onCloze(true) }] },
+    clozeAgain: { tools: [{ label: tr("editing-cloze-deletion-repeat"), shortcut: "Ctrl+Alt+Shift+C", icon: <SquareDashed />, disabled: !clozeEnabled, onClick: () => onCloze(false) }] },
+    equations: { tools: [{ label: tr("editing-equations"), icon: <Sigma /> }], control: <EquationsControl onMath={onMath} /> },
+    attach: { tools: [{ label: tr("editing-attach-picturesaudiovideo"), shortcut: "F3", icon: <Paperclip />, onClick: onAttach }] },
+    record: { tools: [{ label: tr("editing-record-audio"), shortcut: "F5", icon: <Mic /> }], control: <RecordButton /> },
+  };
+
+  // What stays longest as the row narrows. Highlight gives way to Cloze where Cloze can be used.
+  const first: Unit[] = clozeEnabled ? ["basic", "text", "cloze", "highlight"] : ["basic", "text", "highlight", "cloze"];
+  const order = [...first, ...GROUPS.flat().filter((unit) => !first.includes(unit))];
+  const [count, setCount] = useState(order.length);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const unitElement = (unit: Unit) => row.current!.querySelector<HTMLElement>(`[data-unit=${unit}]`)!;
+  useLayoutEffect(() => {
+    const measure = () => {
+      const widths = Object.fromEntries(order.map((unit) => [unit, unitElement(unit).offsetWidth])) as Record<Unit, number>;
+      setCount(toolsThatFit(GROUPS, order, widths, row.current!.clientWidth));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row.current!);
+    return () => observer.disconnect();
+  }, [clozeEnabled]);
+  const shown = new Set(order.slice(0, count));
+  const rest = GROUPS.map((group) => group.filter((unit) => !shown.has(unit))).filter((group) => group.length > 0);
+
   return (
-    <div role="toolbar" aria-label={te("format")} className="overflow-x-clip">
-      <div className="-ms-[9px] flex flex-wrap gap-y-1">
-        <ToolGroup>
-          <ToolButton label={tr("editing-bold-text")} shortcut="Ctrl+B" pressed={active.has("bold")} disabled={off} onClick={() => onCommand("bold")}>
-            <Bold />
-          </ToolButton>
-          <ToolButton label={tr("editing-italic-text")} shortcut="Ctrl+I" pressed={active.has("italic")} disabled={off} onClick={() => onCommand("italic")}>
-            <Italic />
-          </ToolButton>
-          <ToolButton label={tr("editing-underline-text")} shortcut="Ctrl+U" pressed={active.has("underline")} disabled={off} onClick={() => onCommand("underline")}>
-            <Underline />
-          </ToolButton>
-          <ToolButton label={tr("editing-superscript")} shortcut="Ctrl+Shift+=" pressed={active.has("superscript")} disabled={off} onClick={() => onCommand("superscript")}>
-            <Superscript />
-          </ToolButton>
-          <ToolButton label={tr("editing-subscript")} shortcut="Ctrl+=" pressed={active.has("subscript")} disabled={off} onClick={() => onCommand("subscript")}>
-            <Subscript />
-          </ToolButton>
-        </ToolGroup>
-        <ToolGroup>
-          <ColourControl
-            kind="text"
-            colour={colours.text}
-            open={colourOpen === "text"}
-            onOpen={(open) => onColourOpen(open ? "text" : null)}
-            onColour={(c) => onColour("text", c)}
-            disabled={off}
-          />
-          <ColourControl
-            kind="highlight"
-            colour={colours.highlight}
-            open={colourOpen === "highlight"}
-            onOpen={(open) => onColourOpen(open ? "highlight" : null)}
-            onColour={(c) => onColour("highlight", c)}
-            disabled={off}
-          />
-          <ToolButton label={tr("editing-remove-formatting")} shortcut="Ctrl+R" disabled={off} onClick={() => onCommand("removeFormat")}>
-            <RemoveFormatting />
-          </ToolButton>
-        </ToolGroup>
-        <ToolGroup>
-          <ToolButton label={tr("editing-unordered-list")} shortcut="Ctrl+," pressed={active.has("insertUnorderedList")} disabled={off} onClick={() => onCommand("insertUnorderedList")}>
-            <List />
-          </ToolButton>
-          <ToolButton label={tr("editing-ordered-list")} shortcut="Ctrl+." pressed={active.has("insertOrderedList")} disabled={off} onClick={() => onCommand("insertOrderedList")}>
-            <ListOrdered />
-          </ToolButton>
-          <AlignmentControl disabled={off} active={active} onCommand={onCommand} />
-        </ToolGroup>
-        <ToolGroup>
-          <ToolButton
-            label={tr("editing-cloze-deletion")}
-            shortcut="Ctrl+Shift+C"
-            disabled={!clozeEnabled}
-            onClick={() => onCloze(true)}
-          >
-            <Brackets />
-          </ToolButton>
-          <ToolButton
-            label={tr("editing-cloze-deletion-repeat")}
-            shortcut="Ctrl+Alt+Shift+C"
-            disabled={!clozeEnabled}
-            onClick={() => onCloze(false)}
-          >
-            <SquareDashed />
-          </ToolButton>
-          <ToolPopover
-            trigger={
-              <span className="inline-flex">
-                <Popover.Trigger asChild>
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-label={tr("editing-equations")}
-                    title={tr("editing-equations")}
-                    onMouseDown={(e) => e.preventDefault()}
-                    className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
-                  >
-                    <Sigma />
-                  </button>
-                </Popover.Trigger>
-              </span>
-            }
-          >
-            <div className="min-w-[230px]">
-              <Popover.Close asChild>
-                <div>
-                  <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
-                  <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
-                  <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
-                  <div role="separator" className="my-1 h-px bg-line" />
-                  <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
-                  <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
-                  <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
-                </div>
-              </Popover.Close>
+    <div ref={row} role="toolbar" aria-label={te("format")} className="relative flex h-7 items-center">
+      {GROUPS.map((group, i) => (
+        <Fragment key={i}>
+          {group.some((unit) => shown.has(unit)) && GROUPS.slice(0, i).some((before) => before.some((unit) => shown.has(unit))) && (
+            <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+          )}
+          {group.map((unit) => (
+            // A tool without room stays, unseen, where "…" is: its popover opens there, and a recording goes on.
+            <div key={unit} data-unit={unit} className={cn("flex shrink-0", !shown.has(unit) && "invisible absolute end-0 top-0")}>
+              {units[unit].control ??
+                units[unit].tools.map(({ label, icon, onClick, ...tool }) => (
+                  <ToolButton key={label} label={label} {...tool} onClick={onClick!}>
+                    {icon}
+                  </ToolButton>
+                ))}
             </div>
-          </ToolPopover>
-          <ToolButton label={tr("editing-attach-picturesaudiovideo")} shortcut="F3" onClick={onAttach}>
-            <Paperclip />
-          </ToolButton>
-          <RecordButton />
-        </ToolGroup>
-      </div>
+          ))}
+        </Fragment>
+      ))}
+      {rest.length > 0 && (
+        <ToolPopover
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          trigger={
+            <span className="ms-auto inline-flex">
+              <PopoverButton label={t("study.more")}>
+                <MoreHorizontal />
+              </PopoverButton>
+            </span>
+          }
+        >
+          <div className="min-w-[230px]">
+            {rest.map((group, i) => (
+              <Fragment key={group[0]}>
+                {i > 0 && <div role="separator" className="my-1 h-px bg-line" />}
+                {group.flatMap((unit) =>
+                  units[unit].tools.map(({ onClick, ...tool }) => (
+                    <MenuRow
+                      key={tool.label}
+                      {...tool}
+                      opens={!onClick && !tool.shortcut}
+                      onClick={() => {
+                        setMoreOpen(false);
+                        if (onClick) onClick();
+                        else [...unitElement(unit).querySelectorAll("button")].at(-1)!.click();
+                      }}
+                    />
+                  )),
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </ToolPopover>
+      )}
     </div>
+  );
+}
+
+/** A tool that opens a popover beside it. */
+function PopoverButton({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Popover.Trigger asChild>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={label}
+        title={label}
+        onMouseDown={(e) => e.preventDefault()}
+        className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+      >
+        {children}
+      </button>
+    </Popover.Trigger>
+  );
+}
+
+function EquationsControl({ onMath }: { onMath: (kind: MathKind) => void }) {
+  return (
+    <ToolPopover
+      trigger={
+        <span className="inline-flex">
+          <PopoverButton label={tr("editing-equations")}>
+            <Sigma />
+          </PopoverButton>
+        </span>
+      }
+    >
+      <div className="min-w-[230px]">
+        <Popover.Close asChild>
+          <div>
+            <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
+            <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
+            <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
+            <div role="separator" className="my-1 h-px bg-line" />
+            <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
+            <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
+            <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
+          </div>
+        </Popover.Close>
+      </div>
+    </ToolPopover>
   );
 }
 

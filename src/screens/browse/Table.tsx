@@ -62,6 +62,9 @@ function rowTint(color: BrowserRow_Color | undefined): { background?: string; st
   }
 }
 
+/** Over the table's edge, where columns run on out of view. */
+const fade = "pointer-events-none absolute inset-y-0 z-10 w-3 from-bg";
+
 export interface TableHandle {
   focus(): void;
   scrollToId(id: bigint): void;
@@ -185,6 +188,28 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     });
   };
 
+  // Which sides have columns out of view, for the fade there; the end one stands clear of the scroll bar.
+  const [moreBefore, setMoreBefore] = useState(false);
+  const [moreAfter, setMoreAfter] = useState(false);
+  const [scrollBar, setScrollBar] = useState(0);
+  useEffect(() => {
+    const el = scroller.current!;
+    const look = () => {
+      const before = Math.abs(el.scrollLeft);
+      setMoreBefore(before > 1);
+      setMoreAfter(el.scrollWidth - el.clientWidth - before > 1);
+      setScrollBar(el.offsetWidth - el.clientWidth);
+    };
+    const observer = new ResizeObserver(look);
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    el.addEventListener("scroll", look, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", look);
+    };
+  }, []);
+
   const pageRows = () => Math.max(1, Math.floor((scroller.current?.clientHeight ?? 320) / rowHeight) - 2);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -281,7 +306,8 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       <CtxTrigger asChild>
         <div
           role="row"
-          className="sticky top-0 z-10 grid h-[var(--row-h)] border-b border-line bg-surface-2 text-[length:var(--head-font)] font-semibold leading-[1.45] text-ink-3"
+          // Clips the last column's resize handle, which would make a table that fits scroll sideways.
+          className="sticky top-0 z-10 grid h-[var(--row-h)] overflow-x-clip border-b border-line bg-surface-2 text-[length:var(--head-font)] font-semibold leading-[1.45] text-ink-3"
           style={{ gridTemplateColumns: template }}
         >
           {columns.map((key, i) => {
@@ -343,59 +369,63 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
   const items = virtualizer.getVirtualItems();
 
   return (
-    <div
-      ref={scroller}
-      role="grid"
-      tabIndex={0}
-      data-focus-home
-      aria-multiselectable
-      aria-rowcount={list.length + 1}
-      aria-activedescendant={selection.current !== null && ids ? `browse-row-${selection.current}` : undefined}
-      onKeyDown={onKeyDown}
-      onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
-      onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
-      className="group/table tabular relative h-full overflow-auto outline-none [contain:strict]"
-      style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
-    >
-      <div style={{ minWidth: total, height: ids && list.length > 0 ? virtualizer.getTotalSize() : "100%" }} className="relative">
-        {header}
-        {ids === null ? (
-          <div aria-busy className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center">
-            <LateSpinner className="size-5" />
-          </div>
-        ) : list.length === 0 ? (
-          <div className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center px-6">{empty}</div>
-        ) : (
-          <CtxRoot>
-            <CtxTrigger asChild onContextMenu={onMenu}>
-              <div role="rowgroup" className="absolute inset-x-0 top-0" style={{ height: virtualizer.getTotalSize() }}>
-                {items.map((item) => {
-                  const id = list[item.index];
-                  return (
-                    <Row
-                      key={item.key}
-                      id={id}
-                      index={item.index}
-                      start={item.start}
-                      template={template}
-                      columns={columns}
-                      byKey={byKey}
-                      generation={generation}
-                      ready={ready}
-                      selected={selection.selected.has(id)}
-                      current={selection.current === id}
-                      focused={focused}
-                      onPointer={onRowPointer}
-                      onContext={onRowContext}
-                    />
-                  );
-                })}
-              </div>
-            </CtxTrigger>
-            <CtxContent>{rowMenu}</CtxContent>
-          </CtxRoot>
-        )}
+    <div className="relative h-full">
+      <div
+        ref={scroller}
+        role="grid"
+        tabIndex={0}
+        data-focus-home
+        aria-multiselectable
+        aria-rowcount={list.length + 1}
+        aria-activedescendant={selection.current !== null && ids ? `browse-row-${selection.current}` : undefined}
+        onKeyDown={onKeyDown}
+        onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
+        onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
+        className="group/table tabular relative h-full overflow-auto outline-none [contain:strict]"
+        style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
+      >
+        <div style={{ minWidth: total, height: ids && list.length > 0 ? virtualizer.getTotalSize() : "100%" }} className="relative">
+          {header}
+          {ids === null ? (
+            <div aria-busy className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center">
+              <LateSpinner className="size-5" />
+            </div>
+          ) : list.length === 0 ? (
+            <div className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center px-6">{empty}</div>
+          ) : (
+            <CtxRoot>
+              <CtxTrigger asChild onContextMenu={onMenu}>
+                <div role="rowgroup" className="absolute inset-x-0 top-0" style={{ height: virtualizer.getTotalSize() }}>
+                  {items.map((item) => {
+                    const id = list[item.index];
+                    return (
+                      <Row
+                        key={item.key}
+                        id={id}
+                        index={item.index}
+                        start={item.start}
+                        template={template}
+                        columns={columns}
+                        byKey={byKey}
+                        generation={generation}
+                        ready={ready}
+                        selected={selection.selected.has(id)}
+                        current={selection.current === id}
+                        focused={focused}
+                        onPointer={onRowPointer}
+                        onContext={onRowContext}
+                      />
+                    );
+                  })}
+                </div>
+              </CtxTrigger>
+              <CtxContent>{rowMenu}</CtxContent>
+            </CtxRoot>
+          )}
+        </div>
       </div>
+      {moreBefore && <span aria-hidden className={cn(fade, "start-0 bg-linear-to-r rtl:bg-linear-to-l")} />}
+      {moreAfter && <span aria-hidden className={cn(fade, "bg-linear-to-l rtl:bg-linear-to-r")} style={{ insetInlineEnd: scrollBar }} />}
     </div>
   );
 });
