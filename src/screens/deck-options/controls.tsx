@@ -69,8 +69,16 @@ export interface RowProps {
   id?: string;
 }
 
-/** Every number field has one width and every other field another, so their edges line up down the page. */
-const fieldWidths = "[&_label:has([role=spinbutton])]:w-36 [&_[role=spinbutton]]:flex-1 [&_[role=combobox]]:w-[260px]";
+/**
+ * Every number field has one width and every other field another, so their edges line up down the page.
+ * But a number field grows for a long unit, such as another language's word for days: the number keeps
+ * room for five figures, its 10px padding and the caret.
+ */
+const fieldWidths = cn(
+  "[&_label:has([role=spinbutton])]:min-w-36 [&_label:has([role=spinbutton])]:gap-1",
+  "[&_[role=spinbutton]]:w-[calc(5ch+11px)] [&_[role=spinbutton]]:grow",
+  "[&_[role=combobox]]:w-[260px]",
+);
 
 export function Row({ label, name, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
   return (
