@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
-import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, menuSurface, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
@@ -21,7 +21,7 @@ import { tr, t } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { td } from "@/lib/strings/deck-options";
 
-import { OptionFilter, SelectField } from "./controls";
+import { OptionFilter } from "./controls";
 import { FsrsSection } from "./FsrsSection";
 import { arrived, follow, jumpTo, NEAR, type Jump } from "./jump";
 import {
@@ -472,11 +472,13 @@ const distanceTo = (section: HTMLElement, page: HTMLElement) =>
 
 function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const filterField = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState("");
   const [shown, setShown] = useState(sectionTitles);
   const [reached, setReached] = useState("");
   const jumping = useRef<Jump | null>(null);
-  const active = (shown.find(({ id }) => id === reached) ?? shown[0])?.id;
+  const active = shown.find(({ id }) => id === reached) ?? shown[0];
 
   // Each row decides whether the filter leaves it, so the page tells which sections have one.
   useLayoutEffect(() => {
@@ -551,13 +553,39 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
           className="sticky top-0 z-10 -mx-6 flex items-center gap-2 border-b border-line bg-bg px-6 py-2 @min-[960px]:top-8 @min-[960px]:mx-0 @min-[960px]:block @min-[960px]:self-start @min-[960px]:border-0 @min-[960px]:p-0"
         >
           {active && (
-            <div className="@min-[960px]:hidden">
-              <SelectField label={td("onThisPage")} value={active} choices={shown.map(({ id, title }) => ({ value: id, label: title }))} onChange={jump} />
-            </div>
+            // A menu: a pop-up field says nothing when the section it already shows is chosen, to go back to its top.
+            <Menu>
+              <MenuTrigger asChild>
+                <Button ref={list} aria-label={`${td("onThisPage")}: ${active.title}`} className="min-w-[160px] justify-between px-2.5 font-normal @min-[960px]:hidden">
+                  <span className="truncate">{active.title}</span>
+                  <ChevronDown className="text-ink-3" />
+                </Button>
+              </MenuTrigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  sideOffset={6}
+                  collisionPadding={8}
+                  // Without scrolling for it, which would stop the jump.
+                  onCloseAutoFocus={(e) => {
+                    e.preventDefault();
+                    list.current?.focus({ preventScroll: true });
+                  }}
+                  className={menuSurface}
+                >
+                  {shown.map(({ id, title }) => (
+                    <MenuCheckItem key={id} checked={id === active.id} onSelect={() => jump(id)}>
+                      {title}
+                    </MenuCheckItem>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </Menu>
           )}
           <div role="search" className="relative ms-auto w-[240px] @min-[960px]:mb-3 @min-[960px]:w-auto">
             <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
             <TextField
+              ref={filterField}
               value={filter}
               placeholder={td("filter")}
               aria-label={td("filter")}
@@ -572,11 +600,11 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
               <li key={id}>
                 <button
                   type="button"
-                  aria-current={active === id ? "location" : undefined}
+                  aria-current={active?.id === id ? "location" : undefined}
                   onClick={() => jump(id)}
                   className={cn(
                     "w-full truncate rounded-[7px] px-2.5 py-1.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
-                    active === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
+                    active?.id === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
                   )}
                 >
                   {title}
@@ -595,7 +623,13 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
           {!active && (
             <div role="status" className="grid justify-items-center gap-3 py-16 text-control text-ink-2">
               <p className="max-w-full text-center break-words">{td("filterNone", { filter })}</p>
-              <Button size="sm" onClick={() => search("")}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  search("");
+                  filterField.current?.focus();
+                }}
+              >
                 {tr("browsing-empty-clear-search")}
               </Button>
             </div>
