@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button, cn, Dialog, TextField } from "@/components/ui";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { plainLabel } from "@/lib/strings/notetypes";
 
@@ -80,7 +81,7 @@ export function NameDialog({
             setError(null);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !isComposing(e.nativeEvent)) {
               e.preventDefault();
               submit();
             }

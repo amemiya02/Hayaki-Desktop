@@ -15,7 +15,7 @@ import { tb } from "@/lib/strings/browse";
 
 import { plainLabel } from "./search";
 
-import { errorMessage } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 
 export const errorText = errorMessage;
 
@@ -116,6 +116,7 @@ export function ChangeDeckDialog({ onClose, onSubmit }: { onClose: () => void; o
         placeholder={plainLabel(tr("decks-filter"))}
         onChange={(e) => setFilter(e.target.value)}
         onKeyDown={(e) => {
+          if (isComposing(e.nativeEvent)) return;
           if (e.key === "ArrowDown") (e.preventDefault(), setActive((i) => Math.min(decks.length - 1, i + 1)));
           if (e.key === "ArrowUp") (e.preventDefault(), setActive((i) => Math.max(0, i - 1)));
           if (e.key === "Enter") (e.preventDefault(), void submit());
@@ -187,7 +188,7 @@ export function TagsDialog({ remove, onClose, onSubmit }: { remove: boolean; onC
         autoFocus
         value={tags}
         onChange={(e) => setTags(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && void submit()}
+        onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
         spellCheck={false}
       />
     </Dialog>
@@ -234,7 +235,7 @@ export function SetDueDialog({
         disabled={days === null}
         onChange={(e) => setDays(e.target.value)}
         onFocus={(e) => e.target.select()}
-        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void submit()}
+        onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
         className="tabular"
         spellCheck={false}
       />
@@ -345,7 +346,7 @@ export function RepositionDialog({
             value={start}
             onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
             onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => e.key === "Enter" && void submit()}
+            onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
             className="tabular"
           />
         </div>
@@ -356,7 +357,7 @@ export function RepositionDialog({
             inputMode="numeric"
             value={step}
             onChange={(e) => setStep(e.target.value.replace(/\D/g, ""))}
-            onKeyDown={(e) => e.key === "Enter" && void submit()}
+            onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
             className="tabular"
           />
         </div>
@@ -417,7 +418,7 @@ export function FindReplaceDialog({
         regex,
       }),
     );
-  const enter = (e: KeyboardEvent) => e.key === "Enter" && void submit();
+  const enter = (e: KeyboardEvent) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit();
   return (
     <Dialog
       open
@@ -483,7 +484,7 @@ export function SaveSearchDialog({ onClose, onSubmit }: { onClose: () => void; o
         value={name}
         placeholder={tb("searchName")}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && void submit()}
+        onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
       />
     </Dialog>
   );

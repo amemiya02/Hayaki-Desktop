@@ -16,6 +16,7 @@ import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuContent, Menu
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
+import { isComposing } from "@/lib/dom";
 import { tr, t } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { td } from "@/lib/strings/deck-options";
@@ -314,7 +315,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
           aria-label={tr("deck-config-name-prompt")}
           value={namePrompt?.value ?? ""}
           onChange={(e) => namePrompt && setNamePrompt({ ...namePrompt, value: e.target.value })}
-          onKeyDown={(e) => e.key === "Enter" && namePrompt?.value.trim() && submitName()}
+          onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && namePrompt?.value.trim() && submitName()}
         />
       </Dialog>
 

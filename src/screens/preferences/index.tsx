@@ -13,6 +13,7 @@ import { useState, type ReactNode } from "react";
 import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
 import { NumberField, Spinner, TextField } from "@/components/ui";
 import type { Preferences } from "@/lib/anki/proto/anki/config_pb";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { tp } from "@/lib/strings/preferences";
 import { SelectField, Switch } from "@/screens/deck-options/controls";
@@ -47,7 +48,7 @@ function SearchText({ value, onChange }: { value: string; onChange: (v: string) 
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === "Enter") commit();
+        if (e.key === "Enter" && !isComposing(e.nativeEvent)) commit();
         else if (e.key === "Escape" && draft !== null) (e.stopPropagation(), setDraft(null));
       }}
     />

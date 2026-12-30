@@ -283,20 +283,7 @@ describe("what is left to clean up, by file", () => {
 
   it("an Enter on a text field that may be confirming a candidate", () => {
     expect(
-      compare(unguardedEnter, {
-        "components/editor/MathjaxPopover.tsx": 1,
-        "components/editor/TagEditor.tsx": 1,
-        "components/ui.tsx": 2,
-        "screens/browse/dialogs.tsx": 8,
-        "screens/deck-options/DeckOptions.tsx": 1,
-        "screens/deck-options/controls.tsx": 1,
-        "screens/decks/MoveDeckDialog.tsx": 1,
-        "screens/notetypes/List.tsx": 1,
-        "screens/notetypes/dialogs.tsx": 1,
-        "screens/preferences/AnkiConnectSection.tsx": 1,
-        "screens/preferences/index.tsx": 1,
-        "shell/ProfileChooser.tsx": 1,
-      }),
+      compare(unguardedEnter),
       "Start the handler with `if (e.nativeEvent.isComposing || e.keyCode === 229) return;`, as shell/StudyDeck.tsx does, or typing Chinese or Japanese submits half a word.",
     ).toEqual([]);
   });

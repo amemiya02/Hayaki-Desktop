@@ -13,6 +13,7 @@ import { Avatar, chooseAvatar } from "@/components/Avatar";
 import { confirm } from "@/components/confirm";
 import { Button, cn, Dialog, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
 import { displayChord } from "@/lib/chord";
+import { isComposing } from "@/lib/dom";
 import { localizedDate, t, tr } from "@/lib/i18n";
 import type { ProfileMeta } from "@/lib/profiles";
 import { useApp } from "@/lib/session-store";
@@ -114,7 +115,7 @@ function NameDialog({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onFocus={(e) => e.target.select()}
-        onKeyDown={(e) => e.key === "Enter" && void submit()}
+        onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
       />
     </Dialog>
   );

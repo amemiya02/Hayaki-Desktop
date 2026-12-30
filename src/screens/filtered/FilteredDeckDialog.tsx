@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, cn, Dialog, LoadError, motionTokens, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { FilteredDeckForUpdate } from "@/lib/anki/proto/anki/decks_pb";
+import { isComposing } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tf } from "@/lib/strings/filtered";
@@ -274,7 +275,7 @@ export function FilteredDeckDialog({
             // Enter in a text field builds, as the dialog's default button does upstream.
             // It runs after the field under the caret has committed its value.
             const target = e.target as HTMLElement;
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey || target.dataset.submit !== undefined)) {
+            if (e.key === "Enter" && !isComposing(e.nativeEvent) && (e.ctrlKey || e.metaKey || target.dataset.submit !== undefined)) {
               e.preventDefault();
               setTimeout(() => void buildRef.current(), 0);
             }

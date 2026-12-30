@@ -10,7 +10,7 @@ import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
 import { displayChord } from "@/lib/chord";
-import { errorMessage } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { reportUnhandled } from "@/lib/unhandled";
 
@@ -284,7 +284,7 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
+          if (e.key === "Enter" && !isComposing(e.nativeEvent)) commit();
           else if (e.key === "ArrowUp" || e.key === "PageUp") (e.preventDefault(), nudge(1, e.shiftKey || e.key === "PageUp"));
           else if (e.key === "ArrowDown" || e.key === "PageDown") (e.preventDefault(), nudge(-1, e.shiftKey || e.key === "PageDown"));
           else if (e.key === "Escape" && draft !== null) (e.stopPropagation(), setDraft(null));
@@ -777,7 +777,7 @@ export function PromptDialog({
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) void submit();
+          if (e.key === "Enter" && !isComposing(e.nativeEvent)) void submit();
         }}
         onFocus={(e) => e.target.setSelectionRange(selectFrom, e.target.value.length)}
         aria-label={label}

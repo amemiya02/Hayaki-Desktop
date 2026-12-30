@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { SettingsLoadError, SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, cn, IconButton, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import { checkOrigin, getAnkiConnect, queryKey, setAnkiConnect, type AnkiConnectConfig, type AnkiConnectSnapshot, type AnkiConnectStatus } from "@/lib/ankiconnect";
+import { isComposing } from "@/lib/dom";
 import { tac } from "@/lib/strings/ankiconnect";
 
 function StatusLine({ status }: { status: AnkiConnectStatus }) {
@@ -122,7 +123,7 @@ function ApiKey({ value, onChange }: { value: string; onChange: (v: string) => v
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
+          if (e.key === "Enter" && !isComposing(e.nativeEvent)) commit();
           else if (e.key === "Escape" && draft !== null) (e.stopPropagation(), setDraft(null));
         }}
       />

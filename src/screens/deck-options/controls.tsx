@@ -7,6 +7,7 @@ import { Popover, Select } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
 import { cn, IconButton, Segmented, TextField, Tooltip } from "@/components/ui";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
@@ -155,7 +156,7 @@ export function StepsField({ value, onChange, label, id }: { value: number[]; on
       value={draft ?? stepsToString(value)}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && commit()}
+      onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && commit()}
       className="tabular w-[200px]"
     />
   );

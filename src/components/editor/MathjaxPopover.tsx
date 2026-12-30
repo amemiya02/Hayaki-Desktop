@@ -15,6 +15,7 @@ import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
 import { Button, fieldClass, IconButton, Segmented } from "@/components/ui";
 import { direction, firstLanguage, tr } from "@/lib/i18n";
 import { displayChord } from "@/lib/chord";
+import { isComposing } from "@/lib/dom";
 import { cardFrameVars, usePrefs } from "@/lib/prefs";
 import { te } from "@/lib/strings/editor";
 import { useResolvedAppearance } from "@/lib/useAppearance";
@@ -89,7 +90,7 @@ export function MathjaxPopover({ chip, onChange, onRemove, onClose }: MathjaxPop
             dir="ltr"
             onChange={(e) => update(e.target.value, mode)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              if (e.key === "Enter" && !e.shiftKey && !isComposing(e.nativeEvent)) {
                 e.preventDefault();
                 onClose();
               }

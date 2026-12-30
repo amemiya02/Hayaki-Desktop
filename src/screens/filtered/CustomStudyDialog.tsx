@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, cn, Dialog, LoadError, NumberField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CustomStudyDefaultsResponse } from "@/lib/anki/proto/anki/scheduler_pb";
+import { isComposing } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tf } from "@/lib/strings/filtered";
@@ -227,7 +228,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
         <div
           className="flex flex-col gap-4 pb-1"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (e.target as HTMLElement).getAttribute("role") === "spinbutton")) {
+            if (e.key === "Enter" && !isComposing(e.nativeEvent) && (e.ctrlKey || e.metaKey || (e.target as HTMLElement).getAttribute("role") === "spinbutton")) {
               e.preventDefault();
               setTimeout(() => void submitRef.current(), 0);
             }

@@ -7,9 +7,17 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Whether an IME has this key, such as the Enter that confirms a Chinese or Japanese candidate.
+ * WKWebView ends the composition before it sends the key, and then only keyCode 229 tells.
+ */
+export function isComposing(event: { isComposing?: boolean; keyCode?: number }): boolean {
+  return !!event.isComposing || event.keyCode === 229;
+}
+
 /** True when `target` is an editable control or an IME composition is active. */
 export function isTyping(target: EventTarget | null, event?: { isComposing?: boolean; keyCode?: number }): boolean {
-  if (event?.isComposing || event?.keyCode === 229) return true;
+  if (event && isComposing(event)) return true;
   const el = target as HTMLElement | null;
   return (
     !!el &&

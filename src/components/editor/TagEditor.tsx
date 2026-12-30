@@ -11,6 +11,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 
 import { cn } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
@@ -185,7 +186,11 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor({
             setText(value);
           }}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing || composing.current) return;
+            if (composing.current || isComposing(e.nativeEvent)) {
+              // The Escape that drops a candidate must not close the window around the field.
+              if (e.key === "Escape") e.stopPropagation();
+              return;
+            }
             if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
               e.preventDefault();
               const step = e.key === "ArrowDown" ? 1 : -1;

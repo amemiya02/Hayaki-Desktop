@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, cn, Dialog, TextField } from "@/components/ui";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
+import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { leafName } from "@/lib/queries";
 import { td } from "@/lib/strings/decks";
@@ -64,6 +65,7 @@ export function MoveDeckDialog({ deck, root, onClose }: { deck: DeckTreeNode | n
           setIndex(0);
         }}
         onKeyDown={(e) => {
+          if (isComposing(e.nativeEvent)) return;
           if (e.key === "ArrowDown") setIndex(Math.min(active + 1, targets.length - 1));
           else if (e.key === "ArrowUp") setIndex(Math.max(active - 1, 0));
           else if (e.key === "Enter") void submit();

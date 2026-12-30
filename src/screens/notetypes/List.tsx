@@ -14,6 +14,7 @@ import { confirm } from "@/components/confirm";
 import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { StockNotetype_Kind, type NotetypeNameIdUseCount } from "@/lib/anki/proto/anki/notetypes_pb";
+import { isComposing } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
@@ -348,7 +349,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
               value={shownName}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !isComposing(e.nativeEvent)) {
                   e.preventDefault();
                   void submit();
                 }
