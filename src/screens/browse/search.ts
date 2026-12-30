@@ -67,6 +67,14 @@ export function idSearch(kind: "cid" | "nid", ids: readonly bigint[]): string {
   return `${kind}:${ids.join(",")}`;
 }
 
+/**
+ * Whether a search failed with no rows left from an earlier one: neither a
+ * count nor "no matches" would be true of it.
+ */
+export function foundNothingOut(error: string | null, rows: readonly bigint[] | null): boolean {
+  return error !== null && rows?.length === 0;
+}
+
 /** Strips Qt accelerators, HTML and trailing ellipses or colons from an Anki label. */
 export function plainLabel(text: string): string {
   return cleanLabel(text.replace(/<[^>]+>/g, ""))

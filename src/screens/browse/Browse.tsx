@@ -101,7 +101,7 @@ import { editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
 import { withClause, type ClauseKind } from "./scope";
-import { idSearch, parsable, plainLabel, type NodeInit } from "./search";
+import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
@@ -861,8 +861,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   // While Cards|Notes switches, the rows are briefly unknown: the count stays until they arrive.
   const subtitle = useRef<string | null>(null);
   if (ids && mode) subtitle.current = selection.selected.size > 1 ? `${shown} · ${tb("selected", { count: selection.selected.size })}` : shown;
-  // A first search that failed found nothing out: neither a count nor "no matches" would be true.
-  const unknown = searchError !== null && active === null;
+  const unknown = foundNothingOut(searchError, ids);
   useToolbarSubtitle(unknown ? null : subtitle.current);
 
   const empty = (

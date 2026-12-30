@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SearchNode_Flag } from "@/lib/anki/proto/anki/search_pb";
 
 import { chordOf, actionForKey } from "./keys";
-import { idSearch, negated, nodes, plainLabel } from "./search";
+import { foundNothingOut, idSearch, negated, nodes, plainLabel } from "./search";
 
 describe("nodes", () => {
   it("numbers flags like the core", () => {
@@ -35,6 +35,17 @@ describe("helpers", () => {
     expect(plainLabel("查找：")).toBe("查找");
     expect(plainLabel("导出（&E）...")).toBe("导出");
     expect(plainLabel("ノートを書き出す (&E)…")).toBe("ノートを書き出す");
+  });
+});
+
+describe("a failed search", () => {
+  it("claims nothing once no rows are left, and keeps the rows there are", () => {
+    const invalid = "Invalid search";
+    expect(foundNothingOut(null, []), "an empty result").toBe(false);
+    expect(foundNothingOut(invalid, []), "then an invalid search").toBe(true);
+    expect(foundNothingOut(null, [1n]), "then a valid one").toBe(false);
+    expect(foundNothingOut(invalid, [1n]), "an invalid one over its rows").toBe(false);
+    expect(foundNothingOut(invalid, null), "a first search still on its way").toBe(false);
   });
 });
 
