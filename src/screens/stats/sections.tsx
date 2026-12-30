@@ -52,8 +52,10 @@ import {
   type RevlogRange,
 } from "./data";
 import {
+  beforeFigures,
   capitalize,
   dayLabel,
+  hasOwnWords,
   HOURS_UNIT,
   intervalLabel,
   MINUTES_UNIT,
@@ -128,6 +130,8 @@ function histogramBars(
 
 export function TodaySection({ data }: SectionProps) {
   const t = buildToday(data);
+  const own = hasOwnWords();
+  const mature = t && trs("statistics-today-correct-mature", { correct: t.matureCorrect, total: t.matureCount, percent: t.maturePercent });
   return (
     <Panel title={tr("statistics-today-title")} description={ts("todayLead")} wide>
       {t ? (
@@ -146,23 +150,27 @@ export function TodaySection({ data }: SectionProps) {
                 filteredCount: t.filteredCount,
               })}
             </p>
-            <p>
-              {t.matureCount
-                ? trs("statistics-today-correct-mature", { correct: t.matureCorrect, total: t.matureCount, percent: t.maturePercent })
-                : tr("statistics-today-no-mature-cards")}
-            </p>
+            <p>{t.matureCount ? mature : tr("statistics-today-no-mature-cards")}</p>
           </div>
           <div aria-hidden="true">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @min-[640px]:grid-cols-4">
-              <TodayFigure label={ts("studied")} value={num(t.answerCount)} detail={ts("studiedUnit")} />
+              <TodayFigure
+                label={own ? ts("studied") : tr("browsing-studied-today")}
+                value={num(t.answerCount)}
+                detail={own ? ts("studiedUnit") : tr("browsing-cards")}
+              />
               <TodayFigure
                 label={tr("statistics-reviews-time-checkbox")}
                 value={timeSpan(t.answerSecs, true, true, MINUTES_UNIT)}
-                detail={ts("perCard", { time: timeSpan(t.answerSecs / t.answerCount, true, true, SECONDS_UNIT) })}
+                detail={
+                  own
+                    ? ts("perCard", { time: timeSpan(t.answerSecs / t.answerCount, true, true, SECONDS_UNIT) })
+                    : answerTime(t.answerSecs, t.answerCount)
+                }
               />
               <TodayFigure label={tr("studying-again")} value={num(t.againCount)} detail={`${num(t.againPercent)}%`} />
               <TodayFigure
-                label={ts("matureCorrect")}
+                label={own ? ts("matureCorrect") : beforeFigures(mature!)}
                 value={t.matureCount ? `${num(t.matureCorrect)}/${num(t.matureCount)}` : "–"}
                 detail={t.matureCount ? `${num(t.maturePercent)}%` : tr("statistics-today-no-mature-cards")}
               />
@@ -186,12 +194,18 @@ export function TodaySection({ data }: SectionProps) {
 
 function TodayFigure({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-caption text-ink-3">{label}</dt>
+    // The rows are shared, so the numbers stand in one line beside a label that takes two.
+    <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0">
+      <dt className="self-end text-caption text-ink-3">{label}</dt>
       <dd className="mt-0.5 whitespace-nowrap text-headline font-semibold leading-tight tabular text-ink">{value}</dd>
       <dd className="mt-0.5 text-caption tabular text-ink-2">{detail}</dd>
     </div>
   );
+}
+
+/** Such as "16.8s (3.6 cards/minute)". */
+function answerTime(secs: number, cards: number): string {
+  return trs("statistics-average-answer-time", { "average-seconds": secs / cards, "cards-per-minute": (cards * 60) / secs });
 }
 
 function studiedLine(cards: number, secs: number): string {
@@ -419,13 +433,9 @@ export function ReviewsSection({ data, range }: SectionProps) {
       });
     }
     if (showTime) {
-      const totalSecs = r.total / 1000;
       figures.push({
         label: tr("statistics-average-answer-time-label"),
-        value: trs("statistics-average-answer-time", {
-          "average-seconds": totalSecs / r.totalReviews,
-          "cards-per-minute": (r.totalReviews * 60) / totalSecs,
-        }),
+        value: answerTime(r.total / 1000, r.totalReviews),
       });
     }
     content = (
@@ -891,7 +901,7 @@ export function HoursSection({ data, range }: SectionProps) {
         <Legend
           items={[
             { label: tr("statistics-reviews-title"), color: measureColor },
-            { label: ts("correct"), color: lineColor, line: true },
+            { label: hasOwnWords() ? ts("correct") : tr("statistics-true-retention-pass"), color: lineColor, line: true },
           ]}
         />
       </>

@@ -25,6 +25,19 @@ export function num(n: number, precision = 2, places = 0): string {
   return (Math.round(n * round) / round).toLocaleString(languages(), { minimumFractionDigits: places });
 }
 
+/**
+ * Whether Hayaki's own words are in the language on screen. Everywhere else they are English (or
+ * Simplified Chinese, for Traditional), and a string of Anki's that says the same reads better.
+ */
+export function hasOwnWords(): boolean {
+  return /^(en|ja)\b|^zh(?!.*-(TW|HK)\b)/.test(firstLanguage());
+}
+
+/** The label in one of Anki's sentences: "Correct answers on mature cards" of "Correct answers on mature cards: 15/19 (78.95%)". */
+export function beforeFigures(sentence: string): string {
+  return sentence.replace(/[\s:：՝]*\p{Nd}.*$/su, "");
+}
+
 export function capitalize(text: string): string {
   return text ? text.charAt(0).toLocaleUpperCase(languages()) + text.slice(1) : text;
 }

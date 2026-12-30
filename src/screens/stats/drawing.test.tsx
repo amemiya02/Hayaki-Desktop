@@ -24,12 +24,13 @@ vi.mock("./Heatmap", async (importOriginal) => {
   return { ...m, Heatmap: (p: import("./Heatmap").HeatmapProps) => createElement(m.HeatmapBody, { ...p, width: 900, shown: true }) };
 });
 
-// Hayaki's own words in the language that a test asks for; Anki's stay their keys.
-const interfaceLanguage = vi.hoisted(() => ({ now: "en" as "en" | "zh" | "ja" }));
+// Hayaki's own words in the language that a test asks for, which are English where it has none; Anki's stay their keys.
+const interfaceLanguage = vi.hoisted(() => ({ now: "en-US" }));
 vi.mock("@/lib/i18n", async (original) => ({
   ...(await original<object>()),
+  firstLanguage: () => interfaceLanguage.now,
   makeStrings: (tables: Record<string, Record<string, string>>) => (key: string, args: Record<string, string> = {}) =>
-    tables[interfaceLanguage.now][key].replace(/\{(\w+)\}/g, (_, name) => args[name]),
+    (tables[interfaceLanguage.now.slice(0, 2)] ?? tables.en)[key].replace(/\{(\w+)\}/g, (_, name) => args[name]),
 }));
 
 import { TooltipProvider } from "@/components/ui";
@@ -76,7 +77,7 @@ const total = (bar: { segments: { value: number }[] }) => bar.segments.reduce((s
 const ends = (line: ChartLine) => [line.points[0][1], line.points.at(-1)![1]];
 
 beforeEach(() => {
-  interfaceLanguage.now = "en";
+  interfaceLanguage.now = "en-US";
   charts.length = 0;
   browse.mockClear();
 });
@@ -162,10 +163,15 @@ describe("the line and the legend", () => {
     expect(draw(AddedSection, { added: { added: { 0: 8, [-4]: 1 } } }).chart.line).toBeDefined();
   });
 
-  it("says which mark of Hourly Breakdown is the success rate", () => {
+  it.each([
+    ["en-US", "Correct"],
+    ["de", "statistics-true-retention-pass"],
+  ])("says which mark of Hourly Breakdown is the success rate: %s", (language, correct) => {
+    interfaceLanguage.now = language;
     const hours = Array.from({ length: 24 }, (_, i) => ({ total: i, correct: Math.floor(i / 2) }));
     const { html } = draw(HoursSection, { hours: { oneMonth: hours } });
-    expect(html).toMatch(/<ul.*statistics-reviews-title.*Correct.*<\/ul>/s);
+    const [legend] = html.match(/<ul.*<\/ul>/s)!;
+    expect([...legend.matchAll(/>([^<>]+)</g)].map(([, text]) => text)).toEqual(["statistics-reviews-title", correct]);
   });
 });
 
@@ -182,14 +188,24 @@ describe("Today", () => {
   });
 
   it.each([
-    ["en", ["Studied", "57", "Cards"]],
-    ["zh", ["今天学习", "57", "张卡片"]],
+    ["en-US", ["Studied", "57", "Cards"]],
+    ["zh-CN", ["今天学习", "57", "张卡片"]],
     ["ja", ["学習済み", "57", "枚"]],
   ] as const)("reads as a phrase from label to unit: %s", (language, studied) => {
     interfaceLanguage.now = language;
     const { html } = draw(TodaySection, { today });
     expect(figures(html)[0]).toEqual(studied);
     expect(html).toContain("<p>statistics-studied-today</p>");
+  });
+
+  it.each(["de", "fr", "zh-TW", "zh-HK"])("is in Anki's words where Hayaki has none: %s", (language) => {
+    interfaceLanguage.now = language;
+    expect(figures(draw(TodaySection, { today }).html)).toEqual([
+      ["browsing-studied-today", "57", "browsing-cards"],
+      ["statistics-reviews-time-checkbox", "statistics-elapsed-time-minutes", "statistics-average-answer-time"],
+      ["studying-again", "6", "10.53%"],
+      ["statistics-today-correct-mature", "15/19", "78.95%"],
+    ]);
   });
 
   it("lists only the kinds that were studied", () => {
