@@ -183,7 +183,8 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-canvas">
+    // Study hears its keys on the window, so after a dialog no button may keep the focus.
+    <div data-focus-home className="flex h-full flex-col bg-canvas">
       <StudyStrip studying onClose={leaveStudy} run={run} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} onUndo={undo} />
 
       <main className="relative min-h-0 flex-1">

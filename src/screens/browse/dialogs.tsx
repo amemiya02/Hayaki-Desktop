@@ -4,6 +4,7 @@
 /** The browser's small dialogs, worded like Anki's (`aqt/forms/*.ui`). */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { Button, cn, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
@@ -208,32 +209,42 @@ export function SetDueDialog({
   onClose: () => void;
   onSubmit: (days: string) => Promise<void>;
 }) {
-  const [days, setDays] = useState<string | null>(null);
+  const [days, setDays] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  /** Typing has begun, so the last value used no longer replaces the field's. */
+  const typed = useRef(false);
   const { busy, run } = useSubmit(onClose);
   useEffect(() => {
     void core
       .getConfigString({
         key: context === "reviewer" ? ConfigKey_String.SET_DUE_REVIEWER : ConfigKey_String.SET_DUE_BROWSER,
       })
-      .then((v) => setDays((d) => d ?? v.val))
-      .catch(() => setDays((d) => d ?? ""));
+      .then((last) => {
+        if (typed.current) return;
+        flushSync(() => setDays(last.val));
+        if (document.activeElement === field.current) field.current?.select();
+      })
+      .catch(() => undefined);
   }, [context]);
-  const value = days ?? "";
-  const submit = () => value.trim() && run(() => onSubmit(value.trim()));
+  const submit = () => days.trim() && run(() => onSubmit(days.trim()));
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
       title={tr("actions-set-due-date")}
-      footer={<Footer busy={busy} label={tr("actions-set-due-date")} disabled={!value.trim()} onCancel={onClose} onConfirm={submit} />}
+      footer={<Footer busy={busy} label={tr("actions-set-due-date")} disabled={!days.trim()} onCancel={onClose} onConfirm={submit} />}
     >
       <FieldLabel htmlFor="set-due-days">{tr("scheduling-set-due-date-prompt", { cards: count })}</FieldLabel>
       <TextField
+        ref={field}
         id="set-due-days"
         autoFocus
-        value={value}
-        disabled={days === null}
-        onChange={(e) => setDays(e.target.value)}
+        value={days}
+        onCompositionStart={() => (typed.current = true)}
+        onChange={(e) => {
+          typed.current = true;
+          setDays(e.target.value);
+        }}
         onFocus={(e) => e.target.select()}
         onKeyDown={(e) => e.key === "Enter" && !isComposing(e.nativeEvent) && void submit()}
         className="tabular"

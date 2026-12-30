@@ -349,6 +349,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       ref={scroller}
       role="grid"
       tabIndex={0}
+      data-focus-home
       aria-multiselectable
       aria-rowcount={list.length + 1}
       aria-activedescendant={selection.current !== null && ids ? `browse-row-${selection.current}` : undefined}

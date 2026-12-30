@@ -5,7 +5,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
 import { DropdownMenu, Dialog as RadixDialog, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -442,6 +442,40 @@ function focusFirstControl(event: Event): void {
   (pick ?? content).focus();
 }
 
+/** What has the focus; for an item of a menu, which closes, the button the menu hangs from. */
+function focusOwner(): Element | null {
+  let owner = document.activeElement;
+  for (let menu = owner?.closest("[role=menu]"); menu; menu = owner?.closest("[role=menu]")) {
+    owner = document.getElementById(menu.getAttribute("aria-labelledby") ?? "");
+  }
+  return owner;
+}
+
+/**
+ * The content of a dialog. It opens on its first control, and what had the
+ * focus before gets it back. A page worked by keys marks what hears them with
+ * `data-focus-home`: focus goes there when nothing else can take it, and never
+ * to a button of that page, which the next Space or Enter would press again.
+ */
+function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
+  // Read while rendering: an `autoFocus` field has the focus before any effect runs.
+  const [before] = useState(focusOwner);
+  return (
+    <RadixDialog.Content
+      {...props}
+      onOpenAutoFocus={focusFirstControl}
+      onCloseAutoFocus={(e) => {
+        e.preventDefault();
+        // Another dialog may have opened and taken it.
+        if (document.activeElement !== document.body) return;
+        const home = document.querySelector<HTMLElement>("[data-focus-home]");
+        if (before instanceof HTMLElement && !(home && before instanceof HTMLButtonElement)) before.focus();
+        if (document.activeElement === document.body) home?.focus({ preventScroll: true });
+      }}
+    />
+  );
+}
+
 export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] backdrop-blur-[2px] data-[state=open]:animate-fade-in";
 
 export function Dialog({
@@ -465,9 +499,8 @@ export function Dialog({
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={scrimClass} />
-        <RadixDialog.Content
+        <ModalContent
           style={{ width }}
-          onOpenAutoFocus={focusFirstControl}
           className={cn(
             "fixed left-1/2 top-1/2 z-50 max-h-[86vh] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2",
             "flex flex-col rounded-[14px] border border-line bg-raised shadow-pop outline-none",
@@ -491,7 +524,7 @@ export function Dialog({
           </div>
           {children && <div className="min-h-0 overflow-auto px-5 py-2">{children}</div>}
           {footer && <div data-dialog-footer className="flex justify-end gap-2 px-5 pb-5 pt-3">{footer}</div>}
-        </RadixDialog.Content>
+        </ModalContent>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
@@ -501,7 +534,6 @@ export function Dialog({
  * Says what is going on and takes all input until it is over. What is quick
  * passes unseen: it shows only after a moment, though it takes input at once,
  * or with `inputUntilShown` only from then on.
- * What had the focus before gets it back.
  */
 export function ProgressDialog({
   open,
@@ -522,22 +554,12 @@ export function ProgressDialog({
   inputUntilShown?: boolean;
 }) {
   const late = useLate(open);
-  const before = useRef<Element | null>(null);
   const percent = share === null ? null : Math.round(share * 100);
   return (
     <RadixDialog.Root open={open && (late || !inputUntilShown)}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={cn(scrimClass, !late && "opacity-0")} />
-        <RadixDialog.Content
-          onOpenAutoFocus={(e) => {
-            before.current = document.activeElement;
-            focusFirstControl(e);
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            // Another dialog may have opened and taken it.
-            if (document.activeElement === document.body && before.current instanceof HTMLElement) before.current.focus();
-          }}
+        <ModalContent
           className={cn(
             "fixed left-1/2 top-1/2 z-50 flex w-[360px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 items-start gap-3",
             "rounded-[14px] border border-line bg-raised px-5 py-4 shadow-pop outline-none",
@@ -562,7 +584,7 @@ export function ProgressDialog({
             )}
             {detail && <p className={cn("text-caption tabular-nums text-ink-2", note ? "mt-2" : "mt-0.5")}>{detail}</p>}
           </div>
-        </RadixDialog.Content>
+        </ModalContent>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
