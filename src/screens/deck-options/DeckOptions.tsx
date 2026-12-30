@@ -23,6 +23,7 @@ import { td } from "@/lib/strings/deck-options";
 
 import { OptionFilter, SelectField } from "./controls";
 import { FsrsSection } from "./FsrsSection";
+import { arrived, follow, jumpTo, NEAR, type Jump } from "./jump";
 import {
   addPreset,
   buildRequest,
@@ -465,12 +466,16 @@ function Header({
 /** While a jump scrolls, its scroll events come closer together than this. */
 const JUMP_GAP_MS = 150;
 
+/** How far the page is from where a jump to the section puts it. */
+const distanceTo = (section: HTMLElement, page: HTMLElement) =>
+  section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop) - page.getBoundingClientRect().top;
+
 function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("");
   const [shown, setShown] = useState(sectionTitles);
   const [reached, setReached] = useState("");
-  const jumpedAt = useRef(0);
+  const jumping = useRef<Jump | null>(null);
   const active = (shown.find(({ id }) => id === reached) ?? shown[0])?.id;
 
   // Each row decides whether the filter leaves it, so the page tells which sections have one.
@@ -483,18 +488,14 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
     const el = scroller.current;
     if (!el) return;
     let frame = 0;
-    const onScroll = () => {
-      // A jump keeps the section chosen, even one too near the end to reach the top.
-      if (performance.now() - jumpedAt.current < JUMP_GAP_MS) {
-        jumpedAt.current = performance.now();
-        return;
-      }
+    let pause = 0;
+    const mark = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        if (jumping.current) return;
         // The active section is the last one whose top has come near where a jump puts it.
-        const top = el.getBoundingClientRect().top + 24;
         const sections = [...el.querySelectorAll<HTMLElement>("section[id]")].filter((section) => section.offsetHeight > 0);
-        let current = sections.findLast((section) => section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop) <= top);
+        let current = sections.findLast((section) => distanceTo(section, el) <= NEAR);
         // Scrolled right to the end, the last section is the one being read,
         // even when it is too short to reach the top.
         const scrollable = el.scrollHeight > el.clientHeight + 4;
@@ -502,17 +503,34 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
         setReached(current?.id ?? "");
       });
     };
+    const onScroll = () => {
+      // A jump keeps the section chosen, even one too near the end to reach the
+      // top, until the page is scrolled elsewhere or stops on the way.
+      jumping.current &&= follow(jumping.current, el.scrollTop);
+      clearTimeout(pause);
+      const jump = jumping.current;
+      if (!jump) mark();
+      else if (!arrived(jump)) {
+        pause = window.setTimeout(() => {
+          if (jumping.current !== jump) return;
+          jumping.current = null;
+          mark();
+        }, JUMP_GAP_MS);
+      }
+    };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(pause);
       el.removeEventListener("scroll", onScroll);
     };
   }, []);
 
   const jump = (id: string) => {
-    const el = scroller.current?.querySelector<HTMLElement>(`#${id}`);
-    if (!el) return;
-    jumpedAt.current = performance.now();
+    const page = scroller.current;
+    const el = page?.querySelector<HTMLElement>(`#${id}`);
+    if (!page || !el) return;
+    jumping.current = jumpTo(Math.min(page.scrollTop + distanceTo(el, page), page.scrollHeight - page.clientHeight));
     setReached(id);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
