@@ -127,6 +127,9 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
     back();
   }, [back]);
 
+  // A field gives its text to the options when it is left, so until then Save has to count it by itself.
+  const [typing, setTyping] = useState(false);
+
   /** Lets the focused field commit its text before reading the state. */
   const commitEditing = async () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -239,7 +242,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         onSaveToSubdecks={() => void save(UpdateDeckConfigsMode.APPLY_TO_CHILDREN)}
       />
 
-      <Body>
+      <Body onTyping={setTyping}>
         <DailyLimitsSection {...sectionProps} />
         <NewCardsSection {...sectionProps} />
         <LapsesSection {...sectionProps} />
@@ -281,7 +284,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         </Button>
         <Button
           variant="primary"
-          disabled={!dirty || !!saving}
+          disabled={!(dirty || typing) || !!saving}
           onClick={() => void save(UpdateDeckConfigsMode.NORMAL)}
           title={withChord(tr("deck-config-save-button"), "Ctrl+Enter")}
         >
@@ -460,7 +463,7 @@ function Header({
 
 /* ------------------------------ Body and contents ------------------------------ */
 
-function Body({ children }: { children: ReactNode }) {
+function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
   const sections = sectionTitles();
   const [active, setActive] = useState(sections[0].id);
@@ -530,7 +533,9 @@ function Body({ children }: { children: ReactNode }) {
             </ul>
           </div>
         </nav>
-        <div className="min-w-0 max-w-[720px] [&_h2]:outline-none">{children}</div>
+        <div className="min-w-0 max-w-[720px] [&_h2]:outline-none" onInput={() => onTyping(true)} onBlur={() => onTyping(false)}>
+          {children}
+        </div>
       </div>
     </div>
   );
