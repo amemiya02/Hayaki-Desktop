@@ -30,6 +30,7 @@ import { DeckDescription } from "@/screens/decks/DeckDescription";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
 import { typeaheadMatch, visibleRows, type VisibleRow } from "@/screens/decks/outline";
+import { DeckPhrase } from "@/screens/decks/DeckPhrase";
 import { todayBar, TOP_LEVEL } from "@/screens/decks/model";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
 import { emptyFilteredDeck, openCustomStudy, openFilteredDeck, rebuildFilteredDeck } from "@/screens/filtered";
@@ -407,7 +408,7 @@ function DecksToolbar({ study }: { study?: DeckTreeNode }) {
           className="min-w-0 max-w-[240px] shrink"
         >
           <Play />
-          <span className="min-w-0 truncate">{due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : ts("nothingDue")}</span>
+          {due > 0 ? <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} /> : <span className="truncate">{ts("nothingDue")}</span>}
         </ToolbarButton>
       )}
     </ToolbarItems>
