@@ -45,6 +45,7 @@ function profile(account: Promise<SyncAccount | null>, restored = false) {
     if (command === "sync_account_get") return account;
     if (command === "sync_prefs_get") return Promise.resolve({ autoSync: false, syncMedia: true });
     if (command === "backup_restored") return Promise.resolve(restored);
+    if (command === "collection_backup") return Promise.resolve(true);
     return Promise.reject(new Error(`unexpected ${command}`));
   });
 }
@@ -167,6 +168,57 @@ describe("what a sync leaves on screen", () => {
     openDraft(create(NoteSchema, { id: 1n, fields: ["old"] })).edit({ fields: ["typed"] });
     await useSync.getState().sync(() => Promise.resolve("cancel"));
     expect(order).toEqual(["save", "sync"]);
+  });
+});
+
+describe("a full sync", () => {
+  /** What the shell and the core were asked, in order. */
+  let order: string[];
+  let backup: () => Promise<boolean>;
+
+  beforeEach(async () => {
+    invoke.mockReset();
+    for (const call of Object.values(core)) call.mockReset();
+    core.latestProgress.mockResolvedValue({ value: { case: undefined } });
+    core.syncMedia.mockResolvedValue(undefined);
+    core.mediaSyncStatus.mockResolvedValue({ active: false });
+    core.syncCollection.mockResolvedValue({ required: Required.FULL_SYNC, serverMediaUsn: 7 });
+    order = [];
+    backup = () => Promise.resolve(true);
+    core.fullUploadOrDownload.mockImplementation(async () => void order.push("transfer"));
+    profile(Promise.resolve(alice));
+    const shell = invoke.getMockImplementation()!;
+    invoke.mockImplementation((command: string, args: unknown) => {
+      if (command !== "collection_backup") return shell(command, args);
+      order.push("backup");
+      return backup();
+    });
+    await useSync.getState().load("a");
+  });
+
+  const run = (choice: "upload" | "download") => useSync.getState().sync(() => Promise.resolve(choice));
+
+  it("backs the collection up before a download replaces it", async () => {
+    expect(await run("download")).toBe("done");
+    expect(order).toEqual(["backup", "transfer"]);
+  });
+
+  it("downloads when nothing changed since the last backup, so none was needed", async () => {
+    backup = () => Promise.resolve(false);
+    expect(await run("download")).toBe("done");
+    expect(order).toEqual(["backup", "transfer"]);
+  });
+
+  it("leaves the collection as it is when the backup fails", async () => {
+    backup = () => Promise.reject("No space left on device (os error 28)");
+    expect(await run("download")).toBe("error");
+    expect(order).toEqual(["backup"]);
+    expect(useSync.getState().lastError).toBe("No space left on device (os error 28)");
+  });
+
+  it("makes no backup for an upload, which leaves the collection here alone", async () => {
+    expect(await run("upload")).toBe("done");
+    expect(order).toEqual(["transfer"]);
   });
 });
 

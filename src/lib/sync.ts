@@ -317,7 +317,11 @@ export const useSync = create<SyncState>((set, get) => {
             }),
           );
         if (choice === "download") {
-          await replaceCollection(tr("sync-downloading-from-ankiweb"), transfer);
+          await replaceCollection(tr("sync-downloading-from-ankiweb"), async () => {
+            // As in Anki. One that fails stops the download; none is written when nothing changed since the last.
+            await invoke<boolean>("collection_backup");
+            await transfer();
+          });
         } else {
           if (choice) await transfer();
           announceMerge();
