@@ -11,6 +11,7 @@ import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
+import { helpBlocks, type HelpRun } from "./help-text";
 import { stepsToString, stringToSteps } from "./steps";
 import type { Warning } from "./warnings";
 
@@ -86,15 +87,10 @@ export function Row({ label, name, help, global, messages, onRestore, children, 
 export function Message({ warning }: { warning: Warning }) {
   const Icon = warning.level === "info" ? Info : AlertTriangle;
   return (
-    <p
-      className={cn(
-        "flex items-start gap-2 text-caption leading-snug whitespace-pre-line",
-        warning.level === "info" ? "text-ink-2" : "text-danger",
-      )}
-    >
+    <div className={cn("flex items-start gap-2 text-caption leading-snug", warning.level === "info" ? "text-ink-2" : "text-danger")}>
       <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-      <span>{warning.text ?? tr(warning.key, warning.args)}</span>
-    </p>
+      <HelpText text={warning.text ?? tr(warning.key, warning.args)} />
+    </div>
   );
 }
 
@@ -105,6 +101,39 @@ export function GlobalMark() {
         <Globe className="size-3.5" />
       </span>
     </Tooltip>
+  );
+}
+
+/** Anki's help in paragraphs and lists. It takes its size and colour from what holds it. */
+export function HelpText({ text }: { text: string }) {
+  const draw = (runs: HelpRun[]) =>
+    runs.map(({ text, mark }, i) =>
+      mark === "name" ? (
+        <code key={i} className="rounded-[5px] bg-surface-3 box-decoration-clone px-1 py-px font-sans text-ink">
+          {text}
+        </code>
+      ) : mark ? (
+        <strong key={i} className="font-semibold text-ink">
+          {text}
+        </strong>
+      ) : (
+        text
+      ),
+    );
+  return (
+    <div className="space-y-2">
+      {helpBlocks(text).map(({ list, parts }, i) => {
+        if (!list) return <p key={i}>{draw(parts[0])}</p>;
+        const List = list === "numbers" ? "ol" : "ul";
+        return (
+          <List key={i} className={cn("space-y-1 ps-4 marker:text-ink-3", list === "numbers" ? "list-decimal" : "list-disc")}>
+            {parts.map((part, j) => (
+              <li key={j}>{draw(part)}</li>
+            ))}
+          </List>
+        );
+      })}
+    </div>
   );
 }
 
@@ -126,10 +155,11 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
           align="start"
           sideOffset={6}
           collisionPadding={16}
-          className="z-50 w-[360px] max-w-[calc(100vw-32px)] rounded-[10px] border border-line bg-raised p-4 shadow-pop outline-none data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
+          // It has the focus and is what scrolls, so the arrow keys read a long text.
+          className="selectable z-50 max-h-[min(50vh,var(--radix-popover-content-available-height))] w-[360px] max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-[10px] border border-line bg-raised p-4 text-control leading-[1.55] text-ink-2 shadow-pop outline-none data-[state=open]:animate-pop-in"
         >
-          <p className="mb-1.5 text-control font-semibold text-ink">{title}</p>
-          <p className="selectable max-h-[50vh] overflow-y-auto whitespace-pre-line text-caption leading-relaxed text-ink-2">{text}</p>
+          <h3 className="mb-1.5 font-semibold text-ink">{title}</h3>
+          <HelpText text={text} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
