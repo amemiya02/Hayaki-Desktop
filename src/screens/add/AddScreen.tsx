@@ -8,7 +8,6 @@
  * names the Deck and offers Undo. A side panel shows a live Card preview or
  * the history of added Notes.
  */
-import { clone } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, FileCog, History, ImagePlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,12 +16,12 @@ import { toast } from "sonner";
 import { CardPreview, type PreviewSide } from "@/components/editor/CardPreview";
 import { CheckState, FieldsCheckNotice, useFieldsCheck } from "@/components/editor/FieldsCheck";
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
-import { carryFields, isImageOcclusion } from "@/components/editor/markup";
+import { isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
 import { Button, cn, Dialog, Kbd, onAccentKbd, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
-import { NotetypeSchema, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { displayChord, isMacPlatform } from "@/lib/chord";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
@@ -31,10 +30,9 @@ import { startImageOcclusion } from "@/screens/image-occlusion";
 import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
 import { useAddHistory } from "./history";
+import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
 import { ToolbarButton, ToolbarChooser, ToolbarSpace, WindowToolbar } from "./toolbar";
-
-const ORIGIN = "add";
 
 /** How long the "Added to …" line stays (DESIGN.md › Layout). */
 const STATUS_MS = 4000;
@@ -246,55 +244,55 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     };
   }, [applyRequest, selectNotetype]);
 
+  // A Note Type or Deck picked before that the collection lacks now is chosen again as Anki would
+  // by default; a Note Type that is still there is read afresh. What was typed carries over by
+  // field name, as when switching Note Type.
+  const followCollection = useCallback(() => {
+    chain.current = chain.current
+      .then(async () => {
+        const [types, deckList] = await Promise.all([
+          core.getNotetypeNames(),
+          core.getDeckNames({ skipEmptyDefault: false, includeFiltered: false }),
+        ]);
+        const type = selected.current;
+        const deck = latest.current.deckId;
+        const typeKept = type !== null && types.entries.some((e) => e.id === type);
+        const deckKept = deck !== null && deckList.entries.some((e) => e.id === deck);
+        if (!typeKept || !deckKept) {
+          const d = await core.defaultsForAdding({ homeDeckOfCurrentReviewCard: 0n });
+          if (!deckKept) setDeckId(d.deckId);
+          if (!typeKept) selectNotetype(d.notetypeId);
+        }
+        if (typeKept) setReload((n) => n + 1);
+      })
+      .catch((err: unknown) => {
+        toast.error(message(err));
+      });
+  }, [selectNotetype]);
+
+  // Another window edited the Note Type: a Note with the old number of fields could not be added.
+  useEffect(() => onNotetypeChange(followCollection), [followCollection]);
+
   // Another window replaced the collection (a full sync, a .colpkg import, a restore) while text
-  // kept this window open. A Note Type or Deck picked from the old collection that the new one
-  // lacks is chosen again as Anki would by default; a Note Type that is still there is read
-  // afresh. What was typed carries over by field name, as when switching Note Type.
+  // kept this window open.
   useEffect(
     () =>
       onCollectionReset(() => {
         setAdded(null);
         void useAddHistory.getState().prune();
-        chain.current = chain.current
-          .then(async () => {
-            const [types, deckList] = await Promise.all([
-              core.getNotetypeNames(),
-              core.getDeckNames({ skipEmptyDefault: false, includeFiltered: false }),
-            ]);
-            const type = selected.current;
-            const deck = latest.current.deckId;
-            const typeKept = type !== null && types.entries.some((e) => e.id === type);
-            const deckKept = deck !== null && deckList.entries.some((e) => e.id === deck);
-            if (!typeKept || !deckKept) {
-              const d = await core.defaultsForAdding({ homeDeckOfCurrentReviewCard: 0n });
-              if (!deckKept) setDeckId(d.deckId);
-              if (!typeKept) selectNotetype(d.notetypeId);
-            }
-            if (typeKept) setReload((n) => n + 1);
-          })
-          .catch((err: unknown) => {
-            toast.error(message(err));
-          });
+        followCollection();
       }),
-    [selectNotetype],
+    [followCollection],
   );
 
   // A new Note of the chosen type, carrying over what was already typed.
   useEffect(() => {
     if (notetypeId === null) return;
     let live = true;
-    Promise.all([core.getNotetype({ ntid: notetypeId }), core.newNote({ ntid: notetypeId })])
-      .then(([nt, note]) => {
+    readNotetype(notetypeId, () => latest.current)
+      .then(({ notetype: nt, template: note, fields: carried }) => {
         if (!live) return;
-        const previous = latest.current.notetype;
-        let next = previous
-          ? carryFields(
-              previous.fields.map((f) => f.name),
-              latest.current.fields,
-              nt.fields.map((f) => f.name),
-              note.fields,
-            )
-          : [...note.fields];
+        let next = carried;
         const copy = prefill.current;
         if (copy && copy.notetypeId === nt.id) {
           prefill.current = null;
@@ -310,7 +308,12 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         setSticky(nt.fields.map((f) => !!f.config?.sticky));
         setTriedAdd(false);
       })
-      .catch((err: unknown) => live && setStartError(message(err)));
+      .catch((err: unknown) => {
+        if (!live) return;
+        // Read again, not first shown: what is typed stays on screen.
+        if (latest.current.notetype?.id === notetypeId) toast.error(message(err));
+        else setStartError(message(err));
+      });
     return () => {
       live = false;
     };
@@ -501,14 +504,9 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     if (!nt) return;
     const value = !sticky[index];
     setSticky((prev) => prev.map((v, i) => (i === index ? value : v)));
-    // Anki keeps the pin on the Note Type, so it lasts between sessions.
-    const next = clone(NotetypeSchema, nt);
-    const config = next.fields[index]?.config;
-    if (!config) return;
-    config.sticky = value;
     try {
-      await core.updateNotetype(next, { origin: ORIGIN });
-      setNotetype((current) => (current?.id === next.id ? next : current));
+      // Anki keeps the pin on the Note Type, so it lasts between sessions.
+      await pinField(nt, index, value);
     } catch {
       setSticky((prev) => prev.map((v, i) => (i === index ? !value : v)));
     }

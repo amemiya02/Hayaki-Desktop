@@ -134,10 +134,11 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   const [collapsed, setCollapsed] = useState<boolean[]>([]);
   const [htmlOpen, setHtmlOpen] = useState<boolean[]>([]);
   const [richOpen, setRichOpen] = useState<boolean[]>([]);
-  const [layoutFor, setLayoutFor] = useState<bigint | null>(null);
-  if (layoutFor !== notetype.id) {
-    // A different Note Type starts from its fields' own defaults.
-    setLayoutFor(notetype.id);
+  const [layoutFor, setLayoutFor] = useState("");
+  const layout = `${notetype.id} ${notetype.fields.length}`;
+  if (layoutFor !== layout) {
+    // A different Note Type, or one that gained or lost a field, starts from its fields' own defaults.
+    setLayoutFor(layout);
     const cfg = notetype.fields.map((f) => f.config);
     setCollapsed(cfg.map((c) => !!c?.collapsed));
     setHtmlOpen(cfg.map((c) => !!c?.plainText));
