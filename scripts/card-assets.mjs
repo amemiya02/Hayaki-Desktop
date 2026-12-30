@@ -1,5 +1,6 @@
 // Copies the parts of MathJax 3 the card page needs into src-tauri/card/mathjax,
 // which the app embeds and serves at http://media.localhost/_hayaki/mathjax/.
+// The script holds every TeX extension, so \require fetches no file.
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,11 +15,7 @@ if (!existsSync(source)) {
 }
 rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
-for (const part of [
-  "tex-chtml-full.js",
-  "input/tex/extensions",
-  "output/chtml/fonts/woff-v2",
-]) {
+for (const part of ["tex-chtml-full.js", "output/chtml/fonts/woff-v2"]) {
   cpSync(join(source, part), join(target, part), { recursive: true });
 }
 console.log(`Copied MathJax to ${target}`);
