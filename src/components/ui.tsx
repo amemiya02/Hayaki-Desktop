@@ -429,10 +429,26 @@ export const menuSurface =
   "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain scroll-py-1 " +
   "rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in";
 
+/**
+ * For a menu that has closed: the focus goes back to where it was, unless what
+ * the item opened has it already. An `autoFocus` field takes it before its
+ * dialog's focus trap listens, so the trap would not bring it back.
+ */
+export function keepFocusTaken(event: Event): void {
+  if (document.activeElement !== document.body) event.preventDefault();
+}
+
 export function MenuContent({ children, align = "end", side }: { children: ReactNode; align?: "start" | "end" | "center"; side?: "top" | "bottom" | "left" | "right" }) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content align={align} side={side} sideOffset={6} collisionPadding={8} className={menuSurface}>
+      <DropdownMenu.Content
+        align={align}
+        side={side}
+        sideOffset={6}
+        collisionPadding={8}
+        onCloseAutoFocus={keepFocusTaken}
+        className={menuSurface}
+      >
         {children}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>

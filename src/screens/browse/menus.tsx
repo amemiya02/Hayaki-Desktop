@@ -9,7 +9,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { ContextMenu } from "radix-ui";
 import type { ReactNode } from "react";
 
-import { cn } from "@/components/ui";
+import { cn, keepFocusTaken } from "@/components/ui";
 import { displayChord } from "@/lib/chord";
 
 const surface =
@@ -26,7 +26,7 @@ export const CtxTrigger = ContextMenu.Trigger;
 export function CtxContent({ children }: { children: ReactNode }) {
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Content className={surface} collisionPadding={8}>
+      <ContextMenu.Content className={surface} collisionPadding={8} onCloseAutoFocus={keepFocusTaken}>
         {children}
       </ContextMenu.Content>
     </ContextMenu.Portal>
