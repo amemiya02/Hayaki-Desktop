@@ -585,7 +585,12 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
             ))}
           </ul>
         </nav>
-        <div className="flex min-w-0 max-w-[720px] flex-col gap-8 [&_h2]:outline-none" onInput={() => onTyping(true)} onBlur={() => onTyping(false)}>
+        <div
+          className="flex min-w-0 max-w-[720px] flex-col gap-8 [&_h2]:outline-none"
+          // React hands on the events of the simulator's fields too, but those are in a dialog, not in the page, and are no options.
+          onInput={(e) => e.currentTarget.contains(e.target as Node) && onTyping(true)}
+          onBlur={() => onTyping(false)}
+        >
           <OptionFilter.Provider value={filter}>{children}</OptionFilter.Provider>
           {!active && (
             <div role="status" className="grid justify-items-center gap-3 py-16 text-control text-ink-2">
