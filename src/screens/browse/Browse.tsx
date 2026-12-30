@@ -68,7 +68,7 @@ import {
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { BrowserColumns_Sorting, type SortOrderSchema } from "@/lib/anki/proto/anki/search_pb";
-import { withChord } from "@/lib/chord";
+import { isMacPlatform, withChord } from "@/lib/chord";
 import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -889,6 +889,8 @@ export function BrowseScreen({ search }: { search?: string }) {
   // A narrow toolbar keeps its buttons and the count under the title whole: Suspend and Delete are then in More only,
   // and the search field gets what the rest leaves.
   const narrow = bodyWidth > 0 && bodyWidth < 780;
+  // Windows and Linux end the toolbar with the window's ⋯, which there takes the room of the dividers.
+  const divider = (!narrow || isMacPlatform()) && <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />;
   const shortcutTitle = (id: ActionId) => withChord(actionLabel(id), keyLabel(id));
 
   return (
@@ -936,7 +938,7 @@ export function BrowseScreen({ search }: { search?: string }) {
               { value: "notes", label: tr("browsing-notes"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
             ]}
           />
-          <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+          {divider}
           <ToolIconButton label={shortcutTitle("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
             <FolderInput />
           </ToolIconButton>
@@ -986,7 +988,7 @@ export function BrowseScreen({ search }: { search?: string }) {
             </MenuTrigger>
             {moreMenu}
           </Menu>
-          <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+          {divider}
           <ToolIconButton
             label={withChord(inspectorOpen ? tb("hideInspector") : tb("showInspector"), keyLabel("toggleInspector"))}
             aria-pressed={inspectorOpen}
