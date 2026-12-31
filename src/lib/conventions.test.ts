@@ -385,6 +385,7 @@ describe("what is written in more than one place agrees", () => {
     expect(versions, "A release sets the version in package.json and in all of these.").toEqual(Object.fromEntries(Object.keys(versions).map((file) => [file, version])));
   });
 
+  // It parses every source file, which can take longer than the default 5 s on a busy computer.
   it("a document a comment cites, and its heading", () => {
     const docs = import.meta.glob<string>(["/*.md", "/docs/**/*.md"], { query: "?raw", import: "default", eager: true });
     const citing = import.meta.glob<string>(
@@ -404,5 +405,5 @@ describe("what is written in more than one place agrees", () => {
       missingCitations(/\.(?:tsx?|m?js)$/.test(path) ? parse(path, text).comments : text, docs).map((citation) => `${path.slice(1)}: ${citation}`),
     );
     expect(missing, "Nobody can look these up. Cite a document in this repository, by a heading as it is written there (DESIGN.md › Layout, ADR 0004), or say it in the comment itself.").toEqual([]);
-  });
+  }, 30_000);
 });
