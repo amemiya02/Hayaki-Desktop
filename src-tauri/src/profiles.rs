@@ -242,6 +242,8 @@ fn back_up_copy(core: &Core, profile: &OpenProfile) -> Result<(), String> {
     let back_up = || {
         fs::create_dir_all(&folder).map_err(|err| err.to_string())?;
         copy_open_file(&profile.collection_path, &path).map_err(|err| err.to_string())?;
+        #[cfg(test)]
+        tests::copied();
         let open = |check| {
             CollectionBuilder::new(&path)
                 .set_tr(core.backend().i18n().clone())
@@ -841,6 +843,8 @@ pub fn sync_prefs_set(session: State<'_, Session>, profile: String, prefs: SyncP
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use prost::Message;
 
     use super::*;
@@ -1277,6 +1281,17 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    thread_local! {
+        /// Runs once, right after this thread copied a collection to back it up.
+        static AFTER_COPY: Cell<Option<Box<dyn FnOnce()>>> = const { Cell::new(None) };
+    }
+
+    pub(super) fn copied() {
+        if let Some(then) = AFTER_COPY.take() {
+            then();
+        }
+    }
+
     /// The collection in the only backup, as it is stored there.
     fn backed_up(profile: &OpenProfile) -> Vec<u8> {
         let backup = fs::read_dir(&profile.backup_folder).unwrap().next().unwrap().unwrap().path();
@@ -1315,22 +1330,18 @@ mod tests {
         repair();
 
         // While something writes to the file, here into the damaged page, a copy may be torn as well.
-        let written = AtomicBool::new(false);
-        std::thread::scope(|scope| {
-            scope.spawn(|| {
-                let mut open = fs::OpenOptions::new().write(true).open(&a.collection_path).unwrap();
-                for n in (1u64..).take_while(|_| !written.load(Ordering::SeqCst)) {
-                    open.seek(SeekFrom::Start(end as u64 - 8)).unwrap();
-                    open.write_all(&n.to_le_bytes()).unwrap();
-                }
-                open.seek(SeekFrom::Start(end as u64 - 8)).unwrap();
-                open.write_all(&[0; 8]).unwrap();
-            });
-            std::thread::sleep(std::time::Duration::from_millis(50));
-            let refused = replace_collection(&core, &session.hold(), file.clone());
-            written.store(true, Ordering::SeqCst);
-            assert!(refused.as_ref().is_err_and(|err| err.starts_with("corrupt")), "{refused:?}");
-        });
+        let path = a.collection_path.clone();
+        let write = move |bytes: [u8; 8]| {
+            let mut open = fs::OpenOptions::new().write(true).open(&path).unwrap();
+            open.seek(SeekFrom::Start(end as u64 - 8)).unwrap();
+            open.write_all(&bytes).unwrap();
+        };
+        let tear = write.clone();
+        AFTER_COPY.set(Some(Box::new(move || tear([1; 8]))));
+        let refused = replace_collection(&core, &session.hold(), file.clone());
+        assert!(refused.as_ref().is_err_and(|err| err.starts_with("corrupt")), "{refused:?}");
+        assert!(fs::read(&a.collection_path).unwrap() != damaged, "it was written to");
+        write([0; 8]);
         assert_eq!(backups_in(&a), 0);
 
         assert!(fs::read(&a.collection_path).unwrap() == damaged, "it was not replaced");
