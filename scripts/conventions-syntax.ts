@@ -27,7 +27,7 @@ export interface Source {
 
 const programs = new Map<string, Node>();
 
-const children = (node: Node): Node[] =>
+export const children = (node: Node): Node[] =>
   Object.entries(node).flatMap(([field, value]) => (field === "parent" ? [] : [value].flat().filter((child) => typeof child?.type === "string")));
 
 /** `file` is a path under src; imports of it are found by that. */
