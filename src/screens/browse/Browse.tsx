@@ -38,7 +38,6 @@ import {
   PanelRight,
   Replace,
   RotateCcw,
-  Search,
   Star,
   Tag,
   Tags,
@@ -64,7 +63,6 @@ import {
   MenuTrigger,
   Segmented,
   SubMenu,
-  TextField,
 } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
@@ -103,6 +101,7 @@ import { defaultWidth, editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
 import { withClause, type ClauseKind } from "./scope";
+import { BrowseSearch } from "./SearchField";
 import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
@@ -921,38 +920,17 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ToolbarItems>
-        <form
-          role="search"
-          className="relative h-7 w-[240px] min-w-[120px] shrink-[9999] @max-[480px]/toolbar:min-w-[80px]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitSearch(text);
-          }}
-        >
-          {/* Where only a few letters have room, the field takes the title's place while it is typed in. */}
-          <div data-over-title className="absolute inset-y-0 end-0 w-full has-[.animate-spin]:[&>input]:pe-7 @max-[480px]/toolbar:focus-within:w-[208px]">
-            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-            <TextField
-              ref={searchField}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  table.current?.focus();
-                }
-              }}
-              placeholder={tr("browsing-search-bar-hint")}
-              aria-label={tr("actions-search")}
-              title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
-              aria-invalid={!!searchError}
-              aria-describedby={searchError ? "browse-search-error" : undefined}
-              spellCheck={false}
-              className="h-7 rounded-[7px] ps-7"
-            />
-            <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
-          </div>
-        </form>
+        <BrowseSearch
+          ref={searchField}
+          value={text}
+          onChange={setText}
+          onSubmit={submitSearch}
+          onClear={() => submitSearch("")}
+          onEscape={() => table.current?.focus()}
+          onDismissError={() => setSearchError(null)}
+          searching={searching}
+          error={mode ? searchError : null}
+        />
         <Segmented
           label={tr("browsing-toggle-showing-cards-notes")}
           size="sm"
@@ -1024,12 +1002,6 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
 
       <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} view={viewMenu} />
 
-      {searchError && mode && (
-        <p id="browse-search-error" role="alert" className="selectable shrink-0 border-b border-line bg-[color-mix(in_oklab,var(--danger)_7%,transparent)] px-4 py-1.5 text-caption text-danger">
-          {searchError}
-        </p>
-      )}
-
       <div ref={body} className={cn("flex min-h-0 flex-1", below && "flex-col")}>
         <section className="min-h-0 min-w-0 flex-1" aria-label={mode === "notes" ? tr("browsing-notes") : tr("browsing-cards")}>
           {mode && allColumns ? (
@@ -1048,6 +1020,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
               onToggleColumn={(key) => void onToggleColumn(key)}
               rowMenu={rowMenu}
               flagLabels={flagLabels}
+              dimmed={!!searchError}
               onRowMenu={nativeMenus ? showRowMenu : undefined}
               onEnter={focusEditor}
               empty={unknown ? null : empty}

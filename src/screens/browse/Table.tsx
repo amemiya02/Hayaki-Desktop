@@ -129,6 +129,8 @@ interface Props {
   rowMenu: ReactNode;
   /** Custom flag labels from the collection, for row marker announcements. */
   flagLabels?: string[];
+  /** Old rows stay visible but dimmed while an invalid search error is shown. */
+  dimmed?: boolean;
   /**
    * Shows the system's menu for a right-clicked row instead; resolves false
    * when it could not, and the page-drawn menu opens in its place.
@@ -139,7 +141,7 @@ interface Props {
 }
 
 export const Table = forwardRef<TableHandle, Props>(function Table(
-  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, flagLabels, onRowMenu, onEnter, empty },
+  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, flagLabels, dimmed, onRowMenu, onEnter, empty },
   ref,
 ) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -463,7 +465,11 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
           ) : (
             <CtxRoot>
               <CtxTrigger asChild onContextMenu={onMenu}>
-                <div role="rowgroup" className="absolute inset-x-0 top-0" style={{ height: virtualizer.getTotalSize() }}>
+                <div
+                  role="rowgroup"
+                  className={cn("absolute inset-x-0 top-0 transition-opacity duration-[var(--dur-fast)]", dimmed && "opacity-45")}
+                  style={{ height: virtualizer.getTotalSize() }}
+                >
                   {items.map((item) => {
                     const id = list[item.index];
                     return (
