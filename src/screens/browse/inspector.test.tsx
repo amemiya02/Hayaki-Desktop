@@ -352,7 +352,7 @@ it("lists every multi-selection inspector action from Browse's row menu and call
     </TooltipProvider>,
   );
   expect(belowHtml).toContain("grid-cols-[repeat(auto-fit,minmax(176px,1fr))]");
-  expect(belowHtml).toContain("@max-[415px]:border-t");
+  expect(belowHtml).toContain("@max-[375px]:border-t");
   expect(sideHtml).toContain("-ms-1.5");
 
   // Invoke every action button's onClick directly from the element tree to prove each calls its exact ActionId.

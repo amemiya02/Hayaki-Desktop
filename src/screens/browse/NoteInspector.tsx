@@ -120,7 +120,7 @@ export function MultiSelectionPanel({
               key={gi}
               className={cn(
                 "flex flex-col",
-                gi > 0 && (below ? "@max-[415px]:border-t @max-[415px]:border-line @max-[415px]:pt-3" : "border-t border-line pt-3"),
+                gi > 0 && (below ? "@max-[375px]:border-t @max-[375px]:border-line @max-[375px]:pt-3" : "border-t border-line pt-3"),
               )}
             >
               {gi === 0 && (
