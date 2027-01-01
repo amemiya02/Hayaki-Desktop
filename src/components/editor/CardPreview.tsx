@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
-import { Segmented, SelectField } from "@/components/ui";
+import { cn, Segmented, SelectField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { AVTag, RenderedTemplateNode } from "@/lib/anki/proto/anki/card_rendering_pb";
 import { Notetype_Config_Kind, type Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -153,7 +153,7 @@ export function CardPreview({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {controlledSide === undefined ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 pt-3">
           <Segmented
             label={tr("actions-preview")}
             value={side}
@@ -166,9 +166,9 @@ export function CardPreview({
           {cardPicker}
         </div>
       ) : (
-        cardPicker && <div className="flex shrink-0 items-center px-4 pb-2.5">{cardPicker}</div>
+        cardPicker && <div className="flex shrink-0 items-center px-5 pb-2.5 pt-3">{cardPicker}</div>
       )}
-      <div className="relative mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-line bg-canvas">
+      <div className={cn("relative mx-5 mb-5 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-line bg-canvas", controlledSide !== undefined && !cardPicker && "mt-3")}>
         <CardFrame
           content={content}
           title={tr("actions-preview")}

@@ -32,7 +32,7 @@ export type AddOutcome =
   | { kind: "refused"; state: CheckState }
   /** The person took the Add back when asked. */
   | { kind: "declined" }
-  | { kind: "failed"; error: unknown };
+  | { kind: "failed"; pressed: Pressed; error: unknown };
 
 /** What the step needs from the screen, asked at the moment it is needed. */
 export interface AddForm {
@@ -68,7 +68,7 @@ export class AddStep {
       const names = [...failed, ...stored.flatMap((one) => one.failed)];
       const outcome: AddOutcome = names.length
         ? { kind: "filesFailed", names }
-        : await this.send(pressed, withFiles(pressed.note, spots, stored.map((one) => one.files))).catch((error: unknown) => ({ kind: "failed", error }));
+        : await this.send(pressed, withFiles(pressed.note, spots, stored.map((one) => one.files))).catch((error: unknown) => ({ kind: "failed", pressed, error }));
       const told = this.form().onOutcome(outcome);
       // A Note that was not added gets its files on screen after all, and so does a field that keeps its text.
       stored.forEach(({ files }, i) => {
@@ -112,4 +112,20 @@ function withFiles(note: Note, spots: readonly Spot[], stored: string[][]): Note
 /** The fields after an Add: empty again, except those to `keep` and those that no longer hold what they held at the press. */
 export function fieldsAfterAdd(current: readonly string[], pressed: readonly string[], keep: readonly boolean[], empty: readonly string[]): string[] {
   return current.map((value, i) => (keep[i] || value !== pressed[i] ? value : (empty[i] ?? "")));
+}
+
+/** Whether any field was edited while an Add was still in flight. */
+export function fieldsEditedSince(current: readonly string[], pressed: readonly string[]): boolean {
+  return current.some((value, i) => value !== pressed[i]);
+}
+
+/** Minimum height (px) for each field in the Add window (DESIGN.md › Layout). */
+export function addFieldMinHeight(index: number, count: number, windowHeight: number): number {
+  if (windowHeight > 0 && windowHeight < 560) return 46;
+  if (index === 0) return 64;
+  if (index === count - 1) {
+    const spare = windowHeight - 460 - Math.max(0, count - 2) * 128;
+    return Math.min(200, Math.max(96, spare));
+  }
+  return 96;
 }

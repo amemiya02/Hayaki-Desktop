@@ -82,6 +82,31 @@ describe("Editor layout and single left edge (B-06)", () => {
       />,
     );
     expect(collapsed).toContain("opacity-100");
+
+    const invalid = render(
+      <EditorField
+        index={0}
+        config={{ name: "Front", description: "", fontName: "Arial", fontSize: 20, rtl: false, plainText: false }}
+        value=""
+        onChange={noop}
+        richOpen
+        htmlOpen={false}
+        onToggleHtml={noop}
+        collapsed={false}
+        onToggleCollapsed={noop}
+        focused
+        invalid
+        dropTarget={false}
+        onFocusInput={noop}
+        onBlurInput={noop}
+        onFiles={noop}
+        registerRich={noop}
+        registerPlain={noop}
+      />,
+    );
+    expect(invalid).toContain("border-danger");
+    expect(invalid).toContain("shadow-ring-danger");
+    expect(invalid).toContain('aria-invalid="true"');
   });
 
   it("renders a 40px solid bg toolbar without blur or divider lines, 8px group gaps, and aligned tags", () => {

@@ -19,6 +19,8 @@ import { checkMessage, CheckState, FieldsCheckNotice, useFieldsCheck } from "@/c
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
 import { isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
+import { EmptyState } from "@/components/empty-state";
+import { PathText } from "@/components/path-text";
 import { ToolbarButton } from "@/components/toolbar";
 import { Button, cn, Dialog, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
@@ -27,15 +29,15 @@ import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { isMacPlatform } from "@/lib/chord";
 import { errorMessage, isComposing } from "@/lib/dom";
 import { handledByPage } from "@/lib/handled-keys";
-import { localeCompare, t, tr } from "@/lib/i18n";
+import { firstLanguage, localeCompare, t, tr } from "@/lib/i18n";
 import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
 import { ts } from "@/lib/strings/shell";
 import { startImageOcclusion } from "@/screens/image-occlusion/start";
 import { onCollectionReset, sendToMain } from "@/shell/window-bridge";
 
-import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome, type Pressed } from "./add-step";
-import { useAddHistory } from "./history";
+import { addFieldMinHeight, AddStep, fieldsAfterAdd, fieldsEditedSince, type AddForm, type AddOutcome, type Pressed } from "./add-step";
+import { entryTime, useAddHistory } from "./history";
 import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
 import { ToolbarSpace, WindowToolbar } from "./toolbar";
@@ -147,6 +149,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   const [chooser, setChooser] = useState<"notetype" | "deck" | null>(null);
   const [panel, setPanelState] = useState(loadPanel);
   const [wide, setWide] = useState(true);
+  const [windowHeight, setWindowHeight] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 640));
   const [side, setSide] = useState<PreviewSide>("question");
   const [added, setAdded] = useState<Added | null>(null);
   const [holdStatus, setHoldStatus] = useState(false);
@@ -322,11 +325,14 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
     };
   }, [notetypeId, reload]);
 
-  // The side panel floats over the fields when the window is narrow.
+  // The side panel floats over the fields when the window is narrow, and field heights adapt to window height.
   useEffect(() => {
     const el = container.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= 700));
+    const observer = new ResizeObserver(([entry]) => {
+      setWide(entry.contentRect.width >= 700);
+      setWindowHeight(window.innerHeight);
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -378,16 +384,23 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         toast.error(te("addFailed"), { description: outcome.names.map((name) => te("attachFailed", { name })).join("\n") });
         return;
       case "refused":
-        setTriedAdd(true);
-        // An empty first field says so itself.
-        if (outcome.state === CheckState.EMPTY) editor.current?.focusField(0);
-        else toast.error(checkMessage(outcome.state));
+        if (outcome.state === CheckState.EMPTY) {
+          setTriedAdd(true);
+          editor.current?.focusField(0);
+        } else {
+          toast.error(checkMessage(outcome.state));
+        }
         return;
       case "declined":
         return;
-      case "failed":
-        toast.error(te("addFailed"), { description: errorMessage(outcome.error) });
+      case "failed": {
+        const base = errorMessage(outcome.error);
+        const description = fieldsEditedSince(latest.current.fields, outcome.pressed.note.fields)
+          ? `${base}\n${te("addFailedEdited")}`
+          : base;
+        toast.error(te("addFailed"), { description });
         return;
+      }
       case "added": {
         const { pressed, note, noteId } = outcome;
         resetAfterAdd(pressed);
@@ -397,6 +410,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           text: htmlToText(note.fields[0] ?? "") || htmlToText(note.fields.join(" ")),
           notetype: notetypes.data?.find((n) => n.id === note.notetypeId)?.name ?? "",
           deck,
+          addedAt: Date.now(),
         });
         let step: number | null = null;
         try {
@@ -531,7 +545,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         ? [
             <FieldsCheckNotice
               key="check"
-              state={check}
+              state={triedAdd ? CheckState.EMPTY : check}
               notetypeId={notetype.id}
               firstField={fields[0] ?? ""}
               showEmpty={triedAdd}
@@ -591,7 +605,13 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         mode="add"
         notetype={notetype}
         fields={fields}
+        invalidFields={triedAdd ? [0] : undefined}
+        fieldMinHeight={(index, count) => addFieldMinHeight(index, count, windowHeight)}
+        onFieldKey={(index) => {
+          if (index === 0 && triedAdd) setTriedAdd(false);
+        }}
         onFieldChange={(index, value) => {
+          if (index === 0 && triedAdd) setTriedAdd(false);
           const next = [...latest.current.fields];
           next[index] = value;
           latest.current.fields = next;
@@ -624,7 +644,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       <WindowToolbar>
         <Chooser
           trigger="toolbar"
-          label={tr("notetypes-type")}
+          label={tr("notetypes-notetype")}
           shortcut="Ctrl+N"
           items={notetypes.data ?? []}
           value={notetypeId}
@@ -694,7 +714,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
               !wide && "absolute inset-y-0 end-0 z-30 shadow-pop",
             )}
           >
-            <div className="flex h-11 shrink-0 items-center px-3">
+            <div className="flex h-10 shrink-0 items-center border-b border-line px-5">
               {panel.tab === "preview" ? (
                 <Segmented
                   label={tr("actions-preview")}
@@ -708,7 +728,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
                   ]}
                 />
               ) : (
-                <h2 className="px-1 text-caption font-semibold text-ink-3">{tr("adding-history")}</h2>
+                <h2 className="text-control font-semibold text-ink">{tr("adding-history")}</h2>
               )}
             </div>
             <div className="min-h-0 flex-1">
@@ -802,28 +822,46 @@ function StatusLine({
   );
 }
 
+function formatHistoryTime(ts: number): string {
+  try {
+    return new Intl.DateTimeFormat(firstLanguage(), { hour: "2-digit", minute: "2-digit" }).format(new Date(ts));
+  } catch {
+    return "";
+  }
+}
+
 function HistoryList({ onOpen }: { onOpen: (id: bigint) => void }) {
   const entries = useAddHistory((s) => s.entries);
   if (!entries.length) {
-    return <p className="px-5 pt-6 text-center text-caption leading-relaxed text-ink-3">{te("historyEmpty")}</p>;
+    return <EmptyState small title={te("historyEmpty")} />;
   }
   return (
-    <ul className="h-full overflow-auto px-2 pb-4">
-      {entries.map((entry) => (
-        <li key={String(entry.id)}>
-          <button
-            type="button"
-            onClick={() => onOpen(entry.id)}
-            className="flex w-full flex-col items-start gap-0.5 rounded-[8px] px-3 py-2 text-start hover:bg-selected-idle"
-          >
-            <span className="w-full truncate text-control text-ink">{entry.text || te("emptyField")}</span>
-            <span className="w-full truncate text-caption text-ink-3">
-              {entry.notetype}
-              {entry.deck && ` · ${entry.deck}`}
-            </span>
-          </button>
-        </li>
-      ))}
+    <ul className="h-full overflow-auto px-5 py-2">
+      {entries.map((entry) => {
+        const ts = entryTime(entry);
+        const time = ts !== null ? formatHistoryTime(ts) : "";
+        return (
+          <li key={String(entry.id)}>
+            <button
+              type="button"
+              onClick={() => onOpen(entry.id)}
+              className="-mx-2.5 flex min-h-8 w-[calc(100%+20px)] flex-col justify-center gap-0.5 rounded-[8px] px-2.5 py-1.5 text-start transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0"
+            >
+              <span className="flex w-full items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-control text-ink">{entry.text || te("emptyField")}</span>
+                {time && <span className="tabular shrink-0 text-caption text-ink-3">{time}</span>}
+              </span>
+              {(entry.notetype || entry.deck) && (
+                <span className="flex w-full items-center gap-1 text-caption text-ink-3">
+                  {entry.notetype && <span className="shrink-0 truncate">{entry.notetype}</span>}
+                  {entry.notetype && entry.deck && <span aria-hidden>·</span>}
+                  {entry.deck && <PathText name={entry.deck} className="min-w-0 flex-1" />}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

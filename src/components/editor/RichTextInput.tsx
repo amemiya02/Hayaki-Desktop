@@ -72,6 +72,8 @@ export interface RichTextInputProps {
   fontFamily?: string;
   fontSize?: number;
   rtl?: boolean;
+  invalid?: boolean;
+  minHeight?: number;
   onFocus?: () => void;
   onBlur?: () => void;
   /** Stores pasted or dropped files, by name, and puts them where the caret is now. */
@@ -88,6 +90,8 @@ export function RichTextInput({
   fontFamily,
   fontSize,
   rtl,
+  invalid,
+  minHeight,
   onFocus,
   onBlur,
   onFiles,
@@ -194,6 +198,7 @@ export function RichTextInput({
   const style: CSSProperties = {
     fontFamily: fontFamily ? `"${fontFamily.replace(/["\\]/g, "")}", var(--font-ui)` : undefined,
     fontSize: fontSize ? `${fontSize}px` : undefined,
+    minHeight: minHeight ? `${minHeight}px` : undefined,
   };
 
   return (
@@ -212,6 +217,7 @@ export function RichTextInput({
       role="textbox"
       aria-multiline="true"
       aria-label={label}
+      aria-invalid={invalid ? "true" : undefined}
       contentEditable
       suppressContentEditableWarning
       spellCheck

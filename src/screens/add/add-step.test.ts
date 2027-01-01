@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 import { NoteFieldsCheckResponse_State as CheckState, NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { Arrivals } from "@/lib/note-draft";
 
-import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome } from "./add-step";
+import { addFieldMinHeight, AddStep, fieldsAfterAdd, fieldsEditedSince, type AddForm, type AddOutcome } from "./add-step";
 
 /** A promise the test settles itself: the collection is busy until then. */
 function held<T>() {
@@ -235,5 +235,38 @@ describe("the next Add", () => {
     expect(sent()).toEqual([['cat<img src="cat.png">', "pinned"]]);
     expect(screen.fields).toEqual(["", "pinned"]);
     expect(kinds(screen)).toEqual(["declined", "added"]);
+  });
+
+  it("reports whether fields changed while a failed Add was in flight", async () => {
+    const { screen, step } = open(["first", "pinned"]);
+    const add = held<{ noteId: bigint }>();
+    core.addNote.mockImplementationOnce(() => add.promise.then(() => { throw new Error("db locked"); }));
+    const pending = step.add();
+    await settle();
+    screen.fields = ["second", "pinned"];
+    add.release({ noteId: 0n });
+    await pending;
+    const failed = screen.outcomes[0];
+    expect(failed.kind).toBe("failed");
+    if (failed.kind === "failed") {
+      expect(fieldsEditedSince(screen.fields, failed.pressed.note.fields)).toBe(true);
+      expect(fieldsEditedSince(["first", "pinned"], failed.pressed.note.fields)).toBe(false);
+    }
+  });
+});
+
+describe("Add window field heights (B-09)", () => {
+  it("gives 64px to the first field, 96px to others, grows the last up to 200px, and drops all to 46px under 560px height", () => {
+    expect(addFieldMinHeight(0, 2, 520)).toBe(46);
+    expect(addFieldMinHeight(1, 2, 520)).toBe(46);
+    expect(addFieldMinHeight(0, 2, 640)).toBe(64);
+    expect(addFieldMinHeight(1, 2, 640)).toBeGreaterThanOrEqual(96);
+    expect(addFieldMinHeight(1, 2, 640)).toBeLessThanOrEqual(200);
+    expect(addFieldMinHeight(0, 2, 840)).toBe(64);
+    expect(addFieldMinHeight(1, 2, 840)).toBe(200);
+    expect(addFieldMinHeight(0, 4, 640)).toBe(64);
+    expect(addFieldMinHeight(1, 4, 640)).toBe(96);
+    expect(addFieldMinHeight(2, 4, 640)).toBe(96);
+    expect(addFieldMinHeight(3, 4, 640)).toBe(96);
   });
 });

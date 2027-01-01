@@ -63,6 +63,12 @@ export interface FieldsEditorProps {
   onToggleSticky?: (index: number) => void;
   /** A notice under a field, such as the duplicate warning under the first. */
   notices?: (ReactNode | undefined)[];
+  /** Field indexes marked invalid (danger border, halo, aria-invalid). */
+  invalidFields?: readonly number[];
+  /** Minimum height in pixels for a visible field at `visibleIndex` of `visibleCount`. */
+  fieldMinHeight?: (visibleIndex: number, visibleCount: number) => number | undefined;
+  /** Called on a key press inside a field, so validation states can clear at the next key. */
+  onFieldKey?: (index: number) => void;
   /** Hears at once of files being stored for these fields: the host may be about to use them. */
   arriving?: Arrivals;
   /** Takes the files for a field whose input is gone by the time they are stored; without it they go through `onFieldChange`. */
@@ -135,6 +141,9 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     sticky,
     onToggleSticky,
     notices,
+    invalidFields,
+    fieldMinHeight,
+    onFieldKey,
     arriving,
     onAppend,
     onInputBlur,
@@ -461,12 +470,16 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (isComposing(e.nativeEvent) || composing.current) return;
     // Field shortcuts apply only while a field has focus, not in the tags.
-    if (!(e.target as HTMLElement).closest?.("[data-field-index]")) return;
+    const fieldEl = (e.target as HTMLElement).closest?.<HTMLElement>("[data-field-index]");
+    if (!fieldEl) return;
     const mod = e.ctrlKey || e.metaKey;
     const t = active.current;
 
     // Pressing Ctrl again for the second key is not the second key.
     if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) return;
+    if (!mod && !e.altKey && e.key !== "Enter" && e.key !== "Tab" && e.key !== "Escape") {
+      onFieldKey?.(Number(fieldEl.dataset.fieldIndex));
+    }
     const lead = chord.current && Date.now() - chord.current.at < 1500 ? chord.current.lead : null;
     chord.current = null;
     if (lead) {
@@ -564,43 +577,48 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
         />
       </div>
       <div className="flex flex-col gap-3.5 px-5 pb-6 pt-3">
-        {views.map((view, index) => hiddenFields?.includes(index) ? null : (
-          <EditorField
-            key={`${String(notetype.id)}-${index}`}
-            index={index}
-            config={view}
-            value={fields[index] ?? ""}
-            onChange={(value) => onFieldChange(index, value)}
-            richOpen={richOpen[index] ?? true}
-            htmlOpen={htmlOpen[index] ?? false}
-            onToggleHtml={() => toggleHtml(index)}
-            collapsed={collapsed[index] ?? false}
-            onToggleCollapsed={() => setCollapsed((prev) => views.map((_, i) => (i === index ? !prev[i] : !!prev[i])))}
-            sticky={sticky?.[index]}
-            onToggleSticky={onToggleSticky ? () => onToggleSticky(index) : undefined}
-            focused={focusedIndex === index}
-            dropTarget={dropIndex === index}
-            onFocusInput={(kind) => {
-              active.current = { index, kind };
-              setFocusedIndex(index);
-              setActiveKind(kind);
-            }}
-            onBlurInput={() => {
-              setFocusedIndex((current) => (current === index ? null : current));
-              onInputBlur?.();
-            }}
-            onFiles={(names, files) => onFiles(index, names, files)}
-            registerRich={(el) => {
-              rich.current[index] = el;
-              describe(el, index);
-            }}
-            registerPlain={(el) => {
-              plain.current[index] = el;
-              describe(el, index);
-            }}
-            notice={notices?.[index] && <div id={noticeId + index}>{notices[index]}</div>}
-          />
-        ))}
+        {(() => {
+          const visibleIndices = views.map((_, i) => i).filter((i) => !hiddenFields?.includes(i));
+          return visibleIndices.map((index, visibleIdx) => (
+            <EditorField
+              key={`${String(notetype.id)}-${index}`}
+              index={index}
+              config={views[index]}
+              value={fields[index] ?? ""}
+              onChange={(value) => onFieldChange(index, value)}
+              richOpen={richOpen[index] ?? true}
+              htmlOpen={htmlOpen[index] ?? false}
+              onToggleHtml={() => toggleHtml(index)}
+              collapsed={collapsed[index] ?? false}
+              onToggleCollapsed={() => setCollapsed((prev) => views.map((_, i) => (i === index ? !prev[i] : !!prev[i])))}
+              sticky={sticky?.[index]}
+              onToggleSticky={onToggleSticky ? () => onToggleSticky(index) : undefined}
+              focused={focusedIndex === index}
+              invalid={invalidFields?.includes(index)}
+              minHeight={fieldMinHeight?.(visibleIdx, visibleIndices.length)}
+              dropTarget={dropIndex === index}
+              onFocusInput={(kind) => {
+                active.current = { index, kind };
+                setFocusedIndex(index);
+                setActiveKind(kind);
+              }}
+              onBlurInput={() => {
+                setFocusedIndex((current) => (current === index ? null : current));
+                onInputBlur?.();
+              }}
+              onFiles={(names, files) => onFiles(index, names, files)}
+              registerRich={(el) => {
+                rich.current[index] = el;
+                describe(el, index);
+              }}
+              registerPlain={(el) => {
+                plain.current[index] = el;
+                describe(el, index);
+              }}
+              notice={notices?.[index] && <div id={noticeId + index}>{notices[index]}</div>}
+            />
+          ));
+        })()}
         <div className="pt-1">
           <div className="mb-1 flex h-6 items-center text-caption font-medium text-ink-2">{tr("editing-tags")}</div>
           <TagEditor ref={tagEditor} tags={tags} onChange={onTagsChange} onBlur={onInputBlur} />

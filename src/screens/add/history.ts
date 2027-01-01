@@ -18,6 +18,7 @@ export interface HistoryEntry {
   text: string;
   notetype: string;
   deck: string;
+  addedAt?: number;
 }
 
 const keyFor = (profileId: string) => `hayaki.add.history.${profileId}`;
@@ -34,12 +35,14 @@ export function parseHistory(raw: string | null): HistoryEntry[] {
     const entries: HistoryEntry[] = [];
     for (const item of list as Record<string, unknown>[]) {
       if (typeof item?.id !== "string" || !/^\d+$/.test(item.id)) continue;
-      entries.push({
+      const entry: HistoryEntry = {
         id: BigInt(item.id),
         text: typeof item.text === "string" ? item.text : "",
         notetype: typeof item.notetype === "string" ? item.notetype : "",
         deck: typeof item.deck === "string" ? item.deck : "",
-      });
+      };
+      if (typeof item.addedAt === "number" && Number.isFinite(item.addedAt)) entry.addedAt = item.addedAt;
+      entries.push(entry);
     }
     return entries.slice(0, HISTORY_LIMIT);
   } catch {
@@ -49,6 +52,13 @@ export function parseHistory(raw: string | null): HistoryEntry[] {
 
 export function pushEntry(entries: readonly HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
   return [entry, ...entries.filter((e) => e.id !== entry.id)].slice(0, HISTORY_LIMIT);
+}
+
+/** Epoch ms when the Note was added, from `addedAt` or Anki's millisecond Note id. */
+export function entryTime(entry: HistoryEntry): number | null {
+  if (entry.addedAt !== undefined) return entry.addedAt;
+  if (entry.id >= 1_000_000_000_000n && entry.id < 10_000_000_000_000n) return Number(entry.id);
+  return null;
 }
 
 interface HistoryState {

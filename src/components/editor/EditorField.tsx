@@ -40,6 +40,8 @@ export interface EditorFieldProps {
   sticky?: boolean;
   onToggleSticky?: () => void;
   focused: boolean;
+  invalid?: boolean;
+  minHeight?: number;
   dropTarget: boolean;
   onFocusInput: (kind: "rich" | "plain") => void;
   onBlurInput: () => void;
@@ -66,6 +68,8 @@ export function EditorField({
   sticky,
   onToggleSticky,
   focused,
+  invalid,
+  minHeight,
   dropTarget,
   onFocusInput,
   onBlurInput,
@@ -145,9 +149,11 @@ export function EditorField({
         <div
           className={cn(
             "mt-1 overflow-hidden rounded-[8px] border bg-surface transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
-            focused || dropTarget
-              ? "border-accent shadow-ring"
-              : "border-line hover:border-line-strong",
+            invalid
+              ? "border-danger shadow-ring-danger"
+              : focused || dropTarget
+                ? "border-accent shadow-ring"
+                : "border-line hover:border-line-strong",
             dropTarget && "bg-accent-softer",
           )}
         >
@@ -160,6 +166,8 @@ export function EditorField({
               fontFamily={config.fontName}
               fontSize={config.fontSize}
               rtl={config.rtl}
+              invalid={invalid}
+              minHeight={minHeight}
               onFocus={() => onFocusInput("rich")}
               onBlur={onBlurInput}
               onFiles={onFiles}
@@ -173,6 +181,7 @@ export function EditorField({
                 onChange={onChange}
                 label={htmlLabel}
                 rtl={config.rtl}
+                invalid={invalid}
                 placeholder={richOpen ? undefined : config.description}
                 onFocus={() => onFocusInput("plain")}
                 onBlur={onBlurInput}

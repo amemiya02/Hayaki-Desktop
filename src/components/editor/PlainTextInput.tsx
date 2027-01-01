@@ -11,6 +11,7 @@ export interface PlainTextInputProps {
   onChange: (value: string) => void;
   label: string;
   rtl?: boolean;
+  invalid?: boolean;
   placeholder?: string;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -18,7 +19,7 @@ export interface PlainTextInputProps {
   className?: string;
 }
 
-export function PlainTextInput({ value, onChange, label, rtl, placeholder, onFocus, onBlur, elementRef, className }: PlainTextInputProps) {
+export function PlainTextInput({ value, onChange, label, rtl, invalid, placeholder, onFocus, onBlur, elementRef, className }: PlainTextInputProps) {
   const element = useRef<HTMLTextAreaElement | null>(null);
 
   useLayoutEffect(() => {
@@ -35,6 +36,7 @@ export function PlainTextInput({ value, onChange, label, rtl, placeholder, onFoc
         elementRef?.(el);
       }}
       aria-label={label}
+      aria-invalid={invalid ? "true" : undefined}
       value={value}
       rows={1}
       dir={rtl ? "rtl" : undefined}
