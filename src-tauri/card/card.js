@@ -12,6 +12,10 @@
   let mathjaxLoading = null;
   let queue = Promise.resolve();
   let typeans = null;
+  // The field focus left from (through a chord or by blurring the card iframe,
+  // e.g. opening Edit from the command palette). What took focus gives it back
+  // to the page, which no longer knows the field.
+  let leftField = null;
 
   function post(message) {
     parentWindow.postMessage({ source: "hayaki-card", ...message }, "*");
@@ -125,6 +129,7 @@
   }
 
   async function render(message) {
+    leftField = null;
     const qa = document.getElementById("qa");
     applyFrame(message.frame || {});
     document.getElementById("card-css").textContent = message.css || "";
@@ -227,9 +232,17 @@
     return /^[k=+_0-]$/i.test(event.key) || /^Digit[1-7]$/.test(event.code) || (event.shiftKey && event.code === "KeyD");
   }
 
-  // The field such a chord was pressed in. What the chord opens takes the focus
-  // and then gives it back to the page, which no longer knows the field.
-  let leftField = null;
+  function isField(el) {
+    return (
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      (el instanceof HTMLElement && el.isContentEditable)
+    );
+  }
+
+  window.addEventListener("blur", () => {
+    if (isField(document.activeElement)) leftField = document.activeElement;
+  });
   window.addEventListener("focus", () => {
     if (leftField?.isConnected && document.activeElement === document.body) leftField.focus({ preventScroll: true });
     leftField = null;
@@ -242,10 +255,7 @@
     "keydown",
     (event) => {
       const target = event.target;
-      const typing =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable);
+      const typing = isField(target);
       const mod = event.ctrlKey || event.metaKey;
       leftField = null;
       if (typing) {

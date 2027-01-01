@@ -23,16 +23,41 @@ function loadCardPage(platform = "Windows NT 10.0") {
   const posted: { type: string; cmd?: string }[] = [];
   const listeners: Record<string, (event: object) => void> = {};
   const addEventListener = (type: string, listener: (event: object) => void) => void (listeners[type] = listener);
-  const window = { parent: { postMessage: (message: { type: string }) => posted.push(message) }, addEventListener };
-  const document = { body: {}, activeElement: {}, addEventListener, execCommand: () => true };
-  new Function("window", "document", "navigator", "HTMLInputElement", "HTMLTextAreaElement", "HTMLElement", cardPage)(window, document, { userAgent: platform }, Input, class {}, Input);
+  const noopList = { add: () => undefined, remove: () => undefined, toggle: () => undefined };
+  const qa = { classList: noopList, style: { opacity: "" }, innerHTML: "", getElementsByTagName: () => [] };
+  const css = { textContent: "" };
+  const elements: Record<string, object | null> = { qa, "card-css": css, typeans: null };
+  const parent = { postMessage: (message: { type: string }) => posted.push(message) };
+  const window = { parent, addEventListener, scrollTo: () => undefined };
+  const document = {
+    body: { className: "" },
+    activeElement: {} as object,
+    documentElement: { classList: noopList, dir: "ltr", lang: "", style: { setProperty: () => undefined } },
+    getElementById: (id: string) => elements[id] ?? null,
+    addEventListener,
+    execCommand: () => true,
+  };
+  new Function("window", "document", "navigator", "requestAnimationFrame", "HTMLInputElement", "HTMLTextAreaElement", "HTMLElement", cardPage)(
+    window,
+    document,
+    { userAgent: platform },
+    (fn: () => void) => fn(),
+    Input,
+    class {},
+    Input,
+  );
   const send = (type: string, event: object = {}) => listeners[type]?.(event);
   /** The focus comes back to the page, as the interface gives it: no field of the page has it. */
   const focusPage = () => {
     document.activeElement = document.body;
     send("focus");
   };
-  return { posted, press: (event: object) => send("keydown", event), send, focusPage };
+  /** Renders new card HTML on the page and waits until the card page reports `shown`. */
+  const renderCard = async (message: Record<string, unknown> = {}) => {
+    send("message", { source: parent, data: { target: "hayaki-card", type: "render", html: "<div>card</div>", side: "question", focus: false, ...message } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return { posted, document, press: (event: object) => send("keydown", event), send, focusPage, renderCard };
 }
 
 it("Enter in the typed answer shows the answer, but not while it confirms a candidate", () => {
@@ -135,6 +160,38 @@ describe("when what the chord opened has closed", () => {
   it("a Card that is gone does not get it", () => {
     const { field, focusPage } = opened();
     field.isConnected = false;
+    focusPage();
+    expect(field.focused).toBe(0);
+  });
+
+  it("keeps the typed answer focused after a dialog opens on blur (e.g. Edit chosen from the command palette)", () => {
+    const { field, document, send, focusPage } = opened();
+    // Command palette closes and gives focus back to the typed answer.
+    focusPage();
+    expect(field.focused).toBe(1);
+    document.activeElement = field;
+    // The chosen command (Edit) opens a dialog without a leavesField chord, blurring the iframe.
+    send("blur");
+    // When Edit closes, focus returns to the card page.
+    focusPage();
+    expect(field.focused).toBe(2);
+  });
+
+  it("does not focus a field on return when blur happened while no field had focus", () => {
+    const { document, send, focusPage } = loadCardPage();
+    const field = new Input();
+    document.activeElement = document.body;
+    send("blur");
+    focusPage();
+    expect(field.focused).toBe(0);
+  });
+
+  it("clears the remembered field when the Card re-renders", async () => {
+    const { document, send, focusPage, renderCard } = loadCardPage();
+    const field = new Input();
+    document.activeElement = field;
+    send("blur");
+    await renderCard({ html: "<div>next</div>", side: "question", focus: false });
     focusPage();
     expect(field.focused).toBe(0);
   });
