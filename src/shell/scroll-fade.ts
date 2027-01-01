@@ -5,7 +5,7 @@
  * A 24px edge fade for scrollable picker lists (the command palette and Study
  * Deck), applied only on an edge that still has more items out of view.
  */
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useState, type CSSProperties, type RefCallback } from "react";
 
 export function scrollFadeMask(top: boolean, bottom: boolean): string | undefined {
   if (top && bottom) return "linear-gradient(to bottom, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)";
@@ -14,11 +14,16 @@ export function scrollFadeMask(top: boolean, bottom: boolean): string | undefine
   return undefined;
 }
 
-export function useScrollFade(ref: RefObject<HTMLElement | null>, watch: unknown): CSSProperties | undefined {
+/**
+ * Returns a callback ref and mask style. Using a callback ref ensures lists
+ * mounted inside a Radix Portal (which attaches after the parent's initial
+ * render) measure their scroll edges as soon as the node enters the DOM.
+ */
+export function useScrollFade(watch: unknown): [RefCallback<HTMLElement>, CSSProperties | undefined] {
+  const [el, setEl] = useState<HTMLElement | null>(null);
   const [edges, setEdges] = useState({ top: false, bottom: false });
 
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const update = () => {
       const top = el.scrollTop > 1;
@@ -33,8 +38,8 @@ export function useScrollFade(ref: RefObject<HTMLElement | null>, watch: unknown
       el.removeEventListener("scroll", update);
       observer?.disconnect();
     };
-  }, [ref, watch]);
+  }, [el, watch]);
 
   const mask = scrollFadeMask(edges.top, edges.bottom);
-  return mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined;
+  return [setEl, mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined];
 }

@@ -16,6 +16,9 @@ export const tstudy = makeStrings({
     flagCleared: "Flag removed",
     marked: "Note marked",
     unmarked: "Mark removed",
+    // More menu section headings.
+    cardSection: "Card",
+    noteSection: "Note",
     // Finished.
     doneToday: "{deck} is done for today",
     caughtUp: "You're caught up",
@@ -40,6 +43,8 @@ export const tstudy = makeStrings({
     flagCleared: "已移除旗帜",
     marked: "已标记笔记",
     unmarked: "已取消标记",
+    cardSection: "卡片",
+    noteSection: "笔记",
     doneToday: "「{deck}」今天已完成",
     caughtUp: "所有卡片都学完了",
     nextCardIn: "下一张卡片 {time}后到期",
@@ -62,6 +67,8 @@ export const tstudy = makeStrings({
     flagCleared: "フラグを解除",
     marked: "ノートをマーク",
     unmarked: "マークを解除",
+    cardSection: "カード",
+    noteSection: "ノート",
     doneToday: "「{deck}」は今日の分が完了しました",
     caughtUp: "すべて完了しました",
     nextCardIn: "次のカードは {time}後",

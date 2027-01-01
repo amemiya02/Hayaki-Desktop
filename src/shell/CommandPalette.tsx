@@ -313,8 +313,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
     },
   ];
   const results = search(groups, query);
-  const listRef = useRef<HTMLDivElement>(null);
-  const fadeStyle = useScrollFade(listRef, `${query}:${results.length}`);
+  const [fadeRef, fadeStyle] = useScrollFade(`${query}:${results.length}`);
 
   return (
     <RadixDialog.Root open onOpenChange={(next) => !next && onClose()}>
@@ -342,7 +341,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                 />
                 <Keys keys="Esc" />
               </div>
-              <Command.List ref={listRef} style={fadeStyle} className="max-h-[min(56vh,436px)] overflow-y-auto scroll-py-2 p-1.5">
+              <Command.List ref={fadeRef} style={fadeStyle} className="max-h-[min(56vh,436px)] overflow-y-auto scroll-py-2 p-1.5">
                 {results.length === 0 && (
                   <div role="presentation" className="flex h-[72px] items-center justify-center px-3 text-center text-control text-ink-3">
                     {t("palette.empty")}

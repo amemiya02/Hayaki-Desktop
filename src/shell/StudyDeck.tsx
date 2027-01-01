@@ -83,7 +83,11 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
   const entries = decks.data?.entries;
   const shown = useMemo(() => (entries ?? []).filter((e) => matchesDeck(e.name, filter)), [entries, filter]);
   const names = useMemo(() => shown.map((e) => e.name), [shown]);
-  const fadeStyle = useScrollFade(list, `${filter}:${shown.length}`);
+  const [fadeRef, fadeStyle] = useScrollFade(`${filter}:${shown.length}`);
+  const setListRef = (node: HTMLUListElement | null) => {
+    list.current = node;
+    fadeRef(node);
+  };
 
   // The current Deck is selected on opening; typing selects the first match.
   const focus = filter === "" ? (decks.data?.current ?? null) : null;
@@ -220,7 +224,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
               <p className="flex h-[72px] items-center justify-center px-3 text-center text-control text-ink-3">{ts("studyDeckNone")}</p>
             ) : (
               <ul
-                ref={list}
+                ref={setListRef}
                 id="study-deck-list"
                 role="listbox"
                 aria-label={title}

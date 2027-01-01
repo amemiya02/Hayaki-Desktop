@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 
 import { IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, SubMenu } from "@/components/ui";
 import { t, tr } from "@/lib/i18n";
+import { tstudy } from "@/lib/strings/study";
 import { useSession } from "@/lib/study/session";
 
 import { SEEK_SECS, STUDY_KEYS, type StudyCommand } from "./keys";
@@ -72,7 +73,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
       <MenuContent sideOffset={8}>
         {item({ id: "edit" }, tr("studying-edit"), <Pencil />, STUDY_KEYS.edit)}
         <MenuSeparator />
-        <MenuLabel>{tr("browsing-card")}</MenuLabel>
+        <MenuLabel>{tstudy("cardSection")}</MenuLabel>
         <SubMenu label={tr("studying-flag-card")} icon={<Flag />} disabled={!hasCard}>
           {flagNames()
             .slice(1)
@@ -96,7 +97,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
         {item({ id: "cardInfo" }, tr("actions-card-info"), <Info />, STUDY_KEYS.cardInfo)}
         {item({ id: "previousCardInfo" }, tr("actions-previous-card-info"), <History />, STUDY_KEYS.previousCardInfo, { disabled: !hasPrevious })}
         <MenuSeparator />
-        <MenuLabel>{tr("browsing-note")}</MenuLabel>
+        <MenuLabel>{tstudy("noteSection")}</MenuLabel>
         {item({ id: "bury", scope: "note" }, tr("studying-bury-note"), <BookmarkMinus />, "=")}
         {item({ id: "suspend", scope: "note" }, tr("studying-suspend-note"), <Ban />, "!")}
         {item({ id: "mark" }, tr("studying-mark-note"), <Star />, "*")}
