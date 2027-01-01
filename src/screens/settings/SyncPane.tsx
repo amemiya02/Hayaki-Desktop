@@ -10,7 +10,6 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { RefreshCw, ScrollText } from "lucide-react";
 
 import { SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, Spinner, Switch } from "@/components/ui";
@@ -97,8 +96,7 @@ export function SyncPane() {
         </SettingsRow>
         {account && (
           <SettingsRow label={tr("qt-misc-sync")} hint={tp("syncNowHint")}>
-            <Button size="sm" variant="primary" onClick={() => toMain({ kind: "sync" })}>
-              <RefreshCw />
+            <Button size="sm" onClick={() => toMain({ kind: "sync" })}>
               {tp("syncNow")}
             </Button>
           </SettingsRow>
@@ -114,7 +112,6 @@ export function SyncPane() {
         </SettingsRow>
         <SettingsRow label={tr("sync-media-log-title")}>
           <Button size="sm" onClick={() => toMain({ kind: "media-log" })}>
-            <ScrollText />
             {tr("sync-media-log-button")}
           </Button>
         </SettingsRow>

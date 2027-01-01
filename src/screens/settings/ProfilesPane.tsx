@@ -8,7 +8,7 @@
  * shell refuses to delete the open profile, and so does this pane. Opening
  * and switching close the open profile, which only the main window can do.
  */
-import { Check, ImageMinus, ImagePlus, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ImageMinus, ImagePlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -145,15 +145,14 @@ export function ProfilesPane() {
 
   return (
     <>
-      <SettingsSection title={t("settings.profiles")} note={t("settings.profileHint")}>
+      <SettingsSection note={t("settings.profileHint")}>
         <ul aria-label={t("settings.profiles")} className="divide-y divide-line">
           {profiles.map((profile) => (
             <ProfileRow key={profile.id} profile={profile} open={profile.id === current} onRename={() => setNaming({ kind: "rename", profile })} />
           ))}
         </ul>
-        <div className="flex items-center gap-2 px-(--row-inset) py-2">
-          <Button size="sm" variant="ghost" onClick={() => setNaming({ kind: "new" })}>
-            <Plus />
+        <div className="flex min-h-[44px] items-center gap-2 px-(--row-inset) py-1.5">
+          <Button size="sm" onClick={() => setNaming({ kind: "new" })}>
             {t("profile.new")}
           </Button>
           <Button size="sm" className="ms-auto" onClick={() => toMain({ kind: "switch-profile" })}>

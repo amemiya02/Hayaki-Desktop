@@ -127,7 +127,7 @@ export function ZoomRow() {
     setFactor((f) => nextZoom(f, action));
     sendToMain({ kind: "zoom", action }).catch((error: unknown) => {
       setFactor(storedZoom());
-      toast.error(error instanceof Error ? error.message : String(error));
+      toast.error(errorMessage(error));
     });
   };
 

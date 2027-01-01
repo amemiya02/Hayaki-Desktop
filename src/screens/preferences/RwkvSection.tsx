@@ -5,8 +5,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, cn, Spinner, Switch } from "@/components/ui";
+import { errorMessage } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { getRwkvDailyList, getRwkvStatus, prepareRwkv, RwkvModel, RwkvState, rwkvQueryKey, rwkvDailyListQueryKey, setRwkvDailyList, setRwkvEnabled, setRwkvModel, type RwkvStatusResponse } from "@/lib/rwkv";
 import { trw } from "@/lib/strings/rwkv";
@@ -74,19 +75,21 @@ function ModelPicker({ value, onChange }: { value: RwkvModel; onChange: (model: 
                 e.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
               }}
               className={cn(
-                "flex items-start gap-3 rounded-[10px] border px-3 py-2 text-start outline-none transition-colors duration-[var(--dur-fast)]",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                selected ? "border-line-strong bg-selected" : "border-line bg-surface hover:bg-selected-idle",
+                "flex items-start gap-3 rounded-[8px] border px-3 py-2 text-start transition-colors duration-[var(--dur-fast)] active:duration-0",
+                selected ? "border-line-strong bg-selected" : "border-line bg-surface hover:bg-hover active:bg-press",
               )}
             >
               <span
                 aria-hidden
-                className={cn("mt-[2px] grid size-3.5 shrink-0 place-items-center rounded-full border", selected ? "border-ink" : "border-ink-3")}
+                className={cn(
+                  "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors duration-[var(--dur-fast)]",
+                  selected ? "border-accent bg-accent" : "border-ink-3 bg-surface",
+                )}
               >
-                {selected && <span className="size-2 rounded-full bg-ink" />}
+                <span className={cn("size-1.5 rounded-full bg-on-accent transition-[scale] duration-[var(--dur-quick)] ease-out", !selected && "scale-0")} />
               </span>
               <span className="min-w-0">
-                <span className={cn("block text-control text-ink", selected && "font-semibold")}>{trw(option.label)}</span>
+                <span className={cn("block text-control text-ink", selected && "font-medium")}>{trw(option.label)}</span>
                 <span className="mt-0.5 block text-pretty text-caption text-ink-2">{trw(option.hint)}</span>
               </span>
             </button>
@@ -111,7 +114,7 @@ export function RwkvSection() {
   const run = (action: Promise<unknown>, errorKey: "saveError" | "modelSaveError" = "saveError") => {
     action
       .catch((error: unknown) => {
-        toast.error(trw(errorKey), { description: error instanceof Error ? error.message : String(error) });
+        toast.error(trw(errorKey), { description: errorMessage(error) });
       })
       .finally(() => {
         void client.invalidateQueries({ queryKey: rwkvQueryKey });
@@ -137,7 +140,7 @@ export function RwkvSection() {
   }
 
   return (
-    <SettingsSection title={trw("title")}>
+    <SettingsSection title={trw("title")} note={trw("modelHint")}>
       <SettingsRow label={trw("enable")} hint={trw("enableHint")}>
         <Switch label={trw("enable")} checked={status.enabled} onChange={(on) => run(setRwkvEnabled(on))} />
       </SettingsRow>
@@ -145,7 +148,6 @@ export function RwkvSection() {
         <StatusLine status={status} onRetry={() => run(prepareRwkv())} />
       </div>
       <ModelPicker value={status.model} onChange={(model) => model !== status.model && run(setRwkvModel(model), "modelSaveError")} />
-      <SettingsNote>{trw("modelHint")}</SettingsNote>
       {status.enabled && (
         <SettingsRow label={trw("dailyList")} hint={trw("dailyListHint")}>
           <Switch label={trw("dailyList")} checked={dailyList} onChange={(on) => run(setRwkvDailyList(on))} />

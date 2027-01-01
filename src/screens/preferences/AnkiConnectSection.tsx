@@ -7,14 +7,14 @@
  * origins and the key without restarting.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Plus, X } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { SettingsLoadError, SettingsRow, SettingsSection } from "@/components/settings";
 import { Button, cn, IconButton, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import { checkOrigin, getAnkiConnect, queryKey, setAnkiConnect, type AnkiConnectConfig, type AnkiConnectSnapshot, type AnkiConnectStatus } from "@/lib/ankiconnect";
-import { isComposing } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { tac } from "@/lib/strings/ankiconnect";
 
 function StatusLine({ status }: { status: AnkiConnectStatus }) {
@@ -53,7 +53,9 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
       </label>
       <div className="mt-0.5 text-pretty text-caption text-ink-2">{tac("originsHint")}</div>
       {origins.length === 0 ? (
-        <div className="mt-2.5 text-pretty rounded-[8px] border border-dashed border-line-strong px-3 py-2 text-caption text-ink-2">{tac("originsEmpty")}</div>
+        <div className="mt-2.5 flex min-h-[44px] items-center rounded-[8px] border border-line bg-surface px-3 py-2 text-pretty text-control text-ink-3">
+          {tac("originsEmpty")}
+        </div>
       ) : (
         <ul className="mt-2.5 divide-y divide-line overflow-hidden rounded-[8px] border border-line bg-surface">
           {origins.map((origin) => (
@@ -67,7 +69,7 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
         </ul>
       )}
       <form
-        className="mt-2 flex gap-2"
+        className="mt-2 flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -75,7 +77,7 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
       >
         <TextField
           id="ankiconnect-origin"
-          className="flex-1 font-mono"
+          className="h-7 flex-1 rounded-[7px] font-mono"
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -88,8 +90,7 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
             setProblem(null);
           }}
         />
-        <Button type="submit" disabled={!draft.trim()}>
-          <Plus />
+        <Button size="sm" type="submit" disabled={!draft.trim()}>
           {tac("addOrigin")}
         </Button>
       </form>
@@ -146,7 +147,7 @@ export function AnkiConnectSection() {
     setAnkiConnect(config)
       .then((snapshot) => client.setQueryData(queryKey, snapshot))
       .catch((error: unknown) => {
-        toast.error(tac("saveError"), { description: error instanceof Error ? error.message : String(error) });
+        toast.error(tac("saveError"), { description: errorMessage(error) });
         void client.invalidateQueries({ queryKey });
       });
   };
@@ -182,13 +183,17 @@ export function AnkiConnectSection() {
       >
         <Switch label={tac("enable")} checked={config.enabled} onChange={(enabled) => save({ enabled })} />
       </SettingsRow>
-      <SettingsRow label={tac("port")} hint={tac("portHint")} htmlFor="ankiconnect-port">
-        <NumberField id="ankiconnect-port" label={tac("port")} value={config.port} min={1024} max={65535} onChange={(port) => save({ port })} />
-      </SettingsRow>
-      <Origins origins={config.origins} onChange={(origins) => save({ origins })} />
-      <SettingsRow label={tac("apiKey")} hint={tac("apiKeyHint")} htmlFor="ankiconnect-key">
-        <ApiKey value={config.apiKey} onChange={(apiKey) => save({ apiKey })} />
-      </SettingsRow>
+      {config.enabled && (
+        <>
+          <SettingsRow label={tac("port")} hint={tac("portHint")} htmlFor="ankiconnect-port">
+            <NumberField id="ankiconnect-port" label={tac("port")} value={config.port} min={1024} max={65535} onChange={(port) => save({ port })} />
+          </SettingsRow>
+          <Origins origins={config.origins} onChange={(origins) => save({ origins })} />
+          <SettingsRow label={tac("apiKey")} hint={tac("apiKeyHint")} htmlFor="ankiconnect-key">
+            <ApiKey value={config.apiKey} onChange={(apiKey) => save({ apiKey })} />
+          </SettingsRow>
+        </>
+      )}
     </SettingsSection>
   );
 }

@@ -205,14 +205,13 @@ export function SettingsWindow() {
                 onClick={() => setPane(id)}
                 onKeyDown={onKeyDown}
                 className={cn(
-                  "flex h-[50px] min-w-[72px] flex-col items-center justify-center gap-[3px] rounded-[8px] px-1.5 outline-none",
-                  "transition-colors duration-[var(--dur-fast)]",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-                  selected ? "bg-selected text-ink inactive:bg-selected-idle" : "text-ink-2 hover:bg-selected-idle",
+                  "flex h-[50px] min-w-[72px] flex-col items-center justify-center gap-[3px] rounded-[8px] px-1.5",
+                  "transition-colors duration-[var(--dur-fast)] active:duration-0",
+                  selected ? "bg-selected text-ink inactive:bg-selected-idle" : "text-ink-2 hover:bg-hover hover:text-ink active:bg-press",
                 )}
               >
                 <Icon aria-hidden className="size-5" />
-                <span className="whitespace-nowrap text-micro leading-[14px]">{name()}</span>
+                <span className="whitespace-nowrap text-micro font-medium leading-[14px]">{name()}</span>
               </button>
             );
           })}

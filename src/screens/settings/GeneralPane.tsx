@@ -7,7 +7,6 @@
  */
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
-import { ChevronRight } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
@@ -20,7 +19,7 @@ import { usePrefs } from "@/lib/prefs";
 import { checkDataFolder, dataFolder, type DataFolder } from "@/lib/profiles";
 import { useApp } from "@/lib/session-store";
 import type { HayakiKey } from "@/lib/strings";
-import { themeColors, themeNames, themeOrder, type Appearance, type ThemeId } from "@/lib/themes";
+import { themeColors, themeNames, themeOrder, themes, type Appearance, type ThemeId } from "@/lib/themes";
 import { downloadShare, useUpdates } from "@/lib/updates";
 import { useResolvedAppearance } from "@/lib/useAppearance";
 import { isMainWindow } from "@/shell/window-bridge";
@@ -36,10 +35,13 @@ function themeLabel(id: ThemeId): string {
 
 const COLUMNS = 5;
 
+const LIGHT_HEAT_MIX = [28, 50, 74, 100] as const;
+
 /**
- * The ten Themes as swatches: a window in the current Appearance, on the
- * Theme's canvas and with its accent, over its name. The accent ring marks the
- * chosen one; the arrow keys choose as they move, up and down by a row.
+ * The ten Themes as swatches: each in the current Appearance with its ground,
+ * two ink lines, four 9px calendar steps (`heatDark` in Dark and Black) and a
+ * 28x14 accent button. The accent ring marks the chosen one; the arrow keys
+ * choose as they move, up and down by a row.
  */
 function ThemeSwatches() {
   const theme = usePrefs((s) => s.theme);
@@ -60,10 +62,14 @@ function ThemeSwatches() {
   };
 
   return (
-    <div role="radiogroup" aria-label={t("settings.theme")} className="grid gap-x-4 gap-y-3" style={{ gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={t("settings.theme")} className="grid gap-x-3 gap-y-3" style={{ gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }}>
       {themeOrder.map((id, index) => {
         const selected = theme === id;
-        const { canvas, accent } = themeColors(id, resolved);
+        const { canvas, accent, ink } = themeColors(id, resolved);
+        const heat =
+          resolved === "light"
+            ? LIGHT_HEAT_MIX.map((pct) => (pct === 100 ? accent : `color-mix(in oklab, ${accent} ${pct}%, var(--surface-3))`))
+            : themes[id].heatDark;
         return (
           <button
             key={id}
@@ -77,18 +83,26 @@ function ThemeSwatches() {
           >
             <span
               className={cn(
-                "block h-16 rounded-[8px] border border-line p-2.5",
+                "flex h-16 flex-col justify-between rounded-[8px] border border-line p-2.5 transition-[border-color] duration-[var(--dur-fast)]",
                 "group-focus-visible:outline-2 group-focus-visible:outline-offset-[6px] group-focus-visible:outline-accent",
-                selected ? "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--accent)]" : "group-hover:border-line-strong",
+                selected ? "shadow-[0_0_0_2px_var(--group),0_0_0_4px_var(--accent)]" : "group-hover:border-line-strong",
               )}
               style={{ background: canvas }}
             >
-              <span className="flex h-full flex-col justify-between rounded-[5px] border border-line bg-surface p-2">
-                <span className="h-1 w-1/2 rounded-full bg-ink" />
-                <span className="h-2 w-6 self-end rounded-full" style={{ background: accent }} />
+              <span className="block">
+                <span className="block h-1 w-[44%] rounded-full" style={{ background: ink }} />
+                <span className="mt-1 block h-[3px] w-[28%] rounded-full opacity-35" style={{ background: ink }} />
+              </span>
+              <span className="flex items-end justify-between gap-1">
+                <span className="flex items-center gap-[3px]">
+                  {heat.map((step, i) => (
+                    <span key={i} className="size-[9px] shrink-0" style={{ background: step, borderRadius: 2 }} />
+                  ))}
+                </span>
+                <span className="h-[14px] w-7 shrink-0 rounded-[4px]" style={{ background: accent }} />
               </span>
             </span>
-            <span className={cn("mt-2 block truncate text-caption", selected ? "font-semibold text-ink" : "text-ink-2")}>{themeLabel(id)}</span>
+            <span className={cn("mt-2 block truncate text-caption", selected ? "font-semibold text-ink" : "font-normal text-ink-2")}>{themeLabel(id)}</span>
           </button>
         );
       })}
@@ -168,14 +182,14 @@ function UpdateRows() {
   switch (status.kind) {
     case "available":
       action = (
-        <Button size="sm" variant="primary" onClick={run(download, "settings.updatesFailed")}>
+        <Button size="sm" onClick={run(download, "settings.updatesFailed")}>
           {t("settings.updatesDownload")}
         </Button>
       );
       break;
     case "error":
       action = status.update ? (
-        <Button size="sm" variant="primary" onClick={run(download, "settings.updatesFailed")}>
+        <Button size="sm" onClick={run(download, "settings.updatesFailed")}>
           {t("common.retry")}
         </Button>
       ) : (
@@ -202,7 +216,7 @@ function UpdateRows() {
       break;
     case "ready":
       action = (
-        <Button size="sm" variant="primary" onClick={install}>
+        <Button size="sm" onClick={install}>
           {t("settings.updatesRestart")}
         </Button>
       );
@@ -224,9 +238,8 @@ function UpdateRows() {
       <SettingsRow label={t("settings.updates")} hint={<span aria-live="polite">{hint}</span>}>
         <div className="flex shrink-0 items-center gap-1.5">
           {update?.notes && (
-            <Button size="sm" variant="ghost" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
+            <Button size="sm" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
               {t("settings.updatesNotes")}
-              <ChevronRight className={cn(notesOpen && "rotate-90", "rtl:-scale-x-100")} />
             </Button>
           )}
           {action}
@@ -286,11 +299,11 @@ function DataFolderRow() {
     >
       <div className="flex shrink-0 items-center gap-1.5">
         {folder && !folder.isDefault && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void switchTo(null)}>
+          <Button size="sm" disabled={busy} onClick={() => void switchTo(null)}>
             {t("settings.dataFolderReset")}
           </Button>
         )}
-        <Button size="sm" variant="ghost" disabled={!folder} onClick={() => folder && void revealItemInDir(folder.path)}>
+        <Button size="sm" disabled={!folder} onClick={() => folder && void revealItemInDir(folder.path)}>
           {t("settings.dataFolderShow")}
         </Button>
         <Button size="sm" disabled={busy || !folder} onClick={() => void change()}>

@@ -11,11 +11,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Archive, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { SettingsLoadError, SettingsNote, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsSection } from "@/components/settings";
 import { Button, Spinner } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { languages, tr, trLabel } from "@/lib/i18n";
@@ -127,7 +126,7 @@ export function BackupsSection() {
       <SettingsLoadError label={tl("loadError")} onRetry={() => void refetch()} />
     );
   } else if (data.length === 0) {
-    body = <SettingsNote>{tl("noBackups")}</SettingsNote>;
+    body = <div className="flex min-h-[44px] items-center px-(--row-inset) py-2.5 text-pretty text-control text-ink-3">{tl("noBackups")}</div>;
   } else {
     body = (
       <ul aria-label={tl("backupsTitle")} className="max-h-[320px] divide-y divide-line overflow-y-auto">
@@ -153,14 +152,12 @@ export function BackupsSection() {
   return (
     <SettingsSection title={tl("backupsTitle")} note={restored ? tr("qt-misc-automatic-syncing-and-backups-have-been") : tl("backupsHint")}>
       {body}
-      <div className="flex gap-2 px-(--row-inset) py-2">
-        <Button size="sm" variant="ghost" onClick={() => void createBackupNow().finally(refresh)}>
-          <Archive />
+      <div className="flex min-h-[44px] items-center gap-2 px-(--row-inset) py-1.5">
+        <Button size="sm" onClick={() => void createBackupNow().finally(refresh)}>
           {trLabel("qt-accel-create-backup")}
         </Button>
         <Button
           size="sm"
-          variant="ghost"
           onClick={() =>
             void chooseBackupFile()
               .then((file) => (file ? requestRestore(file) : undefined))
@@ -168,7 +165,6 @@ export function BackupsSection() {
               .finally(refresh)
           }
         >
-          <FolderOpen />
           {tr("profiles-open-backup")}
         </Button>
       </div>

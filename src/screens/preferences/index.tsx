@@ -54,7 +54,7 @@ type Loaded = { ready: true; prefs: Preferences; set: SetPreference } | { ready:
  * read (in a section titled `title`). Each Settings pane shows its own part;
  * they share one query, so the collection is read once.
  */
-function usePreferences(title: string): Loaded {
+function usePreferences(title?: string): Loaded {
   const client = useQueryClient();
   const { data: prefs, isPending, isError, refetch } = useQuery(preferencesQuery);
 
@@ -175,14 +175,14 @@ export function StudyPreferencesSections() {
 
 /** Settings ▸ Editing: Anki's Editing and Browsing groups. */
 export function EditingPreferencesSections() {
-  const loaded = usePreferences(tr("preferences-editing"));
+  const loaded = usePreferences();
   if (!loaded.ready) return loaded.placeholder;
   const { prefs, set } = loaded;
   const editing = prefs.editing;
 
   return (
     <>
-      <SettingsSection title={tr("preferences-editing")}>
+      <SettingsSection>
         <SettingsRow label={tr("preferences-default-deck")} htmlFor="pref-default-deck">
           <ChoiceField
             id="pref-default-deck"
@@ -229,14 +229,14 @@ export function EditingPreferencesSections() {
 
 /** Settings ▸ Backups: how often Anki backs up, and how many backups it keeps. */
 export function BackupPreferencesSection() {
-  const loaded = usePreferences(tr("preferences-backups"));
+  const loaded = usePreferences();
   if (!loaded.ready) return loaded.placeholder;
   const { prefs, set } = loaded;
   const backups = prefs.backups;
 
   return (
     <>
-      <SettingsSection title={tr("preferences-backups")} note={tr("preferences-backup-explanation").replace(/\s*\n\s*/g, " ")}>
+      <SettingsSection note={tr("preferences-backup-explanation").replace(/\s*\n\s*/g, " ")}>
         <SettingsRow label={stripColon(tr("preferences-minutes-between-backups"))} htmlFor="pref-backup-mins">
           <NumberField
             id="pref-backup-mins"
