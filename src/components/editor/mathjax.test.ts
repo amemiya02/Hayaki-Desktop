@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { copiedMath, displayToMath, mathChip, mathSource, mathStored, mathToDisplay } from "./mathjax";
+import { mathTabOf, shortMathLabel, switchMathTab } from "./MathjaxPopover";
 
 describe("MathJax chips", () => {
   it("round-trips inline, block and chemistry expressions", () => {
@@ -58,5 +59,30 @@ describe("MathJax chips", () => {
     expect(copied?.html).toBe("x \\(a &lt; b\\)<div>\\[y\\]</div>");
     expect(copied?.text).toBe("x \\(a < b\\)\n\\[y\\]");
     expect(copiedMath("plain <b>text</b>")).toBeNull();
+  });
+
+  it("strips 'MathJax' from tab labels across languages (B-07)", () => {
+    expect(shortMathLabel("MathJax inline")).toBe("Inline");
+    expect(shortMathLabel("MathJax block")).toBe("Block");
+    expect(shortMathLabel("MathJax chemistry")).toBe("Chemistry");
+    expect(shortMathLabel("MathJax 行内公式")).toBe("行内公式");
+    expect(shortMathLabel("MathJax 行间公式")).toBe("行间公式");
+    expect(shortMathLabel("MathJax 化学")).toBe("化学");
+    expect(shortMathLabel("MathJax インライン数式")).toBe("インライン数式");
+    expect(shortMathLabel("MathJax ブロック数式")).toBe("ブロック数式");
+    expect(shortMathLabel("MathJax 化学式")).toBe("化学式");
+    expect(shortMathLabel("MathJax-Chemieformel")).toBe("Chemieformel");
+    expect(shortMathLabel("Inzeiliges MathJax-Element")).toBe("Inzeiliges Element");
+  });
+
+  it("switches cleanly between inline, block and chemistry modes (B-07)", () => {
+    expect(mathTabOf("x^2", false)).toBe("inline");
+    expect(mathTabOf("x^2", true)).toBe("block");
+    expect(mathTabOf("\\ce{H2O}", false)).toBe("chemistry");
+
+    expect(switchMathTab("H2O", "inline", "chemistry")).toEqual({ source: "\\ce{H2O}", block: false });
+    expect(switchMathTab("\\ce{H2O}", "chemistry", "inline")).toEqual({ source: "H2O", block: false });
+    expect(switchMathTab("\\ce{H2O}", "chemistry", "block")).toEqual({ source: "H2O", block: true });
+    expect(switchMathTab("x^2", "inline", "block")).toEqual({ source: "x^2", block: true });
   });
 });

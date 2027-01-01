@@ -171,8 +171,8 @@ export function ImageHandle({ image, onChange, onClose }: ImageHandleProps) {
       <div
         role="toolbar"
         aria-label={te("imageSize")}
-        className={cn(popoverSurface, "pointer-events-auto absolute z-auto flex gap-0.5 p-0.5")}
-        style={{ left: Math.max(8, m.left), top: toolbarBelow ? m.top + m.height + 8 : m.top - 38 }}
+        className={cn(popoverSurface, "pointer-events-auto absolute z-auto flex gap-1 p-1")}
+        style={{ left: Math.max(8, m.left), top: toolbarBelow ? m.top + m.height + 8 : m.top - 42 }}
       >
         <Tooltip content={`${tr("editing-actual-size")} (${tr("editing-double-click-image")})`}>
           <button
@@ -181,7 +181,7 @@ export function ImageHandle({ image, onChange, onClose }: ImageHandleProps) {
             aria-pressed={!m.shrunk}
             disabled={m.shrunk && !m.shrinkable}
             onClick={toggle}
-            className="grid size-7 place-items-center rounded-[7px] text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-45 aria-pressed:bg-accent-soft aria-pressed:text-accent-ink [&_svg]:size-4"
+            className="grid size-7 place-items-center rounded-[6px] text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 disabled:opacity-45 aria-pressed:bg-accent-soft aria-pressed:text-accent-ink [&_svg]:size-4"
           >
             {m.shrunk ? <Maximize2 /> : <Minimize2 />}
           </button>
@@ -195,7 +195,7 @@ export function ImageHandle({ image, onChange, onClose }: ImageHandleProps) {
               image.removeAttribute("width");
               onChange();
             }}
-            className="grid size-7 place-items-center rounded-[7px] text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-45 [&_svg]:size-4"
+            className="grid size-7 place-items-center rounded-[6px] text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 disabled:opacity-45 [&_svg]:size-4"
           >
             <Undo2 />
           </button>

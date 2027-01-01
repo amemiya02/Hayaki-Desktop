@@ -222,32 +222,36 @@ function ColourControl({
         </div>
       }
     >
-      <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5">
+      <div role="group" aria-label={label} className="grid grid-cols-5 gap-1">
         {swatches.map((swatch) => (
           <button
             key={swatch}
             type="button"
             tabIndex={-1}
             aria-label={swatch}
+            aria-pressed={swatch === colour}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               onColour(swatch);
               onOpen(false);
             }}
             className={cn(
-              "size-6 rounded-full border border-line-strong transition-transform duration-[var(--dur-fast)] hover:scale-110",
-              swatch === colour && "ring-2 ring-accent ring-offset-2 ring-offset-raised",
+              "grid size-7 place-items-center rounded-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0",
+              swatch === colour && "shadow-ring-inset hover:bg-transparent",
             )}
-            style={{ background: swatch }}
-          />
+          >
+            <span aria-hidden className="size-5 rounded-full border border-line-strong" style={{ background: swatch }} />
+          </button>
         ))}
         <label
-          className="relative grid size-6 cursor-default place-items-center overflow-hidden rounded-full border border-dashed border-line-strong text-ink-3 hover:text-ink"
+          className="relative grid size-7 cursor-default place-items-center overflow-hidden rounded-[7px] text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0"
           title={te("colourCustom")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => custom.current?.click()}
         >
-          <span aria-hidden className="text-body leading-none">+</span>
+          <span aria-hidden className="grid size-5 place-items-center rounded-full border border-dashed border-line-strong text-caption leading-none">
+            +
+          </span>
           <input
             ref={custom}
             type="color"
