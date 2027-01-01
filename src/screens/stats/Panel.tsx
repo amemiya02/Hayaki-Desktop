@@ -59,11 +59,12 @@ export function Figures({ items }: { items: { label: string; value: string }[] }
       {[items.slice(0, half), items.slice(half)].map((line, i) => (
         <dl key={i} className="flex flex-wrap gap-x-6 gap-y-3 empty:hidden @min-[560px]/panel:flex-nowrap">
           {line.map((item) => {
-            const { main, unit } = splitFigure(item.value);
+            const { prefix, main, unit } = splitFigure(item.value);
             return (
               <div key={item.label} className="flex min-w-0 flex-col-reverse">
                 <dt className="mt-0.5 text-caption text-ink-2">{item.label}</dt>
                 <dd className="selectable flex items-baseline gap-1 whitespace-nowrap tabular">
+                  {prefix && <span className="text-caption font-normal text-ink-2">{prefix}</span>}
                   <span className="text-title font-semibold text-ink">{main}</span>
                   {unit && <span className="text-caption font-normal text-ink-2">{unit}</span>}
                 </dd>

@@ -29,7 +29,10 @@ it.each([
 it("splits localized figure values into numeric core and trailing unit", () => {
   expect(splitFigure("979 reviews")).toEqual({ main: "979", unit: "reviews" });
   expect(splitFigure("3 次复习/天")).toEqual({ main: "3", unit: "次复习/天" });
+  expect(splitFigure("1 日あたり 122 回の復習")).toEqual({ prefix: "1 日あたり", main: "122", unit: "回の復習" });
+  expect(splitFigure("29 of 31 (94%)")).toEqual({ main: "29 of 31", unit: "(94%)" });
   expect(splitFigure("4.21 months")).toEqual({ main: "4.21", unit: "months" });
   expect(splitFigure("250%")).toEqual({ main: "250%" });
   expect(splitFigure("29/31 (94%)")).toEqual({ main: "29/31", unit: "(94%)" });
+  expect(splitFigure("120 cards / 90 notes")).toEqual({ main: "120 cards / 90 notes" });
 });

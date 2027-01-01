@@ -136,8 +136,22 @@ export function percentFormat(ratio: number): string {
   return new Intl.NumberFormat(languages(), { minimumFractionDigits: 1, maximumFractionDigits: 1, style: "percent" }).format(ratio);
 }
 
-/** Splits a localized figure into its leading number and trailing unit/detail (e.g. "979 reviews" -> "979" + "reviews"). */
-export function splitFigure(text: string): { main: string; unit?: string } {
+/** Splits a localized figure into optional prefix, numeric core and trailing unit/detail. */
+export function splitFigure(text: string): { prefix?: string; main: string; unit?: string } {
+  // Keep paired figures like "120 cards / 90 notes" at one weight.
+  if (text.includes(" / ")) return { main: text };
+  // Japanese per-day phrases lead with "1 日あたり" before the actual count.
+  const perUnit = text.match(/^(1\s*[^\d\s/]+\s+)([\d,.\u00a0\u202f/]+%?)(?:\s*(.+))?$/);
+  if (perUnit) {
+    const unit = perUnit[3]?.trim();
+    return { prefix: perUnit[1].trim(), main: perUnit[2], ...(unit ? { unit } : {}) };
+  }
+  // Phrases like "29 of 31 (94%)" or "31 中 29 (94%)" keep both numbers in the main figure.
+  const ofTotal = text.match(/^([\d,.\u00a0\u202f]+\s+(?:of|中)\s+[\d,.\u00a0\u202f]+)(?:\s*(.+))?$/);
+  if (ofTotal) {
+    const unit = ofTotal[2]?.trim();
+    return unit ? { main: ofTotal[1], unit } : { main: ofTotal[1] };
+  }
   const match = text.match(/^([\d,.\u00a0\u202f/]+%?)(?:\s+(.+)|([^\d,.\u00a0\u202f/%].+))$/);
   if (!match) return { main: text };
   const unit = (match[2] ?? match[3])?.trim();
