@@ -94,7 +94,7 @@ function ToolButton({
         onClick={onClick}
         className={cn(
           "grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)]",
-          "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4",
+          "hover:bg-hover hover:text-ink active:bg-press active:duration-0 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4",
           pressed && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
           className,
         )}
@@ -366,11 +366,11 @@ export function EditorToolbar({
   const rest = GROUPS.map((group) => group.filter((unit) => !shown.has(unit))).filter((group) => group.length > 0);
 
   return (
-    <div ref={row} role="toolbar" aria-label={te("format")} className="relative flex h-7 items-center">
+    <div ref={row} role="toolbar" aria-label={te("format")} className="relative -mx-1.5 flex h-7 w-[calc(100%+12px)] items-center">
       {GROUPS.map((group, i) => (
         <Fragment key={i}>
           {group.some((unit) => shown.has(unit)) && GROUPS.slice(0, i).some((before) => before.some((unit) => shown.has(unit))) && (
-            <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+            <span aria-hidden className="w-2 shrink-0" />
           )}
           {group.map((unit) => (
             // A tool without room stays, unseen, where "…" is: its popover opens there, and a recording goes on.

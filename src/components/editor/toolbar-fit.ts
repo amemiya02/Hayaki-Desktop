@@ -1,8 +1,8 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-/** Room for the divider between two groups, and for the "…" button that holds what does not fit. */
-export const DIVIDER = 9;
+/** Room for the 8px gap between two groups, and for the "…" button that holds what does not fit. */
+export const DIVIDER = 8;
 export const MORE = 28;
 
 /**

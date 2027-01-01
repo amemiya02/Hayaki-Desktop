@@ -51,7 +51,7 @@ export interface EditorFieldProps {
 
 const badge =
   "grid size-6 place-items-center rounded-[6px] text-ink-3 transition-[color,background-color,opacity] duration-[var(--dur-fast)] " +
-  "hover:bg-surface-3 hover:text-ink [&_svg]:size-3.5 [&_svg]:stroke-[2.25]";
+  "hover:bg-hover hover:text-ink active:bg-press active:duration-0 [&_svg]:size-3.5 [&_svg]:stroke-[2.25]";
 
 export function EditorField({
   index,
@@ -79,26 +79,26 @@ export function EditorField({
 
   return (
     <section data-field-index={index} className="group/field">
-      <div className="flex h-7 items-center gap-1 ps-0.5">
+      <div className="flex h-6 items-center gap-1">
         <button
           type="button"
           tabIndex={-1}
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
           aria-label={collapsed ? tr("editing-expand-field") : tr("editing-collapse-field")}
-          className="flex h-6 min-w-0 items-center gap-1 rounded-[6px] pe-1.5 text-start"
+          className="flex h-6 min-w-0 items-center gap-1 rounded-[6px] pe-1 text-start"
         >
+          <span className={cn("truncate text-caption font-medium transition-colors duration-[var(--dur-fast)]", focused ? "text-ink" : "text-ink-2")}>
+            {config.name}
+          </span>
           <ChevronRight
             aria-hidden
             className={cn(
-              "size-3.5 shrink-0 text-ink-3 transition-transform duration-[var(--dur)] ease-out",
+              "size-3.5 shrink-0 text-ink-3 transition-[transform,opacity] duration-[var(--dur-fast)] ease-out",
               !collapsed && "rotate-90 rtl:-rotate-90",
-              collapsed && "rtl:rotate-180",
+              collapsed ? "opacity-100 rtl:rotate-180" : "opacity-0 group-hover/field:opacity-100 group-focus-within/field:opacity-100",
             )}
           />
-          <span className={cn("truncate text-caption font-medium", focused ? "text-accent-ink" : "text-ink-2")}>
-            {config.name}
-          </span>
         </button>
         {summary && <span className="min-w-0 flex-1 truncate text-caption text-ink-3">{summary}</span>}
         <div className="ms-auto flex items-center gap-0.5">
@@ -144,7 +144,7 @@ export function EditorField({
       {!collapsed && (
         <div
           className={cn(
-            "overflow-hidden rounded-[10px] border bg-surface transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
+            "mt-1 overflow-hidden rounded-[8px] border bg-surface transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
             focused || dropTarget
               ? "border-accent shadow-ring"
               : "border-line hover:border-line-strong",

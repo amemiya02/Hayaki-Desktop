@@ -140,12 +140,12 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
           }
         }}
         className={cn(
-          "flex min-h-9 flex-wrap items-center gap-1.5 rounded-[10px] border bg-surface px-2 py-1.5",
+          "flex min-h-8 flex-wrap items-center gap-1.5 rounded-[8px] border bg-surface px-2.5 py-[3px]",
           "transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
           focused ? "border-accent shadow-ring" : "border-line hover:border-line-strong",
         )}
       >
-        <Tag aria-hidden className="ms-0.5 size-3.5 shrink-0 text-ink-3" />
+        <Tag aria-hidden className="size-3.5 shrink-0 text-ink-3" />
         {tags.map((tag, i) => (
           <span
             key={`${tag}-${i}`}

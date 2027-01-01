@@ -177,6 +177,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
   const [colours, setColours] = useState(loadColours);
   const [colourOpen, setColourOpen] = useState<ColourKind | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   /** The first key of a Ctrl+M or Ctrl+T chord, and when it was pressed. */
   const chord = useRef<{ lead: "m" | "t"; at: number } | null>(null);
   const tagEditor = useRef<TagEditorHandle>(null);
@@ -530,6 +531,10 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
     <div
       ref={root}
       className={cn("min-h-0 overflow-auto", className)}
+      onScroll={(e) => {
+        const next = e.currentTarget.scrollTop > 0;
+        setScrolled((prev) => (prev === next ? prev : next));
+      }}
       onKeyDown={onKeyDown}
       onCompositionStart={() => {
         composing.current = true;
@@ -538,7 +543,12 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
         composing.current = false;
       }}
     >
-      <div className="sticky top-0 z-20 border-b border-line bg-bg/95 px-5 py-1.5 backdrop-blur-sm">
+      <div
+        className={cn(
+          "sticky top-0 z-20 flex h-10 items-center border-b bg-bg px-5 transition-colors duration-[var(--dur-fast)]",
+          scrolled ? "border-line" : "border-transparent",
+        )}
+      >
         <EditorToolbar
           active={commandState}
           richTarget={activeKind === "rich"}
@@ -553,7 +563,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
           clozeEnabled={isCloze || mode === "add"}
         />
       </div>
-      <div className="flex flex-col gap-3.5 px-5 pb-6 pt-4">
+      <div className="flex flex-col gap-3.5 px-5 pb-6 pt-3">
         {views.map((view, index) => hiddenFields?.includes(index) ? null : (
           <EditorField
             key={`${String(notetype.id)}-${index}`}
@@ -592,7 +602,7 @@ export const FieldsEditor = forwardRef<FieldsEditorHandle, FieldsEditorProps>(fu
           />
         ))}
         <div className="pt-1">
-          <div className="mb-1 flex h-7 items-center ps-0.5 text-caption font-medium text-ink-2">{tr("editing-tags")}</div>
+          <div className="mb-1 flex h-6 items-center text-caption font-medium text-ink-2">{tr("editing-tags")}</div>
           <TagEditor ref={tagEditor} tags={tags} onChange={onTagsChange} onBlur={onInputBlur} />
         </div>
         {footer}
