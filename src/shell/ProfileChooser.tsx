@@ -194,7 +194,7 @@ function Chooser() {
         role="listbox"
         aria-label={tr("profiles-profiles")}
         onKeyDown={onKeyDown}
-        className="mt-7 max-h-[min(360px,50vh)] divide-y divide-line-soft overflow-y-auto rounded-[12px] border border-line bg-surface"
+        className="mt-7 max-h-[min(360px,50vh)] divide-y divide-line-soft overflow-y-auto rounded-[12px] border border-line bg-surface [--row-corner:11px]"
       >
         {profiles.map((profile, index) => {
           const isSelected = index === selected;
@@ -211,7 +211,8 @@ function Chooser() {
               className={cn(
                 "group flex h-14 items-center gap-3 px-3.5 outline-none transition-colors duration-[var(--dur-fast)]",
                 isSelected ? "bg-highlight" : "hover:bg-hover",
-                "focus-visible:shadow-ring-inset",
+                // The ring follows the corners of the list instead of ending at them.
+                "focus-visible:shadow-ring-inset first:rounded-t-(--row-corner) last:rounded-b-(--row-corner)",
               )}
             >
               <Avatar name={profile.name} src={profile.avatar} />

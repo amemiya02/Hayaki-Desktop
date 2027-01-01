@@ -627,7 +627,7 @@ Quiet and compact, native in proportion.
 - **Shadow Strategy:** none.
 - **Border:** 1px `line`; rows inside divided by `line` (settings, pages) or `line-soft` (profiles, the shortcuts sheet).
 - **Internal Padding:** rows at least 44px, 16px sideways (12px in dialogs), a 13px label with a 12px `ink-2` hint under it and the control at the end; Statistics panels 20px. Headings sit 8px above the group, 15px / 600 on pages, 13px / 600 in Settings and dialogs, in line with the row labels (in a dialog with the dialog's own edge). What explains a whole group is a 12px `ink-2` note 8px under it, at most 560px wide. Deck Options rows keep their help behind a 24px button by the label, and a 6px accent dot before the label while a change is not saved.
-- **Rows that open something:** the whole row is the button; it takes `hover` and `press` and ends in a 14px `ink-3` chevron.
+- **Rows that open something:** the whole row is the button; it takes `hover` and `press` and ends in a 14px `ink-3` chevron. What fills the first or last row of a group to its edge, such as its focus ring, has the group's corners less the border (`--row-corner`).
 
 ### Empty States
 Where there is nothing to show, a centred column of at most 360px stands at 44% of the height: a 24px `ink-3` icon, 12px, a title at 15px / 600, 6px, a balanced 13px `ink-2` text on 20px lines, 16px, and its actions side by side, 8px apart, secondary unless the screen has no other purpose. No tile, no card, no fill. In panes and popovers it is one balanced 13px `ink-3` line of at most 24em, without an icon. `EmptyState` in `components/empty-state.tsx` draws both.

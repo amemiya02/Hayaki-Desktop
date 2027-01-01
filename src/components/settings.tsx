@@ -13,8 +13,8 @@ import { t } from "@/lib/i18n";
 import { Keys } from "./keys";
 import { Button, cn } from "./ui";
 
-/** The box of a group on a page or in the Settings window. Its rows are inset by `--row-inset`. */
-export const groupBox = "overflow-hidden rounded-[12px] border border-line bg-group [--row-inset:16px]";
+/** The box of a group on a page or in the Settings window. Its rows are inset by `--row-inset`; what fills one to the edge has the box's corners, less its border, by `--row-corner`. */
+export const groupBox = "overflow-hidden rounded-[12px] border border-line bg-group [--row-corner:11px] [--row-inset:16px]";
 /** The heading over a group on a page, in line with the labels of its rows (the inset and the border). */
 export const groupTitle = "mb-2 px-[17px] text-title font-semibold text-ink";
 
@@ -38,13 +38,13 @@ export function SettingsSection({
   return (
     <section className={cn(!inDialog && "first:mt-0", !inDialog && (onPage ? "mt-8" : "mt-6"))}>
       {title && <Title className={cn(groupTitle, !onPage && "text-control", inDialog && "px-0")}>{title}</Title>}
-      <div className={cn(groupBox, "divide-y divide-line", inDialog && "rounded-[10px] [--row-inset:12px]")}>{children}</div>
+      <div className={cn(groupBox, "divide-y divide-line", inDialog && "rounded-[10px] [--row-corner:9px] [--row-inset:12px]")}>{children}</div>
       {note && <div className={cn("mt-2 max-w-[560px] text-pretty text-caption text-ink-2", inDialog ? "mx-0" : "mx-[17px]")}>{note}</div>}
     </section>
   );
 }
 
-const row = "flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2";
+const row = "flex min-h-[44px] items-center gap-4 px-(--row-inset) py-1.5";
 
 /** One setting: a label, an optional hint under it, and its control at the end. 44px at least. */
 export function SettingsRow({
@@ -84,6 +84,8 @@ export function SettingsOpenRow({ label, hint, keys, onClick }: { label: string;
       className={cn(
         row,
         "w-full text-start outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset",
+        // The ring follows the corners of the group instead of ending at them.
+        "first:rounded-t-(--row-corner) last:rounded-b-(--row-corner)",
       )}
     >
       <span className="min-w-0 flex-1">
