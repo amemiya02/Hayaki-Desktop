@@ -425,15 +425,15 @@ function ScopePop({
   return (
     <Menu>
       {set ? (
-        <div className="group/scope relative inline-flex h-[26px] min-w-0 shrink items-center rounded-[6px] bg-selected text-caption">
+        <div className="group/scope relative inline-flex h-[26px] shrink-0 items-center rounded-[6px] bg-selected text-caption">
           <MenuTrigger asChild>
             <button
               type="button"
               title={valueTitle ? `${label}: ${valueTitle}` : label}
-              className="inline-flex h-full min-w-0 select-none items-center gap-1 whitespace-nowrap rounded-[6px] ps-2 pe-6 text-caption outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0"
+              className="inline-flex h-full select-none items-center gap-1 whitespace-nowrap rounded-[6px] ps-2 pe-6 text-caption outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0"
             >
               <span className="shrink-0 text-ink-3">{label}</span>
-              <span className="min-w-0 max-w-[140px] truncate font-medium text-ink">{value}</span>
+              <span className="max-w-[140px] truncate font-medium text-ink">{value}</span>
             </button>
           </MenuTrigger>
           <ChevronDown

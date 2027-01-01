@@ -49,6 +49,11 @@ it("Change Deck opens beside the scope bar, which lists the Decks in its own way
   render(dialog);
   // The bar filters by any Deck; Cards cannot be moved into a filtered one.
   expect(new Set(getDeckNames.mock.calls.map(([request]) => request.includeFiltered))).toEqual(new Set([true, false]));
+
+  // Active scope pills never shrink below their label + value + chevron in the scrollable bar.
+  const activeBar = render(<ScopeBar search="is:new flag:1 added:7 rated:1" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} view={null} />);
+  expect(activeBar).toContain("group/scope relative inline-flex h-[26px] shrink-0");
+  expect(activeBar).not.toContain("group/scope relative inline-flex h-[26px] min-w-0 shrink ");
 });
 
 describe("long hierarchical names everywhere in Browse (B-11)", () => {
