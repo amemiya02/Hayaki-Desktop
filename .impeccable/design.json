@@ -1989,7 +1989,7 @@
         "name": "accent-soft",
         "value": "color-mix(in oklab, var(--accent) 13%, transparent)",
         "dark": "color-mix(in oklab, var(--accent) 24%, transparent)",
-        "purpose": "Pressed editor and tool-rail buttons, valid Deck drop targets, MathJax chips, the field focus halo. Never a row of a list."
+        "purpose": "Pressed editor and tool-rail buttons, Deck Options' current section, valid Deck drop targets, MathJax chips, the tags chosen in Custom Study, the field focus halo. Never the row in hand of a menu or a pick list, but for the code editor's completions."
       },
       {
         "name": "accent-softer",
@@ -2172,35 +2172,35 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The Deck Overview title only. Segoe UI Variable Display."
+        "purpose": "No screen uses it. Segoe UI Variable Display."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Decks summary sentence, Finished screen, profile chooser. Segoe UI Variable Display."
+        "purpose": "Finished screen, profile chooser and welcome, the Inspector's counts. Segoe UI Variable Display."
       },
       "heading": {
         "displayName": "Heading",
-        "purpose": "Empty states, the error screen, section heads in Add."
+        "purpose": "The Inspector's Deck name."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Toolbar title, dialog and sheet titles, the palette input, Show Answer."
+        "purpose": "Toolbar title, dialog and sheet titles, section headings on pages, empty states, the palette input, Show Answer, answer labels at 600."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Settings row labels, descriptions (62ch max), palette items, answer labels at 600, large buttons."
+        "purpose": "Deck names in the outline, palette items, the Finished \"when\" line, large buttons."
       },
       "control": {
         "displayName": "Control",
-        "purpose": "Buttons, nav items, menu items, fields, Segmented options, counts."
+        "purpose": "Buttons, nav items, menu items, fields, Segmented options, counts; Settings row labels at 400, group headings in Settings and dialogs at 600."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Hints, legends, tooltips, menu shortcuts, intervals, sidebar group labels and dialog section labels (600 ink-2). Segoe UI Variable Small."
+        "purpose": "Hints, legends, tooltips, menu shortcuts, intervals, field labels in dialogs. Segoe UI Variable Small."
       },
       "micro": {
         "displayName": "Micro",
-        "purpose": "Kbd keys, the answer key row, the avatar initial. Segoe UI Variable Small."
+        "purpose": "Kbd keys, answer key digits, sidebar group labels and column headers (600 ink-3). Segoe UI Variable Small."
       },
       "code": {
         "displayName": "Code",
@@ -2236,7 +2236,7 @@
         "name": "pop",
         "value": "0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08)",
         "dark": "0 12px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4)",
-        "purpose": "The one elevation: page menus, popovers, tooltips, dialogs, command palette, shortcuts sheet, editor tooltips, toasts."
+        "purpose": "The one elevation: page menus, popovers, tooltips, chart readouts, dialogs, command palette, shortcuts sheet, editor tooltips, toasts, the Add window's side panel where it lies over the fields."
       },
       {
         "name": "thumb",
@@ -2268,7 +2268,7 @@
       {
         "name": "ring-row",
         "value": "inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, var(--selected))",
-        "purpose": "The same on a row that is already filled as selected."
+        "purpose": "The same on the outline's selected row, which is already filled."
       },
       {
         "name": "focus-ring",
@@ -2295,7 +2295,7 @@
       {
         "name": "dur-slow",
         "value": "320ms",
-        "purpose": "Statistics bars."
+        "purpose": "The bar of Card Counts in Statistics; the charts' bars (260ms) and the calendar's shades (300ms) do not use it yet."
       },
       {
         "name": "ease-out",
@@ -2478,7 +2478,7 @@
       "refersTo": "nav-item",
       "description": "A neutral source list, translucent over Mica or vibrancy, with see-through row states; the areas first, then Searches, Tags, Note Types and Plugins. Resizable from 200 to 380px.",
       "html": "<nav class=\"ds-side\"><button aria-current=\"page\">Decks<span>68</span></button><button>Browse</button><button>Statistics</button><h3>Searches</h3><button>Due today</button><button>Added today</button></nav>",
-      "css": ".ds-side{width:248px;box-sizing:border-box;padding:12px 10px;background:var(--sidebar-surface,#e8edf3)}.ds-side button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink,#141922);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);text-align:left;transition:background-color 90ms}.ds-side button:hover{background:var(--sidebar-hover,rgb(16 24 32/0.045))}.ds-side button:active{background:var(--sidebar-press,rgb(16 24 32/0.08));transition-duration:0ms}.ds-side button[aria-current]{background:var(--sidebar-selected,rgb(16 24 32/0.1));font-weight:500}.ds-side button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#2e4266)}.ds-side span{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-3,#5f6777);font-variant-numeric:tabular-nums}.ds-side h3{margin:16px 0 0;padding:0 8px;font:600 11px/24px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);color:var(--ink-3,#5f6777)}"
+      "css": ".ds-side{width:248px;box-sizing:border-box;padding:12px 10px;background:var(--sidebar-surface,#e8edf3)}.ds-side button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink,#141922);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);text-align:left;transition:background-color 90ms}.ds-side button:hover{background:var(--sidebar-hover,rgb(16 24 32/0.045))}.ds-side button:active{background:var(--sidebar-press,rgb(16 24 32/0.08));transition-duration:0ms}.ds-side button[aria-current]{background:var(--sidebar-selected,rgb(16 24 32/0.1))}.ds-side button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#2e4266)}.ds-side span{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-3,#5f6777);font-variant-numeric:tabular-nums}.ds-side h3{margin:16px 0 0;padding:0 8px;font:600 11px/24px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);color:var(--ink-3,#5f6777)}"
     },
     {
       "name": "Counts",
@@ -2509,14 +2509,14 @@
       "kind": "custom",
       "refersTo": "study-strip",
       "description": "The one row over the Card: 44px on surface-2 with the Deck path, counts on the Card's axis and a 2px progress line in ink-3.",
-      "html": "<header class=\"ds-strip\"><span class=\"ds-path\">日本語<i>::</i><b>N2 単語</b></span><span class=\"ds-sc\">New <b style=\"color:var(--count-new,#1f5bc4)\">8</b> · Learning <b class=\"ds-sc0\">0</b> · Due <b class=\"ds-on\">12</b></span><span></span><div class=\"ds-prog\"><div></div></div></header>",
-      "css": ".ds-strip{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:44px;padding:0 12px;border-bottom:1px solid var(--line,#dce1e8);box-sizing:border-box;background:var(--surface-2,#f3f5f8);color:var(--ink-2,#4a5262);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums}.ds-path{color:var(--ink-3,#5f6777)}.ds-path i{margin:0 2px;font-style:normal}.ds-path b{font-weight:400;color:var(--ink-2,#4a5262)}.ds-sc b{font-weight:600}.ds-sc .ds-sc0{font-weight:400;color:var(--ink-3,#5f6777)}.ds-sc .ds-on{color:var(--count-due,#1b6e3a);text-decoration:underline;text-underline-offset:3px}.ds-prog{position:absolute;inset:auto 0 -1px;height:2px;background:var(--line,#dce1e8)}.ds-prog div{width:38%;height:100%;background:var(--ink-3,#5f6777)}"
+      "html": "<header class=\"ds-strip\"><span class=\"ds-path\">日本語 :: N2 単語</span><span class=\"ds-sc\">New <b style=\"color:var(--count-new,#1f5bc4)\">8</b> · Learning <b class=\"ds-sc0\">0</b> · Due <b class=\"ds-on\">12</b></span><span></span><div class=\"ds-prog\"><div></div></div></header>",
+      "css": ".ds-strip{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:44px;padding:0 12px;border-bottom:1px solid var(--line,#dce1e8);box-sizing:border-box;background:var(--surface-2,#f3f5f8);color:var(--ink-2,#4a5262);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums}.ds-path{color:var(--ink-2,#4a5262)}.ds-sc b{font-weight:600}.ds-sc .ds-sc0{font-weight:400;color:var(--ink-3,#5f6777)}.ds-sc .ds-on{color:var(--count-due,#1b6e3a);text-decoration:underline;text-underline-offset:3px}.ds-prog{position:absolute;inset:auto 0 -1px;height:2px;background:var(--line,#dce1e8)}.ds-prog div{width:38%;height:100%;background:var(--ink-3,#5f6777)}"
     },
     {
       "name": "Group of Rows",
       "kind": "card",
       "refersTo": "group-container",
-      "description": "The one box for settings, pages and forms: a heading in line with the labels, rows of 44px divided by hairlines, a 12px hint, the control at the end.",
+      "description": "The box of the Settings window, Deck Options, Change Note Type and Plugins: a heading in line with the labels, rows of 44px divided by hairlines, a 12px hint, the control at the end.",
       "html": "<section class=\"ds-gl\"><h2>Study</h2><div class=\"ds-box\"><div class=\"ds-row\"><div>Play audio automatically<small>Plays the sounds on a Card when it is shown.</small></div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Play audio automatically\"><i></i></button></div><div class=\"ds-row\"><div>Show next interval on answer buttons</div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Show intervals\"><i></i></button></div></div></section>",
       "css": ".ds-gl{max-width:632px;font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-gl h2{margin:0 0 8px;padding:0 17px;font-size:13px;font-weight:600;line-height:1.45;color:var(--ink,#141922)}.ds-box{border:1px solid var(--line,#dce1e8);border-radius:12px;background:var(--group,#f3f5f8);overflow:hidden}.ds-row{display:flex;align-items:center;gap:16px;min-height:44px;padding:8px 16px;box-sizing:border-box;font-size:13px;line-height:1.45;color:var(--ink,#141922)}.ds-row>div{flex:1}.ds-row+.ds-row{border-top:1px solid var(--line,#dce1e8)}.ds-row small{display:block;font-size:12px;color:var(--ink-2,#4a5262)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#c5ccd6);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2e4266)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 3px rgb(16 24 32/0.25));transition:transform 140ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true] i{background:var(--on-accent,#fff);transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
@@ -2524,7 +2524,7 @@
       "name": "Group in a Dialog",
       "kind": "card",
       "refersTo": "dialog-group",
-      "description": "The same rows in a dialog: 10px corners, 12px sides, and the heading in line with the dialog's edge.",
+      "description": "The same rows in a dialog, so far Filtered Deck: 10px corners, 12px sides, and the heading in line with the dialog's edge.",
       "html": "<div class=\"ds-dlg\"><h3>Options</h3><div class=\"ds-dg\"><div class=\"ds-dr\">Reschedule Cards based on my answers<button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Reschedule\"><i></i></button></div><div class=\"ds-dr\">Enable second filter<button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Second filter\"><i></i></button></div></div></div>",
       "css": ".ds-dlg{width:440px;box-sizing:border-box;padding:20px;border:1px solid var(--line,#dce1e8);border-radius:14px;background:var(--raised,#fff);box-shadow:var(--shadow-pop,0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08));font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-dlg h3{margin:0 0 8px;font-size:13px;font-weight:600;line-height:1.45;color:var(--ink,#141922)}.ds-dg{border:1px solid var(--line,#dce1e8);border-radius:10px;background:var(--group,#f3f5f8);overflow:hidden}.ds-dr{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 12px;box-sizing:border-box;font-size:13px;line-height:1.45;color:var(--ink,#141922)}.ds-dr+.ds-dr{border-top:1px solid var(--line,#dce1e8)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#c5ccd6);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2e4266)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 3px rgb(16 24 32/0.25));transition:transform 140ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true] i{background:var(--on-accent,#fff);transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
@@ -2542,16 +2542,16 @@
     "overview": "Hayaki Desktop is built to sit among the platform's own apps (Finder, Notes, Windows 11 Settings): a menu bar holding every command, one 52px toolbar that is also the macOS title bar, a neutral source-list sidebar that lets the window backdrop through where the OS draws one, an opaque work area with an Inspector beside the selection, and separate windows for Settings and Add. It is neither a phone layout stretched across a monitor nor Anki's Qt-and-web patchwork. Neutrals carry the window, Anki's signal colours carry meaning, and the Theme accent marks the first action, focus and the caret.\n\nThe main window shows one area at a time (Decks, Browse, Statistics), or a page that replaces it for one task behind a Back button. Settings and Add open once each, work on the main window's profile and hand it navigation, sync and profile changes.\n\nThe study screen is where the system pays off. Starting a session removes the sidebar and toolbar at once and leaves a 44px study strip over the Card on the Theme canvas, with a 2px line filling in `ink-3` as Cards are answered; Esc restores the window. The Card leads, rendered on its own origin and never restyled by the interface, with the next Card pre-rendered. Everything around it stays small, flat and quiet, and Show Answer is a neutral bar, not the accent.\n\nEvery colour is a role, never a literal, across ten Themes and three resolved Appearances (Light, Dark, Black). The tokens above are the Hayaki Theme in Light unless suffixed `-dark` or `-black`; Black reuses Dark's accents and signals over true black. The other Themes swap only the accent pair and, for Paper and Midnight, the study canvas. Chords are written with ⌘; they are Ctrl on Windows and Linux.",
     "keyCharacteristics": [
       "A neutral sidebar that never takes the Theme's hue, translucent over Mica on Windows 11 and vibrancy on macOS. The work area and the secondary windows are always opaque.",
-      "Every command in the menu bar (behind a ⋯ button on Windows and Linux); context menus, toolbar pull-downs and confirmations are the system's.",
+      "Every command in the menu bar (behind a ⋯ button on Windows and Linux); the context menus of rows, the toolbar's New ▾ and confirmations are the system's.",
       "One prominent accent item per area; row selection is a neutral fill that turns idle grey when the list loses focus or the window is not key.",
-      "Anki's blue, red and green appear only on new, learning and due counts, the Card-state charts and the four answers; flags, marked, suspended and buried keep Anki's own colours.",
-      "Views cut: no fades, rises or springs, and nothing for the first 500ms of a load, then a small spinner.",
+      "Anki's blue, red and green mean new, learning and due in counts and the Card-state charts, and the four answers; the Card Template editor's syntax colours, the Simulator's lines and the import log still borrow them; flags, marked, suspended and buried keep Anki's own colours.",
+      "Views cut: no fades, rises or springs. A load shows nothing for 500ms, then a small spinner, so far only in the three areas, Study, Finished and Change Note Type.",
       "Flat at rest; one shadow (`shadow-pop`) for things that float; hierarchy by size and weight in the system face; tabular figures for every number."
     ],
     "rules": [
       {
         "name": "The One Accent Rule",
-        "body": "Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options and Change Note Type, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.",
+        "body": "Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which is not there while the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options and Change Note Type, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.",
         "section": "colors"
       },
       {
@@ -2591,7 +2591,7 @@
       },
       {
         "name": "The Path Rule",
-        "body": "A nested name is written with Anki's `::`, its parents in `ink-3` (`ink-2` on a highlighted row); when it is too long the parents give way, never the last name. `PathText` in `components/path-text.tsx` draws it.",
+        "body": "A nested name is written with Anki's `::`, its parents in `ink-3` (`ink-2` on a highlighted row); when it is too long the parents give way, never the last name. `PathText` in `components/path-text.tsx` draws it, so far in the Add window's Deck pop-up alone; the Inspector, Deck Options, Move Deck, Study Deck and the command palette still write ` › `, and the study strip writes ` :: ` in one colour.",
         "section": "typography"
       },
       {
@@ -2627,7 +2627,7 @@
       "**Do** keep one prominent accent item per area and make everything else plain, ghost or icon.",
       "**Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.",
       "**Do** draw today as studied in `ink-3`, then new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.",
-      "**Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.",
+      "**Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for the bar of Card Counts in Statistics (its charts' bars still grow over 260ms and the calendar's shades over 300ms, both written in place), with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.",
       "**Do** use the shared controls in `components/ui.tsx` and the `SettingsSection`, `SettingsRow` and `SettingsOpenRow` of `components/settings.tsx`.",
       "**Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.",
       "**Do** keep base element rules (html, body, selection, focus ring, caret, scrollbars) inside `@layer base` so Tailwind utilities override them.",
