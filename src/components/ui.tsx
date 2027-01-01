@@ -705,13 +705,14 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
  * `data-focus-home`: focus goes there when nothing else can take it, and never
  * to a button of that page, which the next Space or Enter would press again.
  */
-export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
+export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof RadixDialog.Content>, "ref" | "onOpenAutoFocus" | "onCloseAutoFocus">) {
   // Read while rendering: an `autoFocus` field has the focus before any effect runs.
   const [before] = useState(focusOwner);
   return (
     <RadixDialog.Content
-      ref={fadeQuick}
       {...props}
+      // After the props: Radix's portal hands what it holds a ref of its own, for the way out that this one replaces.
+      ref={fadeQuick}
       // `raised` is lighter than `surface-2` in Dark and Black, so a group in a dialog is recessed there.
       className={cn("dark:[--group:var(--surface)]", className)}
       onOpenAutoFocus={focusFirstControl}
