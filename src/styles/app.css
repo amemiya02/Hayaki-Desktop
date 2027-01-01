@@ -46,12 +46,13 @@
   --dur: 200ms;
   --dur-slow: 320ms;
 
-  /* One tint strength per job. Answer buttons blend their signal over
-     `surface` in sRGB at this strength (10% Light, 14% Dark and Black), where
-     their text holds 4.5:1. */
+  /* One tint strength per job. `--tint-answer` blends an answer's signal over
+     `surface` in sRGB in Light; Dark and Black have fixed fills below.
+     `--tint-row` is for flags, `--tint-mark` for marked, suspended and buried. */
   --tint-answer: 10%;
   --tint-pill: 11%;
   --tint-row: 13%;
+  --tint-mark: 8%;
   --tint-halo: 18%;
 
   /* Light appearance (DESIGN.md › Colors). Lists sit on the plain
@@ -62,7 +63,11 @@
   --bg: #ffffff;
   --canvas: var(--canvas-light);
   --sidebar: #e8edf3;
-  --sidebar-hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  /* The sidebar's rows are see-through, so the window material stays alive under them. */
+  --sidebar-hover: rgb(16 24 32 / 0.045);
+  --sidebar-press: rgb(16 24 32 / 0.08);
+  --sidebar-selected: rgb(16 24 32 / 0.1);
+  --sidebar-selected-idle: rgb(16 24 32 / 0.06);
   --surface: #ffffff;
   --surface-2: #f3f5f8;
   --surface-3: #e9edf2;
@@ -72,6 +77,13 @@
   /* Row selection: neutral, with ink text. Idle is the inactive window's. */
   --selected: #e3e8f1;
   --selected-idle: #eceff3;
+  /* The row the pointer or the keys are on in a menu, a pop-up or a pick list. */
+  --highlight: #e3e8f1;
+  /* Hover and press of plain controls: see-through ink, right on any ground. */
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --press: color-mix(in oklab, var(--ink) 10%, transparent);
+  /* The ground of a group of rows. */
+  --group: var(--surface-2);
   --ink: #141922;
   --ink-2: #4a5262;
   --ink-3: #5f6777;
@@ -83,10 +95,9 @@
   --accent-softer: color-mix(in oklab, var(--accent) 7%, transparent);
   --accent-ink: color-mix(in oklab, var(--accent) 88%, black);
   --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--ink));
+  --accent-press: color-mix(in oklab, var(--accent) 80%, var(--ink));
   --selection: color-mix(in oklab, var(--accent) 22%, transparent);
   --scrim: rgb(12 16 20 / 0.30);
-  --shadow-card: 0 1px 2px rgb(16 24 32 / 0.04), 0 4px 12px rgb(16 24 32 / 0.025);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(16 24 32 / 0.14);
   --shadow-pop: 0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08);
   --shadow-thumb: 0 1px 2px rgb(16 24 32 / 0.12);
   --shadow-knob: 0 1px 3px rgb(16 24 32 / 0.25);
@@ -98,10 +109,19 @@
   --answer-hard: #7a5900;
   --answer-good: #1b6e3a;
   --answer-easy: #1f5bc4;
+  /* What an answer button stands on, and how much of its signal hover and press add. */
+  --answer-again-fill: color-mix(in srgb, var(--answer-again) var(--tint-answer), var(--surface));
+  --answer-hard-fill: color-mix(in srgb, var(--answer-hard) var(--tint-answer), var(--surface));
+  --answer-good-fill: color-mix(in srgb, var(--answer-good) var(--tint-answer), var(--surface));
+  --answer-easy-fill: color-mix(in srgb, var(--answer-easy) var(--tint-answer), var(--surface));
+  --answer-hover: 6%;
+  --answer-press: 11%;
   /* Young Cards share the due green; mature Cards are a deeper green. Card
      states never take the Theme accent, so they read the same in every Theme. */
   --mature: #0e4a26;
   --danger: #b3261e;
+  --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--ink));
+  --danger-press: color-mix(in oklab, var(--danger) 80%, var(--ink));
   --on-danger: #ffffff;
   /* Note and Card markers, as Anki colours them: marked is indigo, suspended
      yellow, buried a quiet grey. They never borrow answer or flag colours. */
@@ -120,6 +140,14 @@
      learning red, reviews in filtered Decks a neutral grey. */
   --stat-relearn: color-mix(in oklab, var(--count-learn) 50%, var(--surface));
   --stat-filtered: color-mix(in oklab, var(--ink) 26%, var(--surface));
+  /* A measure that is not a Card state: ease, difficulty, hours. */
+  --stat-measure: color-mix(in oklab, var(--accent) 78%, var(--surface));
+  /* The calendar's four steps over an empty day's `surface-3`. Dark and Black
+     take fixed steps per Theme, even to the eye, beside the Themes below. */
+  --heat-1: color-mix(in oklab, var(--accent) 28%, var(--surface-3));
+  --heat-2: color-mix(in oklab, var(--accent) 50%, var(--surface-3));
+  --heat-3: color-mix(in oklab, var(--accent) 74%, var(--surface-3));
+  --heat-4: var(--accent);
 
   /* Derived roles */
   --line-soft: color-mix(in oklab, var(--line) 60%, transparent);
@@ -142,7 +170,10 @@
   --bg: #171b22;
   --canvas: var(--canvas-dark);
   --sidebar: #1b1f27;
-  --sidebar-hover: color-mix(in oklab, white 5.5%, transparent);
+  --sidebar-hover: rgb(255 255 255 / 0.05);
+  --sidebar-press: rgb(255 255 255 / 0.08);
+  --sidebar-selected: rgb(255 255 255 / 0.1);
+  --sidebar-selected-idle: rgb(255 255 255 / 0.06);
   --surface: #171b22;
   --surface-2: #1f242d;
   --surface-3: #272d38;
@@ -151,6 +182,9 @@
   --line-strong: #3a414d;
   --selected: #2a3242;
   --selected-idle: #232934;
+  --highlight: #333c4e;
+  --hover: rgb(255 255 255 / 0.08);
+  --press: rgb(255 255 255 / 0.12);
   --ink: #eceff4;
   --ink-2: #b4bbc7;
   --ink-3: #9aa2af;
@@ -160,10 +194,9 @@
   --accent-softer: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-ink: var(--accent);
   --accent-hover: color-mix(in oklab, var(--accent) 88%, white);
+  --accent-press: color-mix(in oklab, var(--accent) 86%, var(--bg));
   --selection: color-mix(in oklab, var(--accent) 32%, transparent);
   --scrim: rgb(0 0 0 / 0.54);
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 3px rgb(0 0 0 / 0.28);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 3px rgb(0 0 0 / 0.34);
   --shadow-pop: 0 12px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
   --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.42);
   --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.48);
@@ -175,8 +208,17 @@
   --answer-hard: #f0c36d;
   --answer-good: #8bd8a0;
   --answer-easy: #a8c7fa;
+  /* The pale signals turn grey when they are mixed into a dark ground, so these are written out. */
+  --answer-again-fill: #3d2629;
+  --answer-hard-fill: #362f20;
+  --answer-good-fill: #1c322b;
+  --answer-easy-fill: #203049;
+  --answer-hover: 7%;
+  --answer-press: 14%;
   --mature: #3f9c5f;
   --danger: #f2b8b5;
+  --danger-hover: color-mix(in oklab, var(--danger) 88%, white);
+  --danger-press: color-mix(in oklab, var(--danger) 86%, var(--bg));
   --on-danger: #3b0f0c;
   --marked: #b3a8f7;
   --suspended: #f0d26a;
@@ -193,10 +235,11 @@
      drops them under 3:1 here. */
   --stat-relearn: #cf7a74;
   --stat-filtered: #7d8285;
+  --stat-measure: var(--heat-3);
 
   --tint-row: 16%;
+  --tint-mark: 10%;
   --tint-pill: 14%;
-  --tint-answer: 14%;
 
   color-scheme: dark;
 }
@@ -206,6 +249,7 @@
   --bg: #000000;
   --canvas: #000000;
   --sidebar: #0b0d10;
+  --sidebar-selected: rgb(255 255 255 / 0.11);
   --surface: #000000;
   --surface-2: #0e1014;
   --surface-3: #171a20;
@@ -215,7 +259,13 @@
   --line-strong: #30353d;
   --selected: #20252f;
   --selected-idle: #16191f;
-  --shadow-card: none;
+  --highlight: #262d3a;
+  --hover: rgb(255 255 255 / 0.09);
+  --press: rgb(255 255 255 / 0.14);
+  --answer-again-fill: #301416;
+  --answer-hard-fill: #291f08;
+  --answer-good-fill: #0a2114;
+  --answer-easy-fill: #101f38;
   /* 6.7:1 and 5.4:1 on black. */
   --stat-relearn: #cf7a74;
   --stat-filtered: #7d8285;
@@ -291,6 +341,20 @@
   --canvas-light: #eef3fa; --canvas-dark: #0b1426;
 }
 
+/* The calendar in Dark and Black. The Dark accents are papers, too pale to make
+   four steps of, so each Theme keeps its hue here: step 1 stands clear of an
+   empty day, and each step is as far from the next. */
+:root.dark[data-theme="hayaki"] { --heat-1: #485875; --heat-2: #6b81a7; --heat-3: #96acd2; --heat-4: #c9d8f3; }
+:root.dark[data-theme="sakura"] { --heat-1: #873c4f; --heat-2: #c05a74; --heat-3: #ed889f; --heat-4: #ffc6d1; }
+:root.dark[data-theme="matcha"] { --heat-1: #47613b; --heat-2: #698c59; --heat-3: #94b785; --heat-4: #c8e0be; }
+:root.dark[data-theme="ocean"] { --heat-1: #2f5d7a; --heat-2: #4988ae; --heat-3: #77b3d9; --heat-4: #b6def8; }
+:root.dark[data-theme="indigo"] { --heat-1: #354fa9; --heat-2: #5075ee; --heat-3: #87a7fd; --heat-4: #c7d7fe; }
+:root.dark[data-theme="wisteria"] { --heat-1: #5c4a8e; --heat-2: #856ec9; --heat-3: #af9af5; --heat-4: #d9d0fe; }
+:root.dark[data-theme="amber"] { --heat-1: #6d5232; --heat-2: #9d794d; --heat-3: #c8a479; --heat-4: #ecd3b6; }
+:root.dark[data-theme="sumi"] { --heat-1: #58585b; --heat-2: #808085; --heat-3: #aaaaaf; --heat-4: #d7d7db; }
+:root.dark[data-theme="paper"] { --heat-1: #715032; --heat-2: #a2764d; --heat-3: #cda179; --heat-4: #f0d1b6; }
+:root.dark[data-theme="midnight"] { --heat-1: #346065; --heat-2: #508b92; --heat-3: #7eb6bd; --heat-4: #bae0e4; }
+
 @theme inline {
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
@@ -298,14 +362,22 @@
   --color-accent-softer: var(--accent-softer);
   --color-accent-ink: var(--accent-ink);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
   --color-bg: var(--bg);
   --color-window: var(--window);
   --color-canvas: var(--canvas);
   --color-sidebar: var(--sidebar);
   --color-sidebar-surface: var(--sidebar-surface);
   --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-press: var(--sidebar-press);
+  --color-sidebar-selected: var(--sidebar-selected);
+  --color-sidebar-selected-idle: var(--sidebar-selected-idle);
   --color-selected: var(--selected);
   --color-selected-idle: var(--selected-idle);
+  --color-highlight: var(--highlight);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-group: var(--group);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -326,7 +398,17 @@
   --color-hard: var(--answer-hard);
   --color-good: var(--answer-good);
   --color-easy: var(--answer-easy);
+  --color-again-fill: var(--answer-again-fill);
+  --color-hard-fill: var(--answer-hard-fill);
+  --color-good-fill: var(--answer-good-fill);
+  --color-easy-fill: var(--answer-easy-fill);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
   --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-press: var(--danger-press);
   --color-on-danger: var(--on-danger);
   --color-marked: var(--marked);
   --color-suspended: var(--suspended);
@@ -340,8 +422,6 @@
   --color-flag-7: var(--flag-7);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
-  --shadow-card: var(--shadow-card);
-  --shadow-primary: var(--shadow-primary);
   --shadow-pop: var(--shadow-pop);
   --shadow-thumb: var(--shadow-thumb);
   --shadow-knob: var(--shadow-knob);
@@ -378,9 +458,6 @@
   --animate-fade-in: fade-in var(--dur-quick) var(--ease-out);
   --animate-pop-in: pop-in var(--dur-quick) var(--ease-out);
   --animate-dialog-in: dialog-in var(--dur) var(--ease-out);
-  /* Views cut on the desktop (DESIGN.md › Layout): no rising entrances. */
-  --animate-rise-in: none;
-  --animate-rise-quick: none;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -390,9 +467,6 @@
   }
   @keyframes dialog-in {
     from { opacity: 0; transform: scale(0.96); }
-  }
-  @keyframes rise-in {
-    from { opacity: 0; transform: translateY(6px); }
   }
 }
 

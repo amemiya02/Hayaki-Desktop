@@ -18,7 +18,7 @@ const surface =
 
 const item =
   "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
-  "data-[highlighted]:bg-accent-soft data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-2";
+  "data-[highlighted]:bg-highlight data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-2";
 
 export const CtxRoot = ContextMenu.Root;
 export const CtxTrigger = ContextMenu.Trigger;
@@ -106,7 +106,7 @@ export function CtxLabel({ children }: { children: ReactNode }) {
 export function CtxSub({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <ContextMenu.Sub>
-      <ContextMenu.SubTrigger className={cn(item, "data-[state=open]:bg-accent-soft")}>
+      <ContextMenu.SubTrigger className={cn(item, "data-[state=open]:bg-highlight")}>
         {icon}
         {label}
         <ChevronRight className="ms-auto rtl:rotate-180" />

@@ -24,21 +24,23 @@ export type ResolvedAppearance = "light" | "dark" | "black";
 export interface ThemePalette {
   light: string;
   dark: string;
+  /** The calendar's four steps in Dark and Black, from few reviews to many. In Light they are mixed from the accent. */
+  heatDark: readonly [string, string, string, string];
   lightCanvas?: string;
   darkCanvas?: string;
 }
 
 export const themes: Record<ThemeId, ThemePalette> = {
-  hayaki: { light: "#2E4266", dark: "#ECEEF2" },
-  sakura: { light: "#80183C", dark: "#FFE8ED" },
-  matcha: { light: "#254713", dark: "#DBF0CE" },
-  ocean: { light: "#015379", dark: "#D4F0FF" },
-  indigo: { light: "#1A2BA8", dark: "#E4EBFF" },
-  wisteria: { light: "#4E318C", dark: "#ECE7FF" },
-  amber: { light: "#593701", dark: "#FEEDC9" },
-  sumi: { light: "#4A4A4F", dark: "#E6E6F6" },
-  paper: { light: "#5E3401", dark: "#FFEBD4", lightCanvas: "#F6F1E7", darkCanvas: "#1E1A15" },
-  midnight: { light: "#024F56", dark: "#C2F3F5", lightCanvas: "#EEF3FA", darkCanvas: "#0B1426" },
+  hayaki: { light: "#2E4266", dark: "#ECEEF2", heatDark: ["#485875", "#6B81A7", "#96ACD2", "#C9D8F3"] },
+  sakura: { light: "#80183C", dark: "#FFE8ED", heatDark: ["#873C4F", "#C05A74", "#ED889F", "#FFC6D1"] },
+  matcha: { light: "#254713", dark: "#DBF0CE", heatDark: ["#47613B", "#698C59", "#94B785", "#C8E0BE"] },
+  ocean: { light: "#015379", dark: "#D4F0FF", heatDark: ["#2F5D7A", "#4988AE", "#77B3D9", "#B6DEF8"] },
+  indigo: { light: "#1A2BA8", dark: "#E4EBFF", heatDark: ["#354FA9", "#5075EE", "#87A7FD", "#C7D7FE"] },
+  wisteria: { light: "#4E318C", dark: "#ECE7FF", heatDark: ["#5C4A8E", "#856EC9", "#AF9AF5", "#D9D0FE"] },
+  amber: { light: "#593701", dark: "#FEEDC9", heatDark: ["#6D5232", "#9D794D", "#C8A479", "#ECD3B6"] },
+  sumi: { light: "#4A4A4F", dark: "#E6E6F6", heatDark: ["#58585B", "#808085", "#AAAAAF", "#D7D7DB"] },
+  paper: { light: "#5E3401", dark: "#FFEBD4", heatDark: ["#715032", "#A2764D", "#CDA179", "#F0D1B6"], lightCanvas: "#F6F1E7", darkCanvas: "#1E1A15" },
+  midnight: { light: "#024F56", dark: "#C2F3F5", heatDark: ["#346065", "#508B92", "#7EB6BD", "#BAE0E4"], lightCanvas: "#EEF3FA", darkCanvas: "#0B1426" },
 };
 
 export const themeOrder: ThemeId[] = [

@@ -608,7 +608,7 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
                   onClick={() => jump(id)}
                   className={cn(
                     "w-full truncate rounded-[7px] px-2.5 py-1.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
-                    active?.id === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
+                    active?.id === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
                   )}
                 >
                   {title}

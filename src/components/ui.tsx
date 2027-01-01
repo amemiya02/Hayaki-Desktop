@@ -22,8 +22,8 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ["micro", "caption", "control", "body", "title", "heading", "headline", "display"],
-      shadow: ["card", "primary", "pop", "thumb", "knob", "ring", "ring-danger", "ring-inset"],
-      animate: ["fade-in", "pop-in", "dialog-in", "rise-in", "rise-quick"],
+      shadow: ["pop", "thumb", "knob", "ring", "ring-danger", "ring-inset"],
+      animate: ["fade-in", "pop-in", "dialog-in"],
     },
   },
 });
@@ -43,10 +43,10 @@ const buttonBase =
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent shadow-primary hover:bg-accent-hover",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover",
   secondary: "bg-surface text-ink border border-line hover:bg-surface-2 hover:border-line-strong",
-  ghost: "text-ink-2 hover:bg-sidebar-hover hover:text-ink",
-  danger: "bg-danger text-on-danger shadow-primary hover:opacity-90",
+  ghost: "text-ink-2 hover:bg-hover hover:text-ink",
+  danger: "bg-danger text-on-danger hover:bg-danger-hover",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -464,7 +464,7 @@ export function MenuContent({ children, align = "end", side }: { children: React
 
 export const menuItemClass =
   "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
-  "data-[highlighted]:bg-accent-soft data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2";
+  "data-[highlighted]:bg-highlight data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2";
 
 export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cn("tabular ms-auto ps-6 text-caption text-ink-3", className)}>{typeof children === "string" ? displayChord(children) : children}</span>;
@@ -541,7 +541,7 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 export function SubMenu({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <DropdownMenu.Sub>
-      <DropdownMenu.SubTrigger className={cn(menuItemClass, "data-[state=open]:bg-accent-soft")}>
+      <DropdownMenu.SubTrigger className={cn(menuItemClass, "data-[state=open]:bg-highlight")}>
         {icon}
         {label}
         <ChevronRight className="ms-auto rtl:rotate-180" />
@@ -563,12 +563,14 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
  * `data-focus-home`: focus goes there when nothing else can take it, and never
  * to a button of that page, which the next Space or Enter would press again.
  */
-export function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
+export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
   // Read while rendering: an `autoFocus` field has the focus before any effect runs.
   const [before] = useState(focusOwner);
   return (
     <RadixDialog.Content
       {...props}
+      // `raised` is lighter than `surface-2` in Dark and Black, so a group in a dialog is recessed there.
+      className={cn("dark:[--group:var(--surface)]", className)}
       onOpenAutoFocus={focusFirstControl}
       onCloseAutoFocus={(e) => {
         e.preventDefault();
@@ -578,7 +580,7 @@ export function ModalContent(props: Omit<ComponentProps<typeof RadixDialog.Conte
   );
 }
 
-export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] backdrop-blur-[2px] data-[state=open]:animate-fade-in";
+export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in";
 
 export function Dialog({
   open,
@@ -720,7 +722,7 @@ export function AppToaster() {
           actionButton:
             "h-7 shrink-0 self-center rounded-[7px] px-2.5 text-control font-medium text-accent-ink transition-colors duration-[var(--dur-fast)] hover:bg-accent-soft",
           cancelButton:
-            "h-7 shrink-0 self-center rounded-[7px] px-2.5 text-control font-medium text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover",
+            "h-7 shrink-0 self-center rounded-[7px] px-2.5 text-control font-medium text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover",
         },
       }}
     />

@@ -363,9 +363,11 @@ describe("what is written in more than one place agrees", () => {
       dark: { canvas: light["canvas-dark"], ink: dark.ink, onAccent: dark["on-accent"] },
       black: { canvas: black.canvas, ink: black.ink ?? dark.ink, onAccent: black["on-accent"] ?? dark["on-accent"] },
     });
-    const inCss = [...css.matchAll(/^:root\[data-theme="(\w+)"\]/gm)].flatMap(([selector, id]) => Object.entries(tokens(selector)).map(([name, hex]) => `${id} ${name} ${hex}`));
+    const inCss = [...css.matchAll(/^:root\[data-theme="(\w+)"\]/gm)].flatMap(([selector, id]) =>
+      Object.entries({ ...tokens(selector), ...tokens(`:root.dark[data-theme="${id}"]`) }).map(([name, hex]) => `${id} ${name} ${hex}`),
+    );
     const inCode = Object.entries(themes).flatMap(([id, theme]) =>
-      Object.entries({ "accent-light": theme.light, "accent-dark": theme.dark, "canvas-light": theme.lightCanvas, "canvas-dark": theme.darkCanvas })
+      Object.entries({ "accent-light": theme.light, "accent-dark": theme.dark, "canvas-light": theme.lightCanvas, "canvas-dark": theme.darkCanvas, ...Object.fromEntries(theme.heatDark.map((hex, i) => [`heat-${i + 1}`, hex])) })
         .filter(([, hex]) => hex)
         .map(([name, hex]) => `${id} ${name} ${hex}`),
     );

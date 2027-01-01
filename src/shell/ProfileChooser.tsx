@@ -42,7 +42,7 @@ function Welcome() {
 
   return (
     <form
-      className="flex w-full max-w-[420px] flex-col items-center text-center animate-rise-in"
+      className="flex w-full max-w-[420px] flex-col items-center text-center"
       onSubmit={(e) => {
         e.preventDefault();
         void start();
@@ -182,7 +182,7 @@ function Chooser() {
   };
 
   return (
-    <div className="flex w-full max-w-[440px] flex-col animate-rise-in">
+    <div className="flex w-full max-w-[440px] flex-col">
       <div className="flex flex-col items-center text-center">
         <img src="/hayaki-mark.svg" alt="" className="mb-5 size-12" />
         <h1 className="text-headline font-semibold text-ink">{t("profile.choose")}</h1>

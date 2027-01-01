@@ -5,9 +5,9 @@
  * The answer area (DESIGN.md › Answer Area). Its 56 px band is held from the
  * first question, so the Card never moves when the answer shows (the Still
  * Card Rule). Show Answer is a quiet neutral bar with its key; the four
- * answer buttons carry their Rating's signal over a light tint of it, the
- * tint the contrast check verified (sRGB, `--tint-answer`). Hover and press
- * deepen it by 2 and 3 points, which keeps the key digit at 4.5:1 or more.
+ * answer buttons stand on their Rating's fill, and hover and press add
+ * `--answer-hover` and `--answer-press` of its signal (sRGB). The contrast
+ * check measures the label on all three.
  */
 import { Kbd, cn } from "@/components/ui";
 import { tr } from "@/lib/i18n";
@@ -37,20 +37,20 @@ export function AnswerArea({ onReveal, pressedKey }: { onReveal: () => void; pre
                   aria-label={interval ? `${a.label()}, ${interval}` : a.label()}
                   aria-keyshortcuts={a.key}
                   data-pressed={pressedKey === a.key ? "" : undefined}
-                  style={{ ["--tone" as string]: a.tone }}
+                  style={{ ["--tone" as string]: a.tone, ["--fill" as string]: a.fill }}
                   className={cn(
-                    "relative flex h-full flex-col items-center justify-center rounded-[10px]",
-                    "bg-[color-mix(in_srgb,var(--tone)_var(--tint-answer),var(--surface))]",
+                    "group/answer relative flex h-full flex-col items-center justify-center rounded-[10px]",
+                    "bg-(--fill)",
                     "transition-colors duration-[80ms] ease-out",
-                    "hover:bg-[color-mix(in_srgb,var(--tone)_calc(var(--tint-answer)+2%),var(--surface))]",
-                    "active:bg-[color-mix(in_srgb,var(--tone)_calc(var(--tint-answer)+3%),var(--surface))]",
-                    "data-[pressed]:bg-[color-mix(in_srgb,var(--tone)_calc(var(--tint-answer)+3%),var(--surface))]",
+                    "hover:bg-[color-mix(in_srgb,var(--tone)_var(--answer-hover),var(--fill))]",
+                    "active:bg-[color-mix(in_srgb,var(--tone)_var(--answer-press),var(--fill))]",
+                    "data-[pressed]:bg-[color-mix(in_srgb,var(--tone)_var(--answer-press),var(--fill))]",
                     a.rating === Rating.GOOD && "shadow-[inset_0_0_0_1.5px_var(--tone)]",
                   )}
                 >
                   {interval && <span className="tabular text-caption font-medium text-ink-2">{interval}</span>}
                   <span className={cn("text-title font-semibold", a.text)}>{a.label()}</span>
-                  <span className="pointer-events-none absolute end-2.5 top-1.5 text-micro font-medium text-ink-3" aria-hidden="true">
+                  <span className="pointer-events-none absolute end-2.5 top-1.5 text-micro font-medium text-ink-3 group-hover/answer:text-ink-2 group-active/answer:text-ink-2 group-data-[pressed]/answer:text-ink-2" aria-hidden="true">
                     {a.key}
                   </span>
                 </button>

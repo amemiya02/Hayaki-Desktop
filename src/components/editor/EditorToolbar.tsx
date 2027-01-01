@@ -95,7 +95,7 @@ function ToolButton({
         onClick={onClick}
         className={cn(
           "grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)]",
-          "hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
+          "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
           pressed && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
           className,
         )}
@@ -439,7 +439,7 @@ function PopoverButton({ label, children }: { label: string; children: ReactNode
         aria-label={label}
         title={label}
         onMouseDown={(e) => e.preventDefault()}
-        className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+        className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
       >
         {children}
       </button>
@@ -503,7 +503,7 @@ function AlignmentControl({
               aria-label={tr("editing-alignment")}
               title={tr("editing-alignment")}
               onMouseDown={(e) => e.preventDefault()}
-              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
             >
               <Icon />
               <ChevronDown className="!size-3" />

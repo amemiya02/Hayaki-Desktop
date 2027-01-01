@@ -52,11 +52,11 @@ function rowTint(color: BrowserRow_Color | undefined): { background?: string; st
   }
   switch (color) {
     case BrowserRow_Color.MARKED:
-      return { background: "color-mix(in oklab, var(--marked) var(--tint-row), transparent)" };
+      return { background: "color-mix(in oklab, var(--marked) var(--tint-mark), transparent)" };
     case BrowserRow_Color.SUSPENDED:
-      return { background: "color-mix(in oklab, var(--suspended) var(--tint-row), transparent)" };
+      return { background: "color-mix(in oklab, var(--suspended) var(--tint-mark), transparent)" };
     case BrowserRow_Color.BURIED:
-      return { background: "color-mix(in oklab, var(--buried) var(--tint-row), transparent)" };
+      return { background: "color-mix(in oklab, var(--buried) var(--tint-mark), transparent)" };
     default:
       return {};
   }

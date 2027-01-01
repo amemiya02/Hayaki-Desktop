@@ -23,6 +23,13 @@ colors:
   line-strong: "#c5ccd6"
   selected: "#e3e8f1"
   selected-idle: "#eceff3"
+  highlight: "#e3e8f1"
+  hover: "rgb(20 25 34 / 0.06)"
+  press: "rgb(20 25 34 / 0.10)"
+  sidebar-hover: "rgb(16 24 32 / 0.045)"
+  sidebar-press: "rgb(16 24 32 / 0.08)"
+  sidebar-selected: "rgb(16 24 32 / 0.10)"
+  sidebar-selected-idle: "rgb(16 24 32 / 0.06)"
   ink: "#141922"
   ink-2: "#4a5262"
   ink-3: "#5f6777"
@@ -37,6 +44,9 @@ colors:
   line-strong-dark: "#3a414d"
   selected-dark: "#2a3242"
   selected-idle-dark: "#232934"
+  highlight-dark: "#333c4e"
+  hover-dark: "rgb(255 255 255 / 0.08)"
+  press-dark: "rgb(255 255 255 / 0.12)"
   ink-dark: "#eceff4"
   ink-2-dark: "#b4bbc7"
   ink-3-dark: "#9aa2af"
@@ -52,6 +62,7 @@ colors:
   line-strong-black: "#30353d"
   selected-black: "#20252f"
   selected-idle-black: "#16191f"
+  highlight-black: "#262d3a"
   canvas: "#ffffff"
   canvas-dark: "#171b22"
   count-new: "#1f5bc4"
@@ -67,6 +78,14 @@ colors:
   count-due-dark: "#8bd8a0"
   mature-dark: "#3f9c5f"
   answer-hard-dark: "#f0c36d"
+  answer-again-fill-dark: "#3d2629"
+  answer-hard-fill-dark: "#362f20"
+  answer-good-fill-dark: "#1c322b"
+  answer-easy-fill-dark: "#203049"
+  answer-again-fill-black: "#301416"
+  answer-hard-fill-black: "#291f08"
+  answer-good-fill-black: "#0a2114"
+  answer-easy-fill-black: "#101f38"
   stat-relearn: "#e1998e"
   stat-filtered: "#babcbf"
   stat-relearn-dark: "#cf7a74"
@@ -443,12 +462,12 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 
 ### Primary
 - **Hayaki Slate** (`accent`, `accent-dark`): the Theme accent, a deep slate in Light and a pale paper in Dark, where `on-accent` turns dark. Fills primary buttons, the toolbar's Study, the Switch track when on and the profile avatar; draws focus rings (2px outline, 2px offset), the focused field border and the caret. Each of the ten Themes (`theme-*`) supplies a deep ink of its hue for Light and a tinted paper for Dark, which Black reuses.
-- **Accent Ink** (`accent-ink`): the accent mixed 88% with black in Light (the accent itself in Dark). Text and icons on accent-tinted ground: the chosen row in pick lists, Deck Options' current section, checkmarks, toast actions, links, CodeMirror keywords and field references.
-- **Accent Hover** (`accent-hover`): the accent with 10% ink in Light, 12% white in Dark. The primary button's hover.
-- **Accent Soft / Softer** (accent at 13% / 7% in Light, 24% / 9% in Dark): highlighted menu and palette items, pressed editor and tool-rail buttons, the chosen row in pick lists, valid Deck drop targets, the 3px field focus halo; Softer marks the code editor's active line, masks being drawn and field drop targets. **Selection** (text) is the accent at 22% (32% in Dark).
+- **Accent Ink** (`accent-ink`): the accent mixed 88% with black in Light (the accent itself in Dark). Text and icons on accent-tinted ground: pressed editor and tool-rail buttons, Deck Options' current section, toast actions, links, CodeMirror keywords and field references.
+- **Accent Hover** (`accent-hover`): the accent with 10% ink in Light, 12% white in Dark. The primary button's hover. **Accent Press** (`accent-press`): with 20% ink in Light, 14% of the ground in Dark; its press. The danger button has the same two steps (`danger-hover`, `danger-press`).
+- **Accent Soft / Softer** (accent at 13% / 7% in Light, 24% / 9% in Dark): pressed editor and tool-rail buttons, valid Deck drop targets, MathJax chips, the 3px field focus halo; never a row of a list. Softer marks the code editor's active line, masks being drawn and field drop targets. **Selection** (text) is the accent at 22% (32% in Dark).
 
 ### Secondary
-- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. A count above zero wears its colour; the Today bar draws new, learning, due in that order, after what was studied in `ink-3`; each answer button tints its signal over `surface`.
+- **Anki Signals** (`count-new` blue, `count-learn` red, `count-due` green, `mature` deep green; `answer-again` / `-hard` / `-good` / `-easy`): fixed across every Theme, lighter values in Dark and Black. A count above zero wears its colour; the Today bar draws new, learning, due in that order, after what was studied in `ink-3`; each answer button stands on a fill of its signal (`answer-*-fill`).
 - **Statistics Series** (`stat-relearn`, `stat-filtered`): relearning is the learning red mixed 50% toward the surface in Light, and reviews in filtered Decks are ink at 26% over the surface. In Dark and Black both are fixed values (`stat-relearn-dark`, `stat-filtered-dark`) held at 3:1 or more on the panels, because mixing toward a dark surface drops under 3:1.
 - **Markers** (`marked` indigo, `suspended` yellow, `buried` grey): Anki's Note and Card markers. The study strip's star, Browse's row tints and the scope bar's Card State dots. They never borrow answer or flag colours.
 - **Flags** (`flag-red` to `flag-purple`, with Dark values): Anki's seven flags, as `--flag-1` to `--flag-7`. Flag icons, and on Browse rows a `--tint-row` tint plus a 3px stripe.
@@ -456,17 +475,18 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 ### Neutral
 - **Ground** (`bg`, `surface`, `raised`): one white for the window and its lists in Light; `bg-dark` with `raised-dark` popovers in Dark; true black in Black. Lists sit on the window without a container.
 - **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, settings groups, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
-- **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill.
+- **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill. **Highlight** (`highlight`): the row the pointer or the keys are on in a menu, a pop-up or a pick list, neutral in every Theme. **Hover / Press** (`hover`, `press`): see-through ink for plain controls on any ground.
 - **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits, the study progress fill and the studied part of the Today bar.
 - **Knob** (`knob`): the Switch knob while off; on, it is `on-accent`, so it stands on the accent in every Theme.
 - **Thumb** (`thumb`): the selected Segmented option. In Dark and Black it is lighter than its `surface-3` track by 1.5:1 at least, which `raised` is not; in Light it is white and the Thumb shadow draws its edge.
-- **Sidebar** (`sidebar`): a cool neutral, not tinted by the Theme; translucent over a backdrop (see Elevation).
+- **Sidebar** (`sidebar`): a cool neutral, not tinted by the Theme; translucent over a backdrop (see Elevation). Its hover, press and selection are see-through (`sidebar-hover`, `-press`, `-selected`), so the window material stays alive under them.
+- **Group** (`group`): the ground of a group of rows, `surface-2`; inside a dialog in Dark and Black `surface`, because `raised` is lighter there.
 - **Study Canvas** (`canvas`): the Card's ground. White / `#171b22` by default, warm paper or cool blue for the Paper and Midnight Themes, black in Black.
 - **Danger** (`danger`, `on-danger`): destructive menu items, the danger button and its text, field and search errors.
 
 ### Tint strengths
-One tint strength per job, as tokens: `--tint-answer` 10% (14% in Dark and Black) for the answer buttons, mixed in sRGB over `surface`; `--tint-pill` 11% (14% in Dark) for pill badges; `--tint-row` 13% (16% in Dark) for marked, suspended, buried and flag rows; `--tint-halo` 18% for the danger focus halo.
+One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons in Light, mixed in sRGB over `surface`; Dark and Black have four fixed fills (`answer-*-fill`), because the pale signals turn grey in a dark mix; `--tint-pill` 11% (14% in Dark) for pill badges; `--tint-row` 13% (16% in Dark) for flag rows; `--tint-mark` 8% (10%) for marked, suspended and buried rows; `--tint-halo` 18% for the danger focus halo.
 
 ### Named Rules
 **The One Accent Rule.** Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.
@@ -520,7 +540,7 @@ On macOS the toolbar is the title row: the title bar is an overlay with the traf
 
 Spacing follows a 4px grid (`--spacing`, in pixels, so `h-7` is 28px whatever the root font): 4 and 8px inside controls, 10px sidebar insets, 12px row padding, 16px in the Inspector, 20px panel and dialog padding, 24px gutters in Decks, Statistics and Settings, 32px on pages. Row heights are fixed per role, from 28px sidebar rows and toolbar items to 56px profile rows; the study answer band is 56px, at most 660px wide.
 
-Views cut: an area swaps its content at once and nothing rises in (`--animate-rise-in` is `none`). A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons.
+Views cut: an area swaps its content at once and nothing rises in. A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons.
 
 ### Named Rules
 **The 520 Rule.** The Today bar is the whole day: studied, new, learning, due, in one order and colours, each as long as its share. It is never wider than 520px.
@@ -540,17 +560,15 @@ The main window is transparent and asks the OS for a backdrop (`windowEffects` M
 The work area is always opaque `bg`, and so are the Settings and Add windows; only the main window's sidebar shows the backdrop.
 
 ### Shadow Vocabulary
-- **Card** (`shadow-card`): crisp micro ambient shadow in Light, top-edge specular hairline in Dark; Statistics panels only (off in Black).
-- **Primary** (`shadow-primary`): subtle top specular edge and depth on primary and danger buttons. The toolbar's Study and the Add window's Add are flat.
 - **Pop** (`shadow-pop`, values in the sidecar): page menus and popovers, tooltips, page dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts.
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.
 - **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets.
-- **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs and the shortcuts sheet with a 2px backdrop blur, and behind the command palette without.
+- **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs, the shortcuts sheet and the command palette, without blur.
 
 ### Named Rules
-**The Two-Tier Surface Rule.** Content sits on the window or in hairline groups with no shadow; floating overlays rise above it with `shadow-pop`. Statistics panels alone keep `shadow-card`.
+**The Two-Tier Surface Rule.** Content sits on the window or in hairline groups with no shadow; floating overlays rise above it with `shadow-pop`.
 
 **The Opaque Work Area Rule.** The OS backdrop shows through the main window's sidebar and nowhere else. The work area, the study canvas, the secondary windows and every floating layer are opaque.
 
@@ -563,10 +581,10 @@ Gently rounded and consistent by scale: 4px for the Checkbox, 5px for Kbd keys a
 ### Buttons
 Quiet and compact, native in proportion.
 - **Shape:** 8px corners at the standard 32px height (7px at 28px small, 10px at 40px large; large sets 14px text).
-- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding, `shadow-primary`; hover goes to `accent-hover`.
+- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding; hover goes to `accent-hover`.
 - **Secondary (default):** `surface` with a `line` border; hover goes to `surface-2` and `line-strong`.
 - **Ghost:** `ink-2` text, no border; hover fills with the sidebar hover tint and turns `ink`.
-- **Danger:** `danger` fill with `on-danger` text; hover drops to 90% opacity.
+- **Danger:** `danger` fill with `on-danger` text; hover and press as the primary, from `danger`.
 - **Press / disabled:** colours change over 90ms (`--ease-standard`); nothing scales. Disabled is 45% opacity.
 - **Toolbar Button:** 28px, 8px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only); plain until hovered (`selected-idle`), `selected` while pressed or open. The prominent style is an accent fill with `on-accent` text at 600.
 - **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action and its shortcut.
@@ -579,7 +597,7 @@ Quiet and compact, native in proportion.
 ### Cards / Containers
 - **Corner Style:** lists (the outline, the Browse table) take no container; grouped containers on pages and Statistics panels take 12px; settings groups in the Settings window and dialogs take 10px.
 - **Background:** `surface` with a `line` border on pages; settings groups are `surface-2`.
-- **Shadow Strategy:** none, except Statistics panels (see Elevation).
+- **Shadow Strategy:** none.
 - **Border:** 1px `line`; rows inside divided by `line` (settings, pages) or `line-soft` (profiles, the shortcuts sheet).
 - **Internal Padding:** Settings rows 12px sideways and at least 44px tall, a 13px label with a 12px `ink-2` hint under it and the control at the end; Deck Options rows 16px sideways and at least 44px tall, their help behind a 24px button by the label, a 6px accent dot before the label while a change is not saved; dialog rows 14px; Statistics panels 20px. Group headings sit outside the container: 15px / 600 `ink` on pages, 13px / 600 `ink` in the Settings window, 12px / 600 `ink-2` in dialogs.
 
@@ -599,12 +617,12 @@ Quiet and compact, native in proportion.
 Statistics draws its own SVG. What is counted and how it is put into bars is Anki's; how it is shown follows these rules.
 - **Size:** a chart is as wide as its panel and 200px tall. Beside a taller panel it grows to 320px at most, so the grid has no empty corner.
 - **Axes:** 11px tabular `ink-3`, round steps, a gridline for every label. A second axis uses the gridlines of the first; a share runs from 0% to 100% in quarters and never past it. An axis of days has whole days only and names its two ends ("Today", "30 days ago"). A label that does not fit is left out, never cut.
-- **Bars:** 2px corners on top. A state wears its Card-state colour; a measure that is not a state wears the accent at 78% over the surface.
+- **Bars:** 2px corners on top. A state wears its Card-state colour; a measure that is not a state wears the accent at 78% over the surface, in Dark and Black the third step of the calendar.
 - **Line:** 2px `ink` with a 5px `surface` edge under it, so it reads over every bar. It is left out when it would only repeat a single bar.
 - **Overdue:** the backlog is one bar at the start of Future Due, 12px before today, in the due green mixed 65% over the surface. Above twice the busiest coming day the axis ends at 1.15 times that day; the bar is cut near its top and its number stands over it.
 - **Key:** 12px `ink-2` under the chart, a 10px square for bars and a 14 by 2px stroke for the line, and only what the chart shows. A chart of one plain series needs none.
 - **Figures:** a 12px `ink-3` label over a 14px / 500 value that never wraps. Without room for one line they break in the middle. Today's four are 22px / 600 with a 12px detail under them.
-- **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it. The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade. The year fills the panel. Zoomed in, its squares shrink to 4px, with every other month named where twelve have no room; below that the year scrolls inside the panel and opens at its latest day.
+- **Calendar:** five shades, `surface-3` for no reviews and the accent at 28, 50, 74 and 100% over it in Light; in Dark and Black four fixed steps per Theme, even to the eye (`heat-1` to `-4`). The year's study days are split at their quartiles; under ten days are measured against the busiest, and days that are all alike take the third shade. The year fills the panel. Zoomed in, its squares shrink to 4px, with every other month named where twelve have no room; below that the year scrolls inside the panel and opens at its latest day.
 - **Empty:** 72px of `surface-2`, or what a taller neighbour leaves, with 8px corners and one line in `ink-3`, no border. The panel keeps its controls.
 
 ### Navigation
@@ -647,7 +665,7 @@ After each Rating: "↶ Good · 3d", the Rating word at 600 in its signal colour
 
 ### Answer Area
 - **Show Answer:** a 44px bar across the band, 10px corners, `surface-2` with a hairline, 15px / 500 `ink` with a Space Kbd; hover `selected-idle`, press `selected`. It does not dim between Cards.
-- **Answer buttons:** four equal 56px buttons, 8px apart, 10px corners, each its signal at `--tint-answer` over `surface`, 2% stronger on hover and 3% on press. The interval in 12px / 500 `ink-2` on top, the label in 15px / 600 in the signal colour, the key digit in 11px / 500 `ink-3` at the trailing top corner. Good carries a 1.5px inset border in its colour. Nothing scales.
+- **Answer buttons:** four equal 56px buttons, 8px apart, 10px corners, each on its answer fill; hover adds 6% of the signal, press 11% (7% and 14% in Dark). The interval in 12px / 500 `ink-2` on top, the label in 15px / 600 in the signal colour, the key digit in 11px / 500 `ink-3` at the trailing top corner, `ink-2` while the button is hovered or pressed. Good carries a 1.5px inset border in its colour. Nothing scales.
 
 ### Finished
 Under the study strip, a centred 420px column: a 40px round `surface-2` check, the 22px headline ("{Deck} is done for today", or "You're caught up"), a 14px `ink-2` line of when the next Card or the next day comes, and a 12px session line. Then one large primary, **Continue with {Deck} · n** when another Deck has Cards, otherwise **Back to Decks**, with its Return key (ignored for the first 500ms), and plain actions with their key: Custom Study… C, Unbury U, Options… O. The button is as wide as the column; a long Deck name is cut, never the words around it or the count. The Undo chip stays in the strip, so the last answer can be taken back, except when the session ended on an error. When a learning Card of the finished Deck comes due while the screen is open, the headline says how many Cards are left and Continue returns to that Deck. Esc returns to Decks.
@@ -666,7 +684,7 @@ CodeMirror in the Card Template editor, themed entirely from app tokens: `surfac
 ### Do:
 - **Do** read colours from the role tokens (`accent`, `surface`, `selected`, `line`, `ink-2`, `count-due`, `marked`, `flag-1`) and let Themes swap only the accent pair and canvas.
 - **Do** set text on the scale (`text-micro` 11, `text-caption` 12, `text-control` 13, `text-body` 14, `text-title` 15, `text-heading` 18, `text-headline` 22, `text-display` 28) so the optical sizes follow.
-- **Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-answer`, `--tint-pill`, `--tint-row`, `--tint-halo`).
+- **Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-answer`, `--tint-pill`, `--tint-row`, `--tint-mark`, `--tint-halo`).
 - **Do** keep one prominent accent item per area and make everything else plain, ghost or icon.
 - **Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.
 - **Do** draw today as studied in `ink-3`, then new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.

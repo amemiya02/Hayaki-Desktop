@@ -299,7 +299,7 @@ function BarButton({
         onClick={onClick}
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-2 transition-colors duration-[var(--dur-fast)] [&_svg]:size-[17px]",
-          "hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40",
+          "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40",
           "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
           pressed && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
         )}
@@ -995,7 +995,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
                   <button
                     type="button"
                     aria-label={tr("editing-image-occlusion-alignment")}
-                    className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-sidebar-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-[17px]"
+                    className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-[17px]"
                   >
                     <AlignStartVertical />
                     <ChevronDown className="!size-3" />
@@ -1248,7 +1248,7 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
               type="button"
               aria-label={`${label}: ${name}`}
               className={cn(
-                "grid size-8 place-items-center rounded-[8px] transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover",
+                "grid size-8 place-items-center rounded-[8px] transition-colors duration-[var(--dur-fast)] hover:bg-hover",
                 "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
                 (open || fillActive) && "bg-accent-soft hover:bg-accent-soft",
               )}
@@ -1279,7 +1279,7 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
                       aria-pressed={on}
                       onClick={() => choose(swatch.value)}
                       className={cn(
-                        "size-[42px] rounded-[8px] p-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover",
+                        "size-[42px] rounded-[8px] p-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-hover",
                         "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
                         on && "shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-transparent",
                       )}
@@ -1293,7 +1293,7 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
             <button
               type="button"
               onClick={() => custom.current?.click()}
-              className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+              className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink transition-colors duration-[var(--dur-fast)] hover:bg-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
             >
               <Pipette aria-hidden className="size-3.5 text-ink-2" />
               {tio("customColour")}

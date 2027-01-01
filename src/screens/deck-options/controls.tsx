@@ -211,7 +211,7 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
         <button
           type="button"
           aria-label={td("about", { setting: title })}
-          className="inline-grid size-6 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-sidebar-hover hover:text-ink"
+          className="inline-grid size-6 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink"
         >
           <Info className="size-3.5" />
         </button>

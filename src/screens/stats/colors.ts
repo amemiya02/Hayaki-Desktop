@@ -27,9 +27,9 @@ export const filteredColor = "var(--stat-filtered)";
 export const answerColor = ["var(--answer-again)", "var(--answer-hard)", "var(--answer-good)", "var(--answer-easy)"];
 
 /** A measure that is not a Card state (ease, difficulty, hours…). */
-export const measureColor = "color-mix(in oklab, var(--accent) 78%, var(--surface))";
+export const measureColor = "var(--stat-measure)";
 
 export const lineColor = "var(--ink)";
 
 /** The Calendar's shades: no reviews, then the four of `dayShades`. */
-export const heatColors = ["var(--surface-3)", ...[28, 50, 74, 100].map((strength) => `color-mix(in oklab, var(--accent) ${strength}%, var(--surface-3))`)];
+export const heatColors = ["var(--surface-3)", "var(--heat-1)", "var(--heat-2)", "var(--heat-3)", "var(--heat-4)"];

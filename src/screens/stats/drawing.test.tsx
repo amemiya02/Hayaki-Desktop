@@ -254,9 +254,8 @@ describe("Calendar", () => {
     try {
       const { html } = draw(CalendarSection, { rolloverHour: 4, reviews: { count: Object.fromEntries(days), time: {} } });
       const counts = new Map<string, number>();
-      for (const [, fill] of html.matchAll(/<rect[^>]*fill="(color-mix[^"]*|var\(--accent\))"/g)) counts.set(fill, (counts.get(fill) ?? 0) + 1);
-      const strength = (fill: string) => Number(fill.match(/(\d+)%/)?.[1] ?? 100);
-      return [...counts].sort(([a], [b]) => strength(a) - strength(b));
+      for (const [, fill] of html.matchAll(/<rect[^>]*fill="var\(--heat-(\d)\)"/g)) counts.set(fill, (counts.get(fill) ?? 0) + 1);
+      return [...counts].sort(([a], [b]) => Number(a) - Number(b));
     } finally {
       vi.useRealTimers();
     }

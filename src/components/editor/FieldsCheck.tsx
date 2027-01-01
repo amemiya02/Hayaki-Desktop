@@ -73,7 +73,7 @@ export function FieldsCheckNotice({
     <p
       role="status"
       className={cn(
-        "flex items-start gap-1.5 text-caption leading-[1.4] animate-rise-quick",
+        "flex items-start gap-1.5 text-caption leading-[1.4]",
         informational ? "text-ink-2" : "text-danger",
       )}
     >
