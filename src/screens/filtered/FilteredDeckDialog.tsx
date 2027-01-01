@@ -266,7 +266,7 @@ export function FilteredDeckDialog({
           <SettingsSection inDialog>
             <div className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2 text-control text-ink">
               <label htmlFor="filter-deck-name" className="min-w-0 flex-1">
-                {tr("actions-name")}
+                {tr("actions-name").replace(/\s*[:：]\s*$/, "")}
               </label>
               <TextField
                 id="filter-deck-name"

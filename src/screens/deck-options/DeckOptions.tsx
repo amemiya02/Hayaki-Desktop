@@ -257,7 +257,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
                 disabled={!!saving}
                 aria-label={`${td("preset")}: ${current.name}`}
                 title={`${current.name} · ${tr("deck-config-used-by-decks", { decks: current.useCount })}`}
-                className="max-w-[220px] max-[999px]:max-w-[120px]"
+                className="max-w-[220px] max-[999px]:max-w-[120px] max-[999px]:[&>span:first-child]:hidden"
               />
             </MenuTrigger>
             <MenuContent sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[280px]">
