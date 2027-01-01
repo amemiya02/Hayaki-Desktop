@@ -10,6 +10,7 @@ import { Copy } from "lucide-react";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { PathText } from "@/components/path-text";
 import { cn, Dialog, IconButton, LoadError, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CardStatsResponse } from "@/lib/anki/proto/anki/stats_pb";
@@ -45,7 +46,7 @@ export function CardInfoDialog({ cardId, onClose }: { cardId: bigint; onClose: (
   );
 }
 
-function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
+export function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
   const rows = useMemo(() => rowsFromStats(stats), [stats]);
   const fsrs = stats.memoryState != null;
   return (
@@ -59,7 +60,18 @@ function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
             >
               <dt className="w-[42%] shrink-0 text-caption text-ink-2">{row.label}</dt>
               <dd className="selectable tabular flex min-w-0 flex-1 items-center gap-1 text-control text-ink">
-                <span className="min-w-0 break-words">{row.value}</span>
+                {row.key === "card-stats-deck-name" ? (
+                  <span className="flex min-w-0 flex-1 items-baseline gap-1">
+                    <PathText name={stats.deck} />
+                    {stats.originalDeck && (
+                      <span className="inline-flex min-w-0 items-baseline text-ink-2">
+                        (<PathText name={stats.originalDeck} />)
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="min-w-0 break-words">{row.value}</span>
+                )}
                 {row.copyable && (
                   <IconButton
                     label={`${tci("copyId")} ${row.label}`}
@@ -104,7 +116,7 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
   const rows = useMemo(() => revlogRows(stats.revlog), [stats.revlog]);
   return (
     <section aria-labelledby="card-info-revlog">
-      <h3 id="card-info-revlog" className="mb-2 px-1 text-control font-semibold text-ink-2">
+      <h3 id="card-info-revlog" className="mb-2 px-1 text-control font-semibold text-ink">
         {tci("reviewLog")}
       </h3>
       {rows.length === 0 ? (
@@ -112,15 +124,15 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
       ) : (
         <div className="max-h-[320px] overflow-auto rounded-[12px] border border-line bg-surface">
           <table className="tabular w-full border-collapse text-control">
-            <thead className="sticky top-0 bg-surface-2">
-              <tr className="text-start text-caption font-medium text-ink-2">
-                <th scope="col" className="h-8 px-4 font-medium">{tr("card-stats-review-log-date")}</th>
-                <th scope="col" className="h-8 px-3 font-medium">{tr("card-stats-review-log-type")}</th>
-                <th scope="col" className="h-8 px-3 text-center font-medium">{tr("card-stats-review-log-rating")}</th>
-                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-interval")}</th>
-                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-ease")}</th>
-                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-review-log-elapsed-time")}</th>
-                <th scope="col" className="h-8 px-4 text-end font-medium">{tr("card-stats-review-log-time-taken")}</th>
+            <thead className="sticky top-0 border-b border-line bg-surface-2">
+              <tr className="text-start text-micro font-semibold text-ink-3">
+                <th scope="col" className="h-7 px-4 font-semibold">{tr("card-stats-review-log-date")}</th>
+                <th scope="col" className="h-7 px-3 font-semibold">{tr("card-stats-review-log-type")}</th>
+                <th scope="col" className="h-7 px-3 text-center font-semibold">{tr("card-stats-review-log-rating")}</th>
+                <th scope="col" className="h-7 px-3 text-end font-semibold">{tr("card-stats-interval")}</th>
+                <th scope="col" className="h-7 px-3 text-end font-semibold">{tr("card-stats-ease")}</th>
+                <th scope="col" className="h-7 px-3 text-end font-semibold">{tr("card-stats-review-log-elapsed-time")}</th>
+                <th scope="col" className="h-7 px-4 text-end font-semibold">{tr("card-stats-review-log-time-taken")}</th>
               </tr>
             </thead>
             <tbody className="selectable">
