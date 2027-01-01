@@ -7,20 +7,22 @@
  * after the person reviews what the plugin asks for.
  */
 import { open } from "@tauri-apps/plugin-dialog";
-import { FileArchive, FolderOpen, Puzzle, Trash2, TriangleAlert } from "lucide-react";
+import { FileArchive, FolderOpen, MoreHorizontal, Puzzle, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
 import { EmptyState } from "@/components/empty-state";
 import { groupBox } from "@/components/settings";
-import { Button, cn, Dialog, IconButton, LoadError, Spinner, Switch } from "@/components/ui";
+import { PopUpButton } from "@/components/toolbar";
+import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuTrigger, Spinner, Switch } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { cancelPlugin, commitPlugin, stagePlugin } from "@/lib/plugins/api";
 import { FROZE, refreshPlugins, setEnabled, uninstall, usePlugins } from "@/lib/plugins/host";
 import type { InstalledPlugin, StagedPlugin } from "@/lib/plugins/types";
 import { tp } from "@/lib/strings/plugins";
+import { ToolbarItems } from "@/shell/toolbar-slot";
 
 import { PermissionChips, PermissionList } from "./meta";
 
@@ -52,19 +54,17 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
   };
 
   return (
-    <li className="flex gap-3.5 px-(--row-inset) py-3.5">
-      <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[8px] bg-accent-soft text-accent-ink">
-        <Puzzle className="size-4" />
-      </span>
+    <li className="flex min-h-[44px] items-start gap-3 px-(--row-inset) py-2.5">
+      <Puzzle aria-hidden className="mt-[3px] size-4 shrink-0 text-ink-2" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-body font-medium text-ink">{name}</span>
+          <span className="truncate text-control font-medium text-ink">{name}</span>
           {m && <span className="tabular shrink-0 text-caption text-ink-3">{m.version}</span>}
+          {m?.author && <span className="truncate text-caption text-ink-3">{tp("byAuthor", { author: m.author })}</span>}
         </div>
-        {m?.author && <div className="text-caption text-ink-3">{tp("byAuthor", { author: m.author })}</div>}
-        {m?.description && <p className="mt-1 text-control text-ink-2">{m.description}</p>}
+        {m?.description && <p className="mt-0.5 text-caption text-ink-2">{m.description}</p>}
         {problem && (
-          <div role="status" className="mt-2 flex items-start gap-1.5 text-control text-danger">
+          <div role="status" className="mt-2 flex items-start gap-1.5 text-caption text-danger">
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="selectable min-w-0">
               {plugin.failed === FROZE && !plugin.error ? (
@@ -81,12 +81,12 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
           </div>
         )}
         {m && (
-          <div className="mt-2.5">
+          <div className="mt-2">
             <PermissionChips manifest={m} />
           </div>
         )}
       </div>
-      <div className="flex shrink-0 items-start gap-1.5 pt-0.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {m && (
           <Switch
             label={tp("enable", { name })}
@@ -95,9 +95,19 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
             onChange={(on) => void run(() => setEnabled(plugin.id, on))}
           />
         )}
-        <IconButton label={tp("uninstall")} size="sm" disabled={busy} onClick={() => void remove()} className="-mt-1">
-          <Trash2 />
-        </IconButton>
+        <Menu>
+          <MenuTrigger asChild>
+            <IconButton label={tp("actions", { name })} size="sm" disabled={busy}>
+              <MoreHorizontal />
+            </IconButton>
+          </MenuTrigger>
+          <MenuContent align="end">
+            <MenuItem danger onSelect={() => void remove()}>
+              <Trash2 />
+              {tp("uninstall")}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
       </div>
     </li>
   );
@@ -192,6 +202,26 @@ export function PluginsScreen() {
     }
   };
 
+  const toolbar = (
+    <ToolbarItems>
+      <Menu>
+        <MenuTrigger asChild>
+          <PopUpButton value={tp("install")} disabled={choosing} aria-label={tp("install")} />
+        </MenuTrigger>
+        <MenuContent align="end" sideOffset={8}>
+          <MenuItem onSelect={() => void choose("folder")}>
+            <FolderOpen />
+            {tp("installFolder")}
+          </MenuItem>
+          <MenuItem onSelect={() => void choose("zip")}>
+            <FileArchive />
+            {tp("installZip")}
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    </ToolbarItems>
+  );
+
   const installButtons = (
     <>
       <Button onClick={() => void choose("folder")} disabled={choosing}>
@@ -210,6 +240,7 @@ export function PluginsScreen() {
   if (status === "ready" && installed.length === 0) {
     return (
       <div className="h-full overflow-y-auto">
+        {toolbar}
         <EmptyState icon={Puzzle} title={tp("emptyTitle")} text={tp("emptyLead")} actions={installButtons} />
         {dialog}
       </div>
@@ -225,7 +256,7 @@ export function PluginsScreen() {
     );
   } else if (status === "error") {
     body = (
-      <LoadError className="rounded-[12px] border border-line bg-surface" title={tp("loadError")} error={error} onRetry={() => void refreshPlugins()} />
+      <LoadError className="rounded-[12px] border border-line bg-group" title={tp("loadError")} error={error} onRetry={() => void refreshPlugins()} />
     );
   } else {
     body = (
@@ -239,13 +270,10 @@ export function PluginsScreen() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[720px] px-8 pb-16 pt-8">
-        <div className="mb-6 flex flex-wrap items-end gap-4">
-          <p className="min-w-[260px] flex-1 text-control text-ink-2">{tp("lead")}</p>
-          {installed.length > 0 && <div className="flex flex-wrap gap-2">{installButtons}</div>}
-        </div>
+      {toolbar}
+      <div className="max-w-[768px] px-6 pb-16 pt-6">
         {paused && (
-          <p role="status" className="mb-4 rounded-[10px] border border-line bg-surface px-4 py-3 text-control text-ink-2">
+          <p role="status" className="mb-4 rounded-[12px] border border-line bg-group px-4 py-3 text-control text-ink-2">
             {tp("paused")}
           </p>
         )}

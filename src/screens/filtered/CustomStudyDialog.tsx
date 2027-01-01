@@ -5,6 +5,7 @@
 import { Check as CheckIcon, Minus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { SettingsSection } from "@/components/settings";
 import { Button, cn, Dialog, LoadError, NumberField, Radio, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CustomStudyDefaultsResponse } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -18,6 +19,8 @@ import {
   clampToSpinner,
   countWithChildren,
   CRAM_KINDS,
+  customStudyNoteKey,
+  customStudyPrimaryKey,
   customStudyRequest,
   initialTags,
   spinnerFor,
@@ -176,7 +179,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" disabled={!defaults || busy} onClick={() => void submit()}>
             {busy && <Spinner className="text-on-accent" />}
-            {tr("custom-study-ok")}
+            {tf(customStudyPrimaryKey(mode))}
           </Button>
         </>
       }
@@ -197,11 +200,18 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
             }
           }}
         >
-          <Radio label={tr("actions-custom-study")} options={STUDY_MODES.map((m, value) => ({ value, label: tr(MODE_LABELS[m]) }))} value={modeIndex} onChange={chooseMode} className="-mx-2" />
-
-          <div className="flex flex-col gap-2.5 rounded-[10px] bg-surface-2 px-3.5 py-3">
-            {hint && <p className="tabular text-caption text-ink-2">{hint}</p>}
-            <div className="flex flex-wrap items-center gap-2.5 text-control text-ink">
+          <SettingsSection
+            inDialog
+            note={
+              <span className="tabular">
+                {hint ? `${hint} · ${tf(customStudyNoteKey(mode))}` : tf(customStudyNoteKey(mode))}
+              </span>
+            }
+          >
+            <div className="px-1 py-1.5">
+              <Radio label={tr("actions-custom-study")} options={STUDY_MODES.map((m, value) => ({ value, label: tr(MODE_LABELS[m]) }))} value={modeIndex} onChange={chooseMode} />
+            </div>
+            <div className="flex min-h-[44px] flex-wrap items-center gap-2.5 px-(--row-inset) py-2.5 text-control text-ink">
               <label htmlFor="custom-study-amount">{tr(spinner.before)}</label>
               <NumberField
                 key={mode}
@@ -216,47 +226,53 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
               {/* No unit but the rest of the sentence, in Japanese with its verb. */}
               {mode === "cram" && <span>{after}</span>}
             </div>
-          </div>
+          </SettingsSection>
 
           {mode === "cram" && (
             <>
-              <Radio label={tf("cardState")} options={CRAM_LABELS.map((k, value) => ({ value, label: tr(k) }))} value={cramIndex} onChange={setCramIndex} className="-mx-2" />
-              <div className="flex flex-col gap-3 border-t border-line pt-3">
-                <div className="flex items-center gap-3">
-                  <h3 className="flex-1 text-control font-semibold text-ink">{tr("custom-study-selective-study")}</h3>
-                  {allTags.length > 12 && (
-                    <TextField
-                      aria-label={tf("filterTags")}
-                      placeholder={tf("filterTags")}
-                      value={tagFilter}
-                      onChange={(e) => setTagFilter(e.target.value)}
-                      onKeyDown={(e) => e.key === "Escape" && tagFilter && (e.stopPropagation(), setTagFilter(""))}
-                      className="h-7 w-[180px] rounded-[7px]"
-                    />
-                  )}
+              <SettingsSection inDialog title={tf("cardState")}>
+                <div className="px-1 py-1.5">
+                  <Radio label={tf("cardState")} options={CRAM_LABELS.map((k, value) => ({ value, label: tr(k) }))} value={cramIndex} onChange={setCramIndex} />
                 </div>
+              </SettingsSection>
+              <SettingsSection inDialog title={tr("custom-study-selective-study")} note={allTags.length > 0 ? tf("tagsHint") : undefined}>
                 {allTags.length === 0 ? (
-                  <p className="text-caption text-ink-3">{tf("noTags")}</p>
+                  <div className="flex min-h-[44px] items-center px-(--row-inset) py-2 text-control text-ink-3">{tf("noTags")}</div>
                 ) : (
                   <>
-                    <TagChips
-                      title={tr("custom-study-require-one-or-more-of-these")}
-                      tags={shownTags}
-                      selected={tags.include}
-                      tone="include"
-                      onToggle={(tag) => setTags((l) => toggleTag(l, "include", tag))}
-                    />
-                    <TagChips
-                      title={tr("custom-study-select-tags-to-exclude")}
-                      tags={shownTags}
-                      selected={tags.exclude}
-                      tone="exclude"
-                      onToggle={(tag) => setTags((l) => toggleTag(l, "exclude", tag))}
-                    />
-                    <p className="text-caption text-ink-3">{tf("tagsHint")}</p>
+                    {allTags.length > 12 && (
+                      <div className="flex min-h-[44px] items-center px-(--row-inset) py-2">
+                        <TextField
+                          aria-label={tf("filterTags")}
+                          placeholder={tf("filterTags")}
+                          value={tagFilter}
+                          onChange={(e) => setTagFilter(e.target.value)}
+                          onKeyDown={(e) => e.key === "Escape" && tagFilter && (e.stopPropagation(), setTagFilter(""))}
+                          className="h-7 w-[220px] rounded-[7px]"
+                        />
+                      </div>
+                    )}
+                    <div className="px-(--row-inset) py-2.5">
+                      <TagChips
+                        title={tr("custom-study-require-one-or-more-of-these")}
+                        tags={shownTags}
+                        selected={tags.include}
+                        tone="include"
+                        onToggle={(tag) => setTags((l) => toggleTag(l, "include", tag))}
+                      />
+                    </div>
+                    <div className="px-(--row-inset) py-2.5">
+                      <TagChips
+                        title={tr("custom-study-select-tags-to-exclude")}
+                        tags={shownTags}
+                        selected={tags.exclude}
+                        tone="exclude"
+                        onToggle={(tag) => setTags((l) => toggleTag(l, "exclude", tag))}
+                      />
+                    </div>
                   </>
                 )}
-              </div>
+              </SettingsSection>
             </>
           )}
 

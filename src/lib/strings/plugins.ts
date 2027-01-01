@@ -7,7 +7,7 @@ import { makeStrings } from "@/lib/i18n";
 export const tp = makeStrings({
   en: {
     title: "Plugins",
-    lead: "Plugins add commands, panels and study helpers. Each one runs in its own sandbox and can do only what you allow when you install it.",
+    actions: "Actions for {name}",
     emptyTitle: "No plugins yet",
     emptyLead: "Plugins add commands, panels and study helpers. Anki's Python add-ons from AnkiWeb do not run in Hayaki.",
     installFolder: "Install from Folder…",
@@ -60,7 +60,7 @@ export const tp = makeStrings({
   },
   zh: {
     title: "插件",
-    lead: "插件可以添加命令、面板和学习辅助功能。每个插件都在自己的沙盒中运行，只能做你在安装时允许的事。",
+    actions: "「{name}」的操作",
     emptyTitle: "还没有插件",
     emptyLead: "插件可以添加命令、面板和学习辅助功能。AnkiWeb 上的 Anki Python 插件无法在 Hayaki 中运行。",
     installFolder: "从文件夹安装…",
@@ -113,7 +113,7 @@ export const tp = makeStrings({
   },
   ja: {
     title: "プラグイン",
-    lead: "プラグインはコマンド、パネル、学習の補助を追加します。どれも専用のサンドボックスで動き、インストール時に許可したことだけができます。",
+    actions: "「{name}」の操作",
     emptyTitle: "プラグインはまだありません",
     emptyLead: "プラグインはコマンド、パネル、学習の補助を追加します。AnkiWeb の Anki 用 Python アドオンは Hayaki では動きません。",
     installFolder: "フォルダからインストール…",

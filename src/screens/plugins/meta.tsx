@@ -117,7 +117,7 @@ export function PermissionList({ manifest, previous }: { manifest: Manifest; pre
   const changes = previous ? grantChanges(previous, manifest) : null;
   return (
     <>
-      <ul className="divide-y divide-line overflow-hidden rounded-[10px] border border-line">
+      <ul className="divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-group">
         {grantsOf(manifest).map((g) => {
           const { icon: Icon, label, hint, caution } = GRANTS[g];
           return (

@@ -17,6 +17,8 @@ import {
   type CustomStudyDefaultsResponse,
   type CustomStudyRequestSchema,
 } from "@/lib/anki/proto/anki/scheduler_pb";
+import { tr } from "@/lib/i18n";
+import { tf } from "@/lib/strings/filtered";
 
 /* ------------------------------ Filtered Deck ------------------------------ */
 
@@ -108,10 +110,26 @@ export function deckFromForm(deck: FilteredDeckForUpdate, form: FilteredForm): M
   };
 }
 
+/** Dialog title for a new or existing filtered Deck. */
+export function filteredDeckTitle(existing: boolean, name?: string): string {
+  if (!existing) return tf("createFiltered");
+  return name ? tf("rebuildFiltered", { name }) : tr("actions-rebuild");
+}
+
 /* ------------------------------ Custom Study ------------------------------ */
 
 export type StudyMode = "new" | "review" | "forgot" | "ahead" | "preview" | "cram";
 export const STUDY_MODES: StudyMode[] = ["new", "review", "forgot", "ahead", "preview", "cram"];
+
+/** The primary button's action verb for each Custom Study mode. */
+export function customStudyPrimaryKey(mode: StudyMode): "raiseLimit" | "start" {
+  return mode === "new" || mode === "review" ? "raiseLimit" : "start";
+}
+
+/** One-sentence explanation of what the chosen Custom Study mode will do. */
+export function customStudyNoteKey(mode: StudyMode): "customLimitNote" | "customSessionNote" {
+  return mode === "new" || mode === "review" ? "customLimitNote" : "customSessionNote";
+}
 
 /** The four card choices of "Study by card state or tag", in upstream's order. */
 export const CRAM_KINDS: CramKind[] = [CramKind.NEW, CramKind.DUE, CramKind.REVIEW, CramKind.ALL];

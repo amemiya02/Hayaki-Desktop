@@ -15,7 +15,7 @@ import { useNav } from "@/lib/nav";
 import { tf } from "@/lib/strings/filtered";
 import { SelectField } from "@/screens/deck-options/controls";
 
-import { availableOrders, deckFromForm, DYN_MAX_SIZE, formFromDeck, type FilteredForm } from "./model";
+import { availableOrders, deckFromForm, DYN_MAX_SIZE, filteredDeckTitle, formFromDeck, type FilteredForm } from "./model";
 
 interface Loaded {
   deck: FilteredDeckForUpdate;
@@ -225,8 +225,8 @@ export function FilteredDeckDialog({
   const buildRef = useRef(build);
   buildRef.current = build;
 
-  const existing = !!loaded && loaded.deck.id !== 0n;
-  const title = loaded ? tr("actions-options-for", { val: loaded.deck.name }) : tr("decks-build");
+  const existing = loaded ? loaded.deck.id !== 0n : deckId !== undefined;
+  const title = filteredDeckTitle(existing, loaded?.deck.name);
 
   return (
     <Dialog
@@ -263,10 +263,21 @@ export function FilteredDeckDialog({
             }
           }}
         >
-          <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
-            {tr("actions-name")}
-            <TextField data-submit="" value={form.name} placeholder={loaded.deck.name} onChange={(e) => patch({ name: e.target.value })} />
-          </label>
+          <SettingsSection inDialog>
+            <div className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2 text-control text-ink">
+              <label htmlFor="filter-deck-name" className="min-w-0 flex-1">
+                {tr("actions-name")}
+              </label>
+              <TextField
+                id="filter-deck-name"
+                data-submit=""
+                value={form.name}
+                placeholder={loaded.deck.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                className="w-[320px] max-w-full"
+              />
+            </div>
+          </SettingsSection>
 
           <SettingsSection inDialog title={tr("actions-filter")}>
             <FilterFields
@@ -319,12 +330,19 @@ export function FilteredDeckDialog({
                     ["goodSecs", "studying-good"],
                   ] as const
                 ).map(([key, button]) => (
-                  <GroupRow key={key} className="flex items-center gap-2.5 py-2 text-control text-ink">
+                  <GroupRow key={key} className="flex min-h-[44px] items-center gap-4 py-2 text-control text-ink">
                     <label htmlFor={`filter-${key}`} className="min-w-0 flex-1">
                       {tr("decks-delay-for-button", { button: tr(button) })}
                     </label>
-                    <NumberField id={`filter-${key}`} label={tr("decks-delay-for-button", { button: tr(button) })} value={form[key]} min={0} max={99999} onChange={(v) => patch({ [key]: v })} />
-                    <span className="w-[60px] text-ink-3">{tr("scheduling-seconds")}</span>
+                    <NumberField
+                      id={`filter-${key}`}
+                      label={tr("decks-delay-for-button", { button: tr(button) })}
+                      unit={tr("scheduling-seconds")}
+                      value={form[key]}
+                      min={0}
+                      max={99999}
+                      onChange={(v) => patch({ [key]: v })}
+                    />
                   </GroupRow>
                 ))}
                 <GroupRow className="py-2">

@@ -18,6 +18,7 @@ const OWN_ITEMS: ReadonlySet<Route["name"]> = new Set<Route["name"]>([
   "import-csv",
   "notetypes",
   "notetype",
+  "plugins",
 ]);
 
 /** Those of them with a search of their own for ⌘F. On the others it opens Browse, at its search field. */
