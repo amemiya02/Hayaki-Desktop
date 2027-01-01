@@ -134,10 +134,14 @@ function TodayHead({ tree }: { tree: DeckTreeNode }) {
         <div className="flex min-w-0 items-baseline pe-3">
           <span className="tabular shrink-0 whitespace-nowrap text-heading font-semibold leading-6 text-ink">{left}</span>
           {loaded && studied > 0 && (
-            <span className="tabular min-w-0 truncate whitespace-nowrap text-control font-normal text-ink-2">
-              {" · "}
-              {td("studiedCount", { count: localizedNumber(studied) })}
-            </span>
+            <>
+              <span aria-hidden className="mx-1.5 shrink-0 text-control text-ink-3">
+                ·
+              </span>
+              <span className="tabular min-w-0 truncate whitespace-nowrap text-control font-normal text-ink-2">
+                {td("studiedCount", { count: localizedNumber(studied) })}
+              </span>
+            </>
           )}
         </div>
         {sum.total > 0 && (
