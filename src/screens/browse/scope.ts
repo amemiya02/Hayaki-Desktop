@@ -13,6 +13,9 @@
 
 export type ClauseKind = "deck" | "notetype" | "state" | "flag" | "added" | "edited" | "rated" | "introduced" | "resched" | "dueToday" | "overdue";
 
+/** The clause kinds grouped under the Today pop-up. */
+export const TODAY_KINDS: readonly ClauseKind[] = ["dueToday", "edited", "rated", "introduced", "resched", "overdue"];
+
 const STATES = new Set(["new", "learn", "review", "due", "suspended", "buried", "buried-manually", "buried-sibling"]);
 
 /** The Overdue search as the core writes it (`nodes.overdue()`). */
@@ -144,4 +147,15 @@ export function withClause(search: string, kind: ClauseKind, clause: string | nu
   }
   if (!placed) out.push(clause!);
   return out.join(" ");
+}
+
+/** Removes every owned clause of any kind in `kinds` from the search. */
+export function withoutClauses(search: string, kinds: readonly ClauseKind[]): string {
+  return kinds.reduce((current, kind) => withClause(current, kind, null), search);
+}
+
+/** Formats one or more active scope values as "first" or "first +N". */
+export function multiValue(values: readonly string[]): string | undefined {
+  if (values.length === 0) return undefined;
+  return values.length === 1 ? values[0] : `${values[0]} +${values.length - 1}`;
 }

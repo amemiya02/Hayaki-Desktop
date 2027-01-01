@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { clauseOf, kindOf, OVERDUE, topLevelTerms, withClause } from "./scope";
+import { clauseOf, kindOf, multiValue, OVERDUE, TODAY_KINDS, topLevelTerms, withClause, withoutClauses } from "./scope";
+import { nodes } from "./search";
 
 describe("top-level terms", () => {
   it("keeps quoted text and groups whole", () => {
@@ -104,5 +105,39 @@ describe("replacing a clause", () => {
   it("adds to the whole search when its top level has an OR", () => {
     expect(withClause("tag:a OR tag:b", "deck", "deck:x")).toBe("(tag:a OR tag:b) deck:x");
     expect(withClause("tag:a OR tag:b", "deck", null)).toBe("tag:a OR tag:b");
+  });
+});
+
+describe("Today scope and in-place clearing (B-04)", () => {
+  const SEVEN: [string, ReturnType<typeof nodes.dueToday>, string][] = [
+    ["dueToday", nodes.dueToday(), "prop:due=0"],
+    ["edited", nodes.editedToday(), "edited:1"],
+    ["rated", nodes.studiedToday(), "rated:1"],
+    ["introduced", nodes.firstReview(), "introduced:1"],
+    ["resched", nodes.rescheduled(), "resched:1"],
+    ["rated", nodes.againToday(), "rated:1:1"],
+    ["overdue", nodes.overdue(), OVERDUE],
+  ];
+
+  it("maps all seven Today searches to the exact same query terms and clause kinds as before", () => {
+    for (const [kind, node, term] of SEVEN) {
+      expect(node).toBeDefined();
+      expect(kindOf(term)).toBe(kind);
+      expect(TODAY_KINDS).toContain(kind);
+      expect(withClause("deck:English", kind as (typeof TODAY_KINDS)[number], term)).toBe(`deck:English ${term}`);
+      expect(withClause(`deck:English ${term}`, kind as (typeof TODAY_KINDS)[number], null)).toBe("deck:English");
+    }
+  });
+
+  it("clears all active Today clauses together while keeping other scope clauses", () => {
+    const query = `deck:English prop:due=0 edited:1 rated:1 ${OVERDUE} added:7`;
+    expect(withoutClauses(query, TODAY_KINDS)).toBe("deck:English added:7");
+  });
+
+  it("formats multiple selected values as 'first +N'", () => {
+    expect(multiValue([])).toBeUndefined();
+    expect(multiValue(["Due today"])).toBe("Due today");
+    expect(multiValue(["Due today", "Edited today"])).toBe("Due today +1");
+    expect(multiValue(["Due today", "Edited today", "Overdue"])).toBe("Due today +2");
   });
 });

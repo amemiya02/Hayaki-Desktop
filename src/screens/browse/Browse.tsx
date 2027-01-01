@@ -100,7 +100,7 @@ import { NoteInspector } from "./NoteInspector";
 import { defaultWidth, editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
-import { withClause, type ClauseKind } from "./scope";
+import { withClause, withoutClauses, type ClauseKind } from "./scope";
 import { BrowseSearch } from "./SearchField";
 import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
@@ -340,6 +340,24 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
       }
       const clause = node ? (await core.buildSearchString(node)).val : null;
       submitSearch(withClause(base, kind, clause));
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
+
+  /** Clears several scope clauses at once (such as all active Today searches). */
+  const clearClauses = async (kinds: readonly ClauseKind[]) => {
+    try {
+      const typed = state.current.text.trim();
+      let base = state.current.active ?? "";
+      if (typed !== base) {
+        try {
+          base = typed ? (await core.buildSearchString(parsable(typed))).val : "";
+        } catch {
+          // Keep the active search.
+        }
+      }
+      submitSearch(withoutClauses(base, kinds));
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -1000,7 +1018,15 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
         </ToolbarButton>
       </ToolbarItems>
 
-      <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} view={viewMenu} />
+      <ScopeBar
+        search={active ?? ""}
+        onClause={(kind, node) => void applyClause(kind, node)}
+        onClearClauses={(kinds) => void clearClauses(kinds)}
+        onFocusTable={() => table.current?.focus()}
+        onSave={() => setSaving(true)}
+        flagLabels={flagLabels}
+        view={viewMenu}
+      />
 
       <div ref={body} className={cn("flex min-h-0 flex-1", below && "flex-col")}>
         <section className="min-h-0 min-w-0 flex-1" aria-label={mode === "notes" ? tr("browsing-notes") : tr("browsing-cards")}>
