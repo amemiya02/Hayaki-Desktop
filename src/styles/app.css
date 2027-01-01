@@ -577,6 +577,23 @@
     background: transparent;
   }
 
+  /*
+   * A notice rises 8px as it fades in and fades where it is. Sonner would move
+   * it by its whole height, for 400ms, in rules that no layer holds.
+   */
+  [data-sonner-toast] {
+    transition:
+      transform var(--dur) var(--ease-out),
+      opacity var(--dur) var(--ease-out) !important;
+  }
+  [data-sonner-toast][data-mounted="false"] {
+    --y: translateY(8px) !important;
+  }
+  [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+    --y: translateY(calc(var(--lift) * var(--offset))) !important;
+    transition: opacity var(--dur-quick) var(--ease-out) !important;
+  }
+
   /* The picture of a layer that has gone (exit-ghost.ts). */
   [data-ghost],
   [data-ghost] * {

@@ -579,7 +579,7 @@ The main window is transparent and asks the OS for a backdrop (`windowEffects` M
 The work area is always opaque `bg`, and so are the Settings and Add windows; only the main window's sidebar shows the backdrop.
 
 ### Shadow Vocabulary
-- **Pop** (`shadow-pop`, values in the sidecar): page menus and popovers, tooltips, page dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts.
+- **Pop** (`shadow-pop`, values in the sidecar): page menus and popovers, tooltips, page dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts. Notices: one line of 40px as wide as its words, at the bottom centre of the window, two at most. A longer one has two lines and then a `title`; only an error and work under way have an icon.
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.

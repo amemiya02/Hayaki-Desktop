@@ -5,7 +5,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
 import { DropdownMenu, Dialog as RadixDialog, Popover, Select, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type SelectHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -831,36 +831,56 @@ export function ProgressDialog({
 
 /* ------------------------------ Toasts ------------------------------ */
 
-/** Sonner, unstyled and dressed in the app's tokens (one floating surface, Pop). */
+/** What a notice had to cut can be read by pointing at it. */
+function tellWhole({ target }: PointerEvent<HTMLElement>) {
+  const text = (target as HTMLElement).closest<HTMLElement>("[data-title], [data-description]");
+  if (text) text.title = text.scrollHeight > text.clientHeight ? text.innerText : "";
+}
+
+/**
+ * Notices: as wide as their words, on one line of 40px, two at most. Sonner
+ * unstyled, in the app's tokens; how they come and go is in app.css.
+ */
 export function AppToaster() {
   useEffect(() => reportUnhandled(), []);
   return (
-    <Toaster
-      position="bottom-center"
-      gap={8}
-      // Sonner centres its loader with position:absolute, so the icon slot is `relative`.
-      icons={{ loading: <Spinner className="text-accent" /> }}
-      toastOptions={{
-        unstyled: true,
-        classNames: {
-          toast:
-            "group flex w-[var(--width)] items-start gap-3 rounded-[10px] border border-line bg-raised px-4 py-3 text-control text-ink shadow-pop",
-          content: "flex min-w-0 flex-1 flex-col gap-0.5",
-          title: "font-medium text-ink",
-          description: "text-caption tabular-nums text-ink-2",
-          icon: "relative flex h-[1lh] w-4 shrink-0 items-center justify-center text-ink-2 [&_svg]:size-4",
-          success: "[&_[data-icon]]:text-due",
-          error: "[&_[data-icon]]:text-danger",
-          warning: "[&_[data-icon]]:text-hard",
-          actionButton:
-            "h-7 shrink-0 self-center rounded-[7px] px-2.5 text-control font-medium text-accent-ink transition-colors duration-[var(--dur-fast)] hover:bg-accent-soft",
-          cancelButton:
-            "h-7 shrink-0 self-center rounded-[7px] px-2.5 text-control font-medium text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover",
-        },
-      }}
-    />
+    <div className="contents" onPointerOver={tellWhole}>
+      <Toaster
+        position="bottom-center"
+        gap={8}
+        expand
+        visibleToasts={2}
+        // Study lifts them over its buttons.
+        offset={{ bottom: TOAST_BOTTOM }}
+        // In a window under 600px Sonner would stretch them from side to side.
+        mobileOffset={{ bottom: TOAST_BOTTOM, left: 0, right: 0 }}
+        style={{ "--width": "min(440px, 100vw - 32px)", fontFamily: "inherit" } as CSSProperties}
+        // The words say that something worked.
+        icons={{ loading: <Spinner />, error: <CircleAlert />, success: null }}
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast:
+              "inset-x-0 mx-auto flex min-h-10 !w-fit max-w-[var(--width)] items-center gap-3 rounded-[10px] border border-line bg-raised px-3.5 py-2 text-control text-ink shadow-pop " +
+              "has-[[data-button]]:pe-1.5 has-[[data-description]]:py-3 has-[[data-description]]:[&_[data-icon]]:self-start",
+            content: "flex min-w-0 flex-col gap-0.5",
+            title: "line-clamp-2 font-medium",
+            description: "tabular line-clamp-2 text-caption text-ink-2",
+            // Sonner centres its loader with position:absolute.
+            icon: "relative grid h-[1lh] w-4 shrink-0 place-items-center text-ink-3 [&_svg]:size-4",
+            error: "[&_[data-icon]]:text-danger",
+            actionButton: TOAST_BUTTON + " text-accent-ink",
+            cancelButton: TOAST_BUTTON + " text-ink-2",
+          },
+        }}
+      />
+    </div>
   );
 }
+
+const TOAST_BOTTOM = "var(--toast-bottom, 20px)";
+const TOAST_BUTTON =
+  "-my-1 h-7 shrink-0 rounded-[7px] px-2.5 text-control font-semibold transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0";
 
 /* ------------------------------ Misc ------------------------------ */
 
