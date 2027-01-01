@@ -98,7 +98,7 @@ export function SyncButton() {
               <Spinner
                 className={cn(
                   "col-start-1 row-start-1 transition-opacity duration-[var(--dur-fast)] ease-standard",
-                  spinning ? "opacity-100" : "opacity-0",
+                  spinning ? "opacity-100" : "opacity-0 animate-none",
                 )}
               />
             </span>

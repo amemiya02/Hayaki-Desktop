@@ -9,7 +9,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 
@@ -84,10 +84,13 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
   const shown = useMemo(() => (entries ?? []).filter((e) => matchesDeck(e.name, filter)), [entries, filter]);
   const names = useMemo(() => shown.map((e) => e.name), [shown]);
   const [fadeRef, fadeStyle] = useScrollFade(`${filter}:${shown.length}`);
-  const setListRef = (node: HTMLUListElement | null) => {
-    list.current = node;
-    fadeRef(node);
-  };
+  const setListRef = useCallback(
+    (node: HTMLUListElement | null) => {
+      list.current = node;
+      fadeRef(node);
+    },
+    [fadeRef],
+  );
 
   // The current Deck is selected on opening; typing selects the first match.
   const focus = filter === "" ? (decks.data?.current ?? null) : null;

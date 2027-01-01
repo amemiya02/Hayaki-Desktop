@@ -247,7 +247,7 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
         {onUndo && <UndoChip onUndo={onUndo} />}
         <AutoAdvanceBadge onTurnOff={() => command({ id: "toggleAutoAdvance" })} />
         <AnswerTimer />
-        <SyncIndicator closedClassName="-ms-1" />
+        <SyncIndicator closedClassName="-ms-[7px]" />
         {/* Never dimmed between Cards: the commands wait for a Card themselves, and nothing flickers. */}
         <FlagButton run={command} />
         <IconButton
@@ -269,7 +269,7 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
     trailing = (
       <>
         {onUndo && <UndoChip onUndo={onUndo} />}
-        <SyncIndicator closedClassName="-ms-1" />
+        <SyncIndicator closedClassName="-ms-[7px]" />
       </>
     );
   }
