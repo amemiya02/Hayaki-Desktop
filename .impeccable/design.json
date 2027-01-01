@@ -1,37 +1,37 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-21T09:59:19.693Z",
+  "generatedAt": "2027-01-01T00:00:00.000Z",
   "title": "Design System: Hayaki Desktop",
   "extensions": {
     "colorMeta": {
       "accent": {
         "role": "primary",
-        "displayName": "Hayaki Teal",
-        "canonical": "#2c776e",
+        "displayName": "Hayaki Slate",
+        "canonical": "#2e4266",
         "tonalRamp": [
-          "#00100d",
-          "#002c28",
-          "#134c46",
-          "#2a6e66",
-          "#4e9087",
-          "#7bb1a9",
-          "#a7d4cd",
-          "#d4f7f1"
+          "#000827",
+          "#122445",
+          "#2e4266",
+          "#4b6187",
+          "#6d84ac",
+          "#8da5cf",
+          "#b3ccf7",
+          "#e6effe"
         ]
       },
       "accent-dark": {
         "role": "primary",
-        "displayName": "Hayaki Teal (Dark)",
-        "canonical": "#7ed6ca",
+        "displayName": "Hayaki Slate (Dark)",
+        "canonical": "#eceef2",
         "tonalRamp": [
-          "#00100d",
-          "#002d28",
-          "#004d46",
-          "#167067",
-          "#419288",
-          "#72b3aa",
-          "#a1d5cd",
-          "#d0f8f2"
+          "#0a0b0e",
+          "#242528",
+          "#414246",
+          "#5f6064",
+          "#818387",
+          "#a3a5a8",
+          "#c9cace",
+          "#eceef2"
         ]
       },
       "on-accent": {
@@ -42,26 +42,26 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "on-accent-dark": {
         "role": "primary",
         "displayName": "On Accent (Dark)",
-        "canonical": "#0f1414",
+        "canonical": "#172033",
         "tonalRamp": [
-          "#090c0c",
-          "#222626",
-          "#3e4343",
-          "#5d6262",
-          "#7e8484",
-          "#a1a6a6",
-          "#c6caca",
-          "#ecefef"
+          "#040a1b",
+          "#1c2538",
+          "#384257",
+          "#556077",
+          "#78839b",
+          "#98a5be",
+          "#becbe5",
+          "#e7efff"
         ]
       },
       "accent-ink": {
@@ -69,128 +69,135 @@
         "displayName": "Accent Ink",
         "canonical": "color-mix(in oklab, var(--accent) 88%, black)",
         "tonalRamp": [
-          "#000f0d",
-          "#062c28",
-          "#1d4b46",
-          "#346d66",
-          "#568e87",
-          "#81b0a9",
-          "#acd2cd",
-          "#d8f6f1"
+          "#010924",
+          "#142442",
+          "#314262",
+          "#4e6183",
+          "#7084a8",
+          "#90a5cb",
+          "#b5cbf2",
+          "#e6efff"
         ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
       "accent-hover": {
         "role": "primary",
         "displayName": "Accent Hover",
         "canonical": "color-mix(in oklab, var(--accent) 90%, var(--ink))",
         "tonalRamp": [
-          "#00100d",
-          "#002c28",
-          "#004b45",
-          "#286a63",
-          "#4b8a83",
-          "#71aba4",
-          "#a5cec8",
-          "#e5f2f0"
+          "#000825",
+          "#132443",
+          "#2f4264",
+          "#4c6184",
+          "#6e84a9",
+          "#8fa6cc",
+          "#b4ccf4",
+          "#e6efff"
         ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
       "accent-hover-dark": {
         "role": "primary",
         "displayName": "Accent Hover (Dark)",
         "canonical": "color-mix(in oklab, var(--accent) 88%, white)",
         "tonalRamp": [
-          "#00110d",
-          "#002e28",
-          "#004c45",
-          "#196c63",
-          "#408c83",
-          "#69ada4",
-          "#a0cfc8",
-          "#e3f2f0"
+          "#0a0b0e",
+          "#242528",
+          "#414246",
+          "#5f6064",
+          "#818387",
+          "#a3a5a8",
+          "#c9cace",
+          "#eceef2"
         ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
+      },
+      "accent-press": {
+        "role": "primary",
+        "displayName": "Accent Press",
+        "canonical": "color-mix(in oklab, var(--accent) 80%, var(--ink))",
+        "tonalRamp": [
+          "#010923",
+          "#162442",
+          "#324262",
+          "#4f6082",
+          "#7184a7",
+          "#91a5ca",
+          "#b7cbf2",
+          "#e6efff"
+        ],
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
+      },
+      "accent-press-dark": {
+        "role": "primary",
+        "displayName": "Accent Press (Dark)",
+        "canonical": "color-mix(in oklab, var(--accent) 86%, var(--bg))",
+        "tonalRamp": [
+          "#090b0e",
+          "#232528",
+          "#404346",
+          "#5e6164",
+          "#818387",
+          "#a2a5a9",
+          "#c8cbcf",
+          "#eceff3"
+        ],
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
       "sidebar": {
         "role": "neutral",
-        "displayName": "Tinted Source List",
-        "canonical": "color-mix(in oklab, var(--accent) 7%, #f2f4f5)",
+        "displayName": "Source List",
+        "canonical": "#e8edf3",
         "tonalRamp": [
-          "#090c0c",
-          "#222626",
-          "#3f4343",
-          "#5d6262",
-          "#7e8484",
-          "#a1a6a6",
-          "#c6caca",
-          "#ecefef"
-        ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+          "#080b0f",
+          "#22262a",
+          "#3f4348",
+          "#5d6166",
+          "#7f8489",
+          "#a0a5ab",
+          "#c6cbd1",
+          "#eaeff5"
+        ]
       },
       "sidebar-dark": {
         "role": "neutral",
-        "displayName": "Tinted Source List (Dark)",
-        "canonical": "color-mix(in oklab, var(--accent) 6%, #1c1e20)",
+        "displayName": "Source List (Dark)",
+        "canonical": "#1b1f27",
         "tonalRamp": [
-          "#090c0c",
-          "#222627",
-          "#3f4344",
-          "#5d6264",
-          "#7e8386",
-          "#a1a6a8",
-          "#c6cacc",
-          "#eceff0"
-        ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+          "#080b12",
+          "#21252d",
+          "#3e424b",
+          "#5c616a",
+          "#7e838d",
+          "#9fa5af",
+          "#c5cbd6",
+          "#e9effa"
+        ]
       },
       "sidebar-black": {
         "role": "neutral",
-        "displayName": "Tinted Source List (Black)",
-        "canonical": "color-mix(in oklab, var(--accent) 5%, #0b0c0d)",
+        "displayName": "Source List (Black)",
+        "canonical": "#0b0d10",
         "tonalRamp": [
-          "#0a0c0c",
-          "#232626",
-          "#3f4343",
-          "#5e6262",
-          "#7f8383",
-          "#a2a6a6",
-          "#c6caca",
-          "#ecefef"
-        ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+          "#090b0e",
+          "#232529",
+          "#404346",
+          "#5e6165",
+          "#808388",
+          "#a2a5a9",
+          "#c8cbcf",
+          "#ebeff3"
+        ]
       },
       "sidebar-material": {
         "role": "neutral",
         "displayName": "Sidebar Material",
-        "canonical": "color-mix(in oklab, var(--accent) 7%, rgb(242 244 245 / 0.55))",
-        "tonalRamp": [
-          "#00100d",
-          "#002d28",
-          "#004c44",
-          "#1d6b62",
-          "#438c82",
-          "#6bada3",
-          "#a2cfc8",
-          "#e4f2f0"
-        ],
-        "note": "Translucent: applies only when the document carries data-material (Mica on Windows 11, vibrancy on macOS) and the Appearance is not Black. The ramp is of the accent."
+        "canonical": "rgb(232 237 243 / 0.62)"
       },
       "sidebar-material-dark": {
         "role": "neutral",
         "displayName": "Sidebar Material (Dark)",
-        "canonical": "color-mix(in oklab, var(--accent) 7%, rgb(28 30 32 / 0.45))",
-        "tonalRamp": [
-          "#00110e",
-          "#002f28",
-          "#004e45",
-          "#006d64",
-          "#328e84",
-          "#5fafa4",
-          "#9bd1c8",
-          "#e2f3f0"
-        ],
-        "note": "Translucent: applies only when the document carries data-material (Mica on Windows 11, vibrancy on macOS) and the Appearance is not Black. The ramp is of the accent."
+        "canonical": "rgb(27 31 39 / 0.55)"
       },
       "bg": {
         "role": "neutral",
@@ -200,10 +207,10 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
@@ -215,41 +222,41 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "surface-2": {
         "role": "neutral",
         "displayName": "Recessed",
-        "canonical": "#f6f7f8",
+        "canonical": "#f3f5f8",
         "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#414243",
-          "#606162",
-          "#818283",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
+          "#0a0b0d",
+          "#242527",
+          "#414245",
+          "#5f6063",
+          "#818386",
+          "#a3a5a7",
+          "#c9cbcd",
+          "#edeff1"
         ]
       },
       "surface-3": {
         "role": "neutral",
         "displayName": "Deep Recessed",
-        "canonical": "#eef0f2",
+        "canonical": "#e9edf2",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a7",
-          "#c8c9ca",
-          "#edeeef"
+          "#090b0f",
+          "#232529",
+          "#3f4347",
+          "#5d6165",
+          "#808388",
+          "#a1a5aa",
+          "#c7cbd0",
+          "#ebeff4"
         ]
       },
       "raised": {
@@ -260,86 +267,163 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#e4e7ea",
+        "canonical": "#dce1e8",
         "tonalRamp": [
-          "#0a0b0c",
-          "#242527",
-          "#404244",
-          "#5f6164",
-          "#808385",
-          "#a3a5a7",
-          "#c7c9cb",
-          "#edeff0"
+          "#080b10",
+          "#22262b",
+          "#3f4348",
+          "#5c6167",
+          "#7f848a",
+          "#a0a5ac",
+          "#c6cbd2",
+          "#eaeff6"
         ]
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Strong Hairline",
-        "canonical": "#d3d8dc",
+        "canonical": "#c5ccd6",
         "tonalRamp": [
-          "#0a0b0d",
-          "#232527",
-          "#3f4245",
-          "#5e6265",
-          "#7f8386",
-          "#a2a5a8",
-          "#c6c9cc",
-          "#eceff1"
+          "#070b12",
+          "#20262d",
+          "#3d434b",
+          "#5b616a",
+          "#7d848d",
+          "#9ea5af",
+          "#c4cbd5",
+          "#e8eff9"
         ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selection",
+        "canonical": "#e3e8f1",
+        "tonalRamp": [
+          "#080b11",
+          "#22252c",
+          "#3f434a",
+          "#5c6168",
+          "#7f838b",
+          "#a0a5ad",
+          "#c6cbd3",
+          "#eaeff8"
+        ]
+      },
+      "selected-idle": {
+        "role": "neutral",
+        "displayName": "Idle Selection",
+        "canonical": "#eceff3",
+        "tonalRamp": [
+          "#090b0e",
+          "#232528",
+          "#404346",
+          "#5e6164",
+          "#818387",
+          "#a2a5a8",
+          "#c8cbcf",
+          "#eceff3"
+        ]
+      },
+      "highlight": {
+        "role": "neutral",
+        "displayName": "Highlight",
+        "canonical": "#e3e8f1",
+        "tonalRamp": [
+          "#080b11",
+          "#22252c",
+          "#3f434a",
+          "#5c6168",
+          "#7f838b",
+          "#a0a5ad",
+          "#c6cbd3",
+          "#eaeff8"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "color-mix(in oklab, var(--ink) 6%, transparent)",
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
+      },
+      "press": {
+        "role": "neutral",
+        "displayName": "Press",
+        "canonical": "color-mix(in oklab, var(--ink) 10%, transparent)",
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
+      },
+      "sidebar-hover": {
+        "role": "neutral",
+        "displayName": "Sidebar Hover",
+        "canonical": "rgb(16 24 32 / 0.045)"
+      },
+      "sidebar-press": {
+        "role": "neutral",
+        "displayName": "Sidebar Press",
+        "canonical": "rgb(16 24 32 / 0.08)"
+      },
+      "sidebar-selected": {
+        "role": "neutral",
+        "displayName": "Sidebar Selection",
+        "canonical": "rgb(16 24 32 / 0.10)"
+      },
+      "sidebar-selected-idle": {
+        "role": "neutral",
+        "displayName": "Idle Sidebar Selection",
+        "canonical": "rgb(16 24 32 / 0.06)"
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#1b1e20",
+        "canonical": "#141922",
         "tonalRamp": [
-          "#0a0b0c",
-          "#232527",
-          "#404244",
-          "#5e6264",
-          "#7f8385",
-          "#a2a5a8",
-          "#c7c9cb",
-          "#edeff0"
+          "#070b13",
+          "#20252f",
+          "#3d434d",
+          "#5a616c",
+          "#7d838f",
+          "#9ea5b1",
+          "#c4cbd8",
+          "#e7effc"
         ]
       },
       "ink-2": {
         "role": "neutral",
         "displayName": "Secondary Ink",
-        "canonical": "#555c62",
+        "canonical": "#4a5262",
         "tonalRamp": [
-          "#090b0e",
-          "#222629",
-          "#3e4347",
-          "#5c6268",
-          "#7c8389",
-          "#a0a6ab",
-          "#c5cace",
-          "#ebeff3"
+          "#060b17",
+          "#1e2533",
+          "#3b4252",
+          "#586171",
+          "#7b8395",
+          "#9ca5b7",
+          "#c1cbde",
+          "#e7efff"
         ]
       },
       "ink-3": {
         "role": "neutral",
         "displayName": "Muted Ink",
-        "canonical": "#6f777d",
+        "canonical": "#5f6777",
         "tonalRamp": [
-          "#090c0e",
-          "#212629",
-          "#3d4347",
-          "#5b6268",
-          "#7c8389",
-          "#9fa6ab",
-          "#c4cace",
-          "#ebeff2"
+          "#060b17",
+          "#1f2533",
+          "#3b4251",
+          "#596170",
+          "#7b8394",
+          "#9ca5b6",
+          "#c2cbdd",
+          "#e7efff"
         ]
       },
       "knob": {
@@ -348,163 +432,233 @@
         "canonical": "#ffffff",
         "tonalRamp": [
           "#0b0b0b",
-          "#242424",
-          "#404040",
-          "#5d5d5d",
-          "#7d7d7d",
-          "#9e9e9e",
-          "#c4c4c4",
+          "#252525",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "thumb": {
+        "role": "neutral",
+        "displayName": "Chosen Segment",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "bg-dark": {
         "role": "neutral",
         "displayName": "Bg Dark",
-        "canonical": "#141516",
+        "canonical": "#171b22",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606162",
-          "#818284",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
+          "#080b12",
+          "#21252d",
+          "#3e434b",
+          "#5c6169",
+          "#7e838c",
+          "#9fa5ae",
+          "#c5cbd5",
+          "#e9eff9"
         ]
       },
       "surface-dark": {
         "role": "neutral",
         "displayName": "Surface Dark",
-        "canonical": "#17191a",
+        "canonical": "#171b22",
         "tonalRamp": [
-          "#0a0b0c",
-          "#242526",
-          "#404243",
-          "#5f6263",
-          "#808384",
-          "#a3a5a6",
-          "#c8c9ca",
-          "#edefef"
+          "#080b12",
+          "#21252d",
+          "#3e434b",
+          "#5c6169",
+          "#7e838c",
+          "#9fa5ae",
+          "#c5cbd5",
+          "#e9eff9"
         ]
       },
       "surface-2-dark": {
         "role": "neutral",
         "displayName": "Surface 2 Dark",
-        "canonical": "#1e2022",
+        "canonical": "#1f242d",
         "tonalRamp": [
-          "#0a0b0c",
-          "#242526",
-          "#404244",
-          "#5f6164",
-          "#808385",
-          "#a3a5a7",
-          "#c7c9cb",
-          "#edeff0"
+          "#070b13",
+          "#20252e",
+          "#3d434c",
+          "#5b616b",
+          "#7d838f",
+          "#9ea5b1",
+          "#c4cbd7",
+          "#e8effb"
         ]
       },
       "surface-3-dark": {
         "role": "neutral",
         "displayName": "Surface 3 Dark",
-        "canonical": "#26292b",
+        "canonical": "#272d38",
         "tonalRamp": [
-          "#0a0b0c",
-          "#232527",
-          "#404244",
-          "#5e6264",
-          "#7f8385",
-          "#a2a5a7",
-          "#c7c9cb",
-          "#edeff0"
+          "#070b14",
+          "#202530",
+          "#3c434e",
+          "#5a616d",
+          "#7c8391",
+          "#9da5b3",
+          "#c3cbd9",
+          "#e7effe"
         ]
       },
       "raised-dark": {
         "role": "neutral",
         "displayName": "Raised Dark",
-        "canonical": "#222527",
+        "canonical": "#222833",
         "tonalRamp": [
-          "#0a0b0c",
-          "#232527",
-          "#404244",
-          "#5e6264",
-          "#7f8385",
-          "#a2a5a7",
-          "#c7c9cb",
-          "#edeff0"
+          "#060b15",
+          "#1f2530",
+          "#3c434f",
+          "#5a616d",
+          "#7c8391",
+          "#9da5b3",
+          "#c3cbd9",
+          "#e7effe"
         ]
       },
       "line-dark": {
         "role": "neutral",
         "displayName": "Line Dark",
-        "canonical": "#2a2d30",
+        "canonical": "#2c323d",
         "tonalRamp": [
-          "#0a0b0d",
-          "#232527",
-          "#404245",
-          "#5e6265",
-          "#7f8386",
-          "#a2a5a8",
-          "#c7c9cc",
-          "#edeff1"
+          "#070b14",
+          "#202530",
+          "#3c434e",
+          "#5a616d",
+          "#7c8390",
+          "#9da5b2",
+          "#c3cbd9",
+          "#e7effd"
         ]
       },
       "line-strong-dark": {
         "role": "neutral",
         "displayName": "Line Strong Dark",
-        "canonical": "#383c40",
+        "canonical": "#3a414d",
         "tonalRamp": [
-          "#0a0b0d",
-          "#232528",
-          "#3f4246",
-          "#5e6266",
-          "#7f8387",
-          "#a2a5a9",
-          "#c6c9cd",
-          "#eceff1"
+          "#060b15",
+          "#1f2530",
+          "#3c434f",
+          "#59616e",
+          "#7c8491",
+          "#9da5b3",
+          "#c2cbda",
+          "#e6effe"
         ]
+      },
+      "selected-dark": {
+        "role": "neutral",
+        "displayName": "Selection (Dark)",
+        "canonical": "#2a3242",
+        "tonalRamp": [
+          "#050b18",
+          "#1e2534",
+          "#3a4253",
+          "#586172",
+          "#7a8396",
+          "#9ba5b9",
+          "#c0cbdf",
+          "#e7efff"
+        ]
+      },
+      "selected-idle-dark": {
+        "role": "neutral",
+        "displayName": "Idle Selection (Dark)",
+        "canonical": "#232934",
+        "tonalRamp": [
+          "#060b15",
+          "#1f2530",
+          "#3c434e",
+          "#5a616d",
+          "#7c8391",
+          "#9da5b3",
+          "#c3cbd9",
+          "#e7effe"
+        ]
+      },
+      "highlight-dark": {
+        "role": "neutral",
+        "displayName": "Highlight (Dark)",
+        "canonical": "#333c4e",
+        "tonalRamp": [
+          "#050b19",
+          "#1d2536",
+          "#394255",
+          "#576174",
+          "#798398",
+          "#9aa5ba",
+          "#bfcbe1",
+          "#e6efff"
+        ]
+      },
+      "hover-dark": {
+        "role": "neutral",
+        "displayName": "Hover (Dark)",
+        "canonical": "rgb(255 255 255 / 0.08)"
+      },
+      "press-dark": {
+        "role": "neutral",
+        "displayName": "Press (Dark)",
+        "canonical": "rgb(255 255 255 / 0.12)"
       },
       "ink-dark": {
         "role": "neutral",
         "displayName": "Ink Dark",
-        "canonical": "#e8eaeb",
+        "canonical": "#eceff4",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606162",
-          "#818283",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
+          "#090b0e",
+          "#232529",
+          "#404246",
+          "#5e6065",
+          "#818388",
+          "#a2a5a9",
+          "#c8cbcf",
+          "#eceff4"
         ]
       },
       "ink-2-dark": {
         "role": "neutral",
         "displayName": "Ink 2 Dark",
-        "canonical": "#b2b8bc",
+        "canonical": "#b4bbc7",
         "tonalRamp": [
-          "#090b0d",
-          "#232527",
-          "#3f4345",
-          "#5d6265",
-          "#7e8387",
-          "#a1a6a9",
-          "#c6cacc",
-          "#eceff1"
+          "#070b13",
+          "#20252f",
+          "#3d434d",
+          "#5b616b",
+          "#7d848f",
+          "#9ea5b1",
+          "#c4cbd7",
+          "#e8effb"
         ]
       },
       "ink-3-dark": {
         "role": "neutral",
         "displayName": "Ink 3 Dark",
-        "canonical": "#959ca1",
+        "canonical": "#9aa2af",
         "tonalRamp": [
-          "#090b0d",
-          "#222628",
-          "#3e4346",
-          "#5c6266",
-          "#7d8388",
-          "#a0a6aa",
-          "#c5cacd",
-          "#ebeff2"
+          "#060b14",
+          "#1f2630",
+          "#3c434e",
+          "#5a616d",
+          "#7c8490",
+          "#9da5b2",
+          "#c3cbd9",
+          "#e6effd"
         ]
       },
       "knob-dark": {
@@ -512,14 +666,29 @@
         "displayName": "Switch Knob (Dark)",
         "canonical": "#f4f5f6",
         "tonalRamp": [
-          "#0b0b0b",
-          "#232425",
-          "#3f4041",
-          "#5d5e5e",
-          "#7c7d7e",
-          "#9e9e9f",
-          "#c3c4c5",
-          "#eeeeef"
+          "#0b0b0c",
+          "#252526",
+          "#424243",
+          "#606061",
+          "#828384",
+          "#a4a5a5",
+          "#cacacb",
+          "#edeeef"
+        ]
+      },
+      "thumb-dark": {
+        "role": "neutral",
+        "displayName": "Chosen Segment (Dark)",
+        "canonical": "#434b59",
+        "tonalRamp": [
+          "#060b16",
+          "#1e2532",
+          "#3b4350",
+          "#58616f",
+          "#7b8493",
+          "#9ca5b5",
+          "#c1cbdc",
+          "#e6efff"
         ]
       },
       "bg-black": {
@@ -530,86 +699,161 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "surface-black": {
+        "role": "neutral",
+        "displayName": "Surface Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "surface-2-black": {
         "role": "neutral",
         "displayName": "Surface 2 Black",
-        "canonical": "#0f1011",
+        "canonical": "#0e1014",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606162",
-          "#818284",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
+          "#090b0f",
+          "#23252a",
+          "#404247",
+          "#5e6066",
+          "#808389",
+          "#a2a5aa",
+          "#c7cbd0",
+          "#ebeef5"
         ]
       },
       "surface-3-black": {
         "role": "neutral",
         "displayName": "Surface 3 Black",
-        "canonical": "#18191b",
+        "canonical": "#171a20",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606163",
-          "#818285",
-          "#a4a5a7",
-          "#c8c9cb",
-          "#eeeef0"
+          "#090b11",
+          "#22252c",
+          "#3f4249",
+          "#5d6068",
+          "#7f838b",
+          "#a1a5ad",
+          "#c6cbd3",
+          "#eaeff7"
         ]
       },
       "raised-black": {
         "role": "neutral",
         "displayName": "Raised Black",
-        "canonical": "#141516",
+        "canonical": "#12151a",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606162",
-          "#818284",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
+          "#090b10",
+          "#22252b",
+          "#3f4348",
+          "#5d6167",
+          "#7f838a",
+          "#a1a5ac",
+          "#c6cbd2",
+          "#eaeff6"
+        ]
+      },
+      "thumb-black": {
+        "role": "neutral",
+        "displayName": "Chosen Segment (Black)",
+        "canonical": "#3a404a",
+        "tonalRamp": [
+          "#070b13",
+          "#20252f",
+          "#3d434d",
+          "#5a616c",
+          "#7d848f",
+          "#9ea5b1",
+          "#c4cbd7",
+          "#e7effc"
         ]
       },
       "line-black": {
         "role": "neutral",
         "displayName": "Line Black",
-        "canonical": "#222426",
+        "canonical": "#23272e",
         "tonalRamp": [
-          "#0a0b0c",
-          "#242526",
-          "#404244",
-          "#5f6164",
-          "#808385",
-          "#a3a5a7",
-          "#c8c9cb",
-          "#edeff0"
+          "#080b11",
+          "#21252c",
+          "#3e434a",
+          "#5c6169",
+          "#7e838c",
+          "#a0a5ae",
+          "#c5cbd4",
+          "#e9eff8"
         ]
       },
       "line-strong-black": {
         "role": "neutral",
         "displayName": "Line Strong Black",
-        "canonical": "#2e3134",
+        "canonical": "#30353d",
         "tonalRamp": [
-          "#0a0b0c",
-          "#232527",
-          "#404245",
-          "#5e6265",
-          "#7f8386",
-          "#a2a5a8",
-          "#c7c9cc",
-          "#edeff1"
+          "#070b12",
+          "#21252d",
+          "#3d434b",
+          "#5b616a",
+          "#7e848d",
+          "#9fa5af",
+          "#c5cbd5",
+          "#e8eff9"
+        ]
+      },
+      "selected-black": {
+        "role": "neutral",
+        "displayName": "Selection (Black)",
+        "canonical": "#20252f",
+        "tonalRamp": [
+          "#070b14",
+          "#20252f",
+          "#3d424d",
+          "#5b616c",
+          "#7d8390",
+          "#9ea5b2",
+          "#c4cbd8",
+          "#e8effd"
+        ]
+      },
+      "selected-idle-black": {
+        "role": "neutral",
+        "displayName": "Idle Selection (Black)",
+        "canonical": "#16191f",
+        "tonalRamp": [
+          "#080b11",
+          "#22252c",
+          "#3f4249",
+          "#5d6068",
+          "#7f838b",
+          "#a1a5ad",
+          "#c6cbd3",
+          "#eaeff7"
+        ]
+      },
+      "highlight-black": {
+        "role": "neutral",
+        "displayName": "Highlight (Black)",
+        "canonical": "#262d3a",
+        "tonalRamp": [
+          "#060b16",
+          "#1f2532",
+          "#3b4350",
+          "#59616f",
+          "#7b8493",
+          "#9ca5b5",
+          "#c2cbdc",
+          "#e6efff"
         ]
       },
       "canvas": {
@@ -620,26 +864,26 @@
           "#0b0b0b",
           "#252525",
           "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
       "canvas-dark": {
         "role": "neutral",
         "displayName": "Study Canvas (Dark)",
-        "canonical": "#17191a",
+        "canonical": "#171b22",
         "tonalRamp": [
-          "#0a0b0c",
-          "#242526",
-          "#404243",
-          "#5f6263",
-          "#808384",
-          "#a3a5a6",
-          "#c8c9ca",
-          "#edefef"
+          "#080b12",
+          "#21252d",
+          "#3e434b",
+          "#5c6169",
+          "#7e838c",
+          "#9fa5ae",
+          "#c5cbd5",
+          "#e9eff9"
         ]
       },
       "count-new": {
@@ -647,14 +891,14 @@
         "displayName": "Anki New Blue",
         "canonical": "#1f5bc4",
         "tonalRamp": [
-          "#00052e",
+          "#000825",
           "#001f5a",
-          "#103c89",
-          "#255bbc",
-          "#467fe2",
-          "#72a4fb",
-          "#a0caff",
-          "#cef0ff"
+          "#003996",
+          "#1d59c2",
+          "#417eeb",
+          "#6fa4fe",
+          "#aeccfe",
+          "#e7effd"
         ]
       },
       "count-learn": {
@@ -662,14 +906,14 @@
         "displayName": "Anki Learning Red",
         "canonical": "#b3261e",
         "tonalRamp": [
-          "#260000",
-          "#4f0000",
-          "#7c130e",
-          "#ab2c23",
-          "#d35245",
-          "#f08072",
-          "#ffad9f",
-          "#ffd9cd"
+          "#1f0000",
+          "#4d0101",
+          "#810304",
+          "#af211a",
+          "#d94d40",
+          "#ff7262",
+          "#feb6ab",
+          "#ffe9e5"
         ]
       },
       "count-due": {
@@ -677,14 +921,14 @@
         "displayName": "Anki Due Green",
         "canonical": "#1b6e3a",
         "tonalRamp": [
-          "#001101",
-          "#002e11",
-          "#124f29",
-          "#2a7241",
-          "#4e9462",
-          "#7bb589",
-          "#a7d7b2",
-          "#d4fadc"
+          "#001004",
+          "#002e12",
+          "#035125",
+          "#20723e",
+          "#499660",
+          "#6bb980",
+          "#91e0a5",
+          "#c7ffd3"
         ]
       },
       "mature": {
@@ -692,14 +936,14 @@
         "displayName": "Mature Green",
         "canonical": "#0e4a26",
         "tonalRamp": [
-          "#001003",
-          "#0c2c17",
-          "#234c30",
-          "#3b6e4b",
-          "#5d906b",
-          "#86b291",
-          "#b0d4b8",
-          "#dbf7e1"
+          "#001004",
+          "#012e13",
+          "#154f2b",
+          "#376e48",
+          "#5a926a",
+          "#7bb48a",
+          "#a0dbaf",
+          "#c7ffd4"
         ]
       },
       "answer-again": {
@@ -707,14 +951,14 @@
         "displayName": "Again",
         "canonical": "#b3261e",
         "tonalRamp": [
-          "#260000",
-          "#4f0000",
-          "#7c130e",
-          "#ab2c23",
-          "#d35245",
-          "#f08072",
-          "#ffad9f",
-          "#ffd9cd"
+          "#1f0000",
+          "#4d0101",
+          "#810304",
+          "#af211a",
+          "#d94d40",
+          "#ff7262",
+          "#feb6ab",
+          "#ffe9e5"
         ]
       },
       "answer-hard": {
@@ -722,14 +966,14 @@
         "displayName": "Hard Amber",
         "canonical": "#7a5900",
         "tonalRamp": [
-          "#150800",
-          "#342100",
-          "#563d00",
-          "#7a5c15",
-          "#9d7d3c",
-          "#bda16c",
-          "#ddc69a",
-          "#ffecca"
+          "#110a00",
+          "#322200",
+          "#563e00",
+          "#7b5a02",
+          "#a07d35",
+          "#c39f57",
+          "#eac57d",
+          "#ffecc9"
         ]
       },
       "answer-good": {
@@ -737,14 +981,14 @@
         "displayName": "Good",
         "canonical": "#1b6e3a",
         "tonalRamp": [
-          "#001101",
-          "#002e11",
-          "#124f29",
-          "#2a7241",
-          "#4e9462",
-          "#7bb589",
-          "#a7d7b2",
-          "#d4fadc"
+          "#001004",
+          "#002e12",
+          "#035125",
+          "#20723e",
+          "#499660",
+          "#6bb980",
+          "#91e0a5",
+          "#c7ffd3"
         ]
       },
       "answer-easy": {
@@ -752,14 +996,14 @@
         "displayName": "Easy",
         "canonical": "#1f5bc4",
         "tonalRamp": [
-          "#00052e",
+          "#000825",
           "#001f5a",
-          "#103c89",
-          "#255bbc",
-          "#467fe2",
-          "#72a4fb",
-          "#a0caff",
-          "#cef0ff"
+          "#003996",
+          "#1d59c2",
+          "#417eeb",
+          "#6fa4fe",
+          "#aeccfe",
+          "#e7effd"
         ]
       },
       "count-new-dark": {
@@ -767,14 +1011,14 @@
         "displayName": "Count New Dark",
         "canonical": "#a8c7fa",
         "tonalRamp": [
-          "#030b1b",
-          "#16253e",
-          "#2e4263",
-          "#48628b",
-          "#6983af",
-          "#8fa6cd",
-          "#b6caeb",
-          "#e0f0ff"
+          "#000925",
+          "#0c234b",
+          "#28426c",
+          "#46618e",
+          "#6784b3",
+          "#88a6d7",
+          "#adccfe",
+          "#e5efff"
         ]
       },
       "count-learn-dark": {
@@ -782,14 +1026,14 @@
         "displayName": "Count Learn Dark",
         "canonical": "#f2b8b5",
         "tonalRamp": [
-          "#170505",
-          "#371c1b",
-          "#5b3635",
-          "#815351",
-          "#a57471",
-          "#c49896",
-          "#e4bfbd",
-          "#ffe6e4"
+          "#1f0002",
+          "#401516",
+          "#623332",
+          "#83514f",
+          "#a87371",
+          "#cc9492",
+          "#f4bab7",
+          "#ffe9e7"
         ]
       },
       "count-due-dark": {
@@ -797,14 +1041,14 @@
         "displayName": "Count Due Dark",
         "canonical": "#8bd8a0",
         "tonalRamp": [
-          "#001102",
-          "#002e13",
-          "#144f2a",
-          "#2b7143",
-          "#4f9463",
-          "#7bb58b",
-          "#a8d7b3",
-          "#d5fadd"
+          "#001004",
+          "#012e13",
+          "#025126",
+          "#227240",
+          "#4a9662",
+          "#6cb882",
+          "#92dfa7",
+          "#c6ffd4"
         ]
       },
       "mature-dark": {
@@ -812,14 +1056,14 @@
         "displayName": "Mature Dark",
         "canonical": "#3f9c5f",
         "tonalRamp": [
-          "#001201",
-          "#002f0f",
-          "#005026",
-          "#19743e",
-          "#42965e",
-          "#73b786",
-          "#a2d9af",
-          "#d0fbda"
+          "#001004",
+          "#012e13",
+          "#005126",
+          "#03743a",
+          "#3b995c",
+          "#60bb7c",
+          "#87e3a1",
+          "#c6ffd4"
         ]
       },
       "answer-hard-dark": {
@@ -827,14 +1071,134 @@
         "displayName": "Answer Hard Dark",
         "canonical": "#f0c36d",
         "tonalRamp": [
-          "#170700",
-          "#362000",
-          "#5a3c00",
-          "#7f5a00",
-          "#a27b29",
-          "#c1a060",
-          "#e1c592",
-          "#ffecc4"
+          "#110a00",
+          "#322201",
+          "#563e02",
+          "#7c5a02",
+          "#a67b1d",
+          "#c99d46",
+          "#f0c36d",
+          "#ffecca"
+        ]
+      },
+      "answer-again-fill-dark": {
+        "role": "secondary",
+        "displayName": "Again Fill (Dark)",
+        "canonical": "#3d2629",
+        "tonalRamp": [
+          "#170508",
+          "#341e21",
+          "#533b3e",
+          "#73585b",
+          "#977b7e",
+          "#b99c9f",
+          "#e0c2c5",
+          "#ffe8ea"
+        ]
+      },
+      "answer-hard-fill-dark": {
+        "role": "secondary",
+        "displayName": "Hard Fill (Dark)",
+        "canonical": "#362f20",
+        "tonalRamp": [
+          "#100a01",
+          "#2b2416",
+          "#494232",
+          "#67604f",
+          "#8a8271",
+          "#aca492",
+          "#d2cab7",
+          "#f7eeda"
+        ]
+      },
+      "answer-good-fill-dark": {
+        "role": "secondary",
+        "displayName": "Good Fill (Dark)",
+        "canonical": "#1c322b",
+        "tonalRamp": [
+          "#000f0a",
+          "#142a23",
+          "#314840",
+          "#4f665e",
+          "#718a81",
+          "#92aba2",
+          "#b7d1c8",
+          "#dbf6ec"
+        ]
+      },
+      "answer-easy-fill-dark": {
+        "role": "secondary",
+        "displayName": "Easy Fill (Dark)",
+        "canonical": "#203049",
+        "tonalRamp": [
+          "#010a20",
+          "#16253d",
+          "#32435d",
+          "#4f617d",
+          "#7184a2",
+          "#92a6c5",
+          "#b7ccec",
+          "#e5effe"
+        ]
+      },
+      "answer-again-fill-black": {
+        "role": "secondary",
+        "displayName": "Again Fill (Black)",
+        "canonical": "#301416",
+        "tonalRamp": [
+          "#1a0305",
+          "#381b1d",
+          "#58383a",
+          "#785657",
+          "#9d7879",
+          "#c09a9a",
+          "#e7bfc0",
+          "#ffe8e9"
+        ]
+      },
+      "answer-hard-fill-black": {
+        "role": "secondary",
+        "displayName": "Hard Fill (Black)",
+        "canonical": "#291f08",
+        "tonalRamp": [
+          "#110a00",
+          "#2e240d",
+          "#4c412a",
+          "#6b5f47",
+          "#8e8268",
+          "#b0a389",
+          "#d6c9ae",
+          "#fbedd1"
+        ]
+      },
+      "answer-good-fill-black": {
+        "role": "secondary",
+        "displayName": "Good Fill (Black)",
+        "canonical": "#0a2114",
+        "tonalRamp": [
+          "#000f05",
+          "#142b1d",
+          "#31493a",
+          "#4f6757",
+          "#718b7a",
+          "#92ac9b",
+          "#b7d3c0",
+          "#daf7e4"
+        ]
+      },
+      "answer-easy-fill-black": {
+        "role": "secondary",
+        "displayName": "Easy Fill (Black)",
+        "canonical": "#101f38",
+        "tonalRamp": [
+          "#010a21",
+          "#16253f",
+          "#32435e",
+          "#4f617f",
+          "#7184a3",
+          "#92a6c6",
+          "#b7cced",
+          "#e6effe"
         ]
       },
       "stat-relearn": {
@@ -842,32 +1206,32 @@
         "displayName": "Relearning Series",
         "canonical": "color-mix(in oklab, var(--count-learn) 50%, var(--surface))",
         "tonalRamp": [
-          "#1c0202",
-          "#41120d",
-          "#672a23",
-          "#894940",
-          "#ac685f",
-          "#cc8b81",
-          "#e7b7af",
-          "#fbeae7"
+          "#1f0000",
+          "#470d08",
+          "#6a2d26",
+          "#8c4c43",
+          "#b26e64",
+          "#d78f85",
+          "#feb5aa",
+          "#ffe9e5"
         ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
       "stat-filtered": {
         "role": "secondary",
         "displayName": "Filtered Reviews Series",
         "canonical": "color-mix(in oklab, var(--ink) 26%, var(--surface))",
         "tonalRamp": [
-          "#0b0b0c",
-          "#232425",
-          "#3f4041",
-          "#5d5e5e",
-          "#7c7d7e",
-          "#9d9e9f",
-          "#c3c4c5",
-          "#eeeeef"
+          "#0a0b0d",
+          "#242528",
+          "#414245",
+          "#5f6063",
+          "#818386",
+          "#a3a5a8",
+          "#c9cbce",
+          "#eceff2"
         ],
-        "note": "The frontmatter hex is this formula resolved for the Hayaki Theme; the formula is normative."
+        "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
       "stat-relearn-dark": {
         "role": "secondary",
@@ -875,13 +1239,13 @@
         "canonical": "#cf7a74",
         "tonalRamp": [
           "#1f0001",
-          "#46090b",
-          "#6d2221",
-          "#90423e",
-          "#b4625d",
-          "#d58680",
-          "#eeb3ae",
-          "#fde9e7"
+          "#4d0007",
+          "#712524",
+          "#944541",
+          "#bb6863",
+          "#e08983",
+          "#ffb5ae",
+          "#fee9e7"
         ]
       },
       "stat-filtered-dark": {
@@ -889,14 +1253,14 @@
         "displayName": "Filtered Reviews Series (Dark and Black)",
         "canonical": "#7d8285",
         "tonalRamp": [
-          "#090b0d",
-          "#212527",
-          "#3c4043",
-          "#5a5e61",
-          "#797e81",
-          "#9a9fa2",
-          "#c1c5c7",
-          "#edefef"
+          "#080c0e",
+          "#222628",
+          "#3f4346",
+          "#5c6164",
+          "#7f8487",
+          "#a0a5a9",
+          "#c6cbcf",
+          "#eaeff3"
         ]
       },
       "danger": {
@@ -904,14 +1268,14 @@
         "displayName": "Danger",
         "canonical": "#b3261e",
         "tonalRamp": [
-          "#260000",
-          "#4f0000",
-          "#7c130e",
-          "#ab2c23",
-          "#d35245",
-          "#f08072",
-          "#ffad9f",
-          "#ffd9cd"
+          "#1f0000",
+          "#4d0101",
+          "#810304",
+          "#af211a",
+          "#d94d40",
+          "#ff7262",
+          "#feb6ab",
+          "#ffe9e5"
         ]
       },
       "on-danger": {
@@ -920,12 +1284,12 @@
         "canonical": "#ffffff",
         "tonalRamp": [
           "#0b0b0b",
-          "#242424",
-          "#404040",
-          "#5d5d5d",
-          "#7d7d7d",
-          "#9e9e9e",
-          "#c4c4c4",
+          "#252525",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
           "#eeeeee"
         ]
       },
@@ -934,14 +1298,14 @@
         "displayName": "Danger (Dark)",
         "canonical": "#f2b8b5",
         "tonalRamp": [
-          "#170505",
-          "#371c1b",
-          "#5b3635",
-          "#815351",
-          "#a57471",
-          "#c49896",
-          "#e4bfbd",
-          "#ffe6e4"
+          "#1f0002",
+          "#401516",
+          "#623332",
+          "#83514f",
+          "#a87371",
+          "#cc9492",
+          "#f4bab7",
+          "#ffe9e7"
         ]
       },
       "on-danger-dark": {
@@ -949,14 +1313,14 @@
         "displayName": "On Danger (Dark)",
         "canonical": "#3b0f0c",
         "tonalRamp": [
-          "#190403",
-          "#3c1713",
-          "#60302b",
-          "#814e48",
-          "#a36d66",
-          "#c48f88",
-          "#e0bab4",
-          "#f8ebe9"
+          "#1f0000",
+          "#411511",
+          "#63332d",
+          "#84514a",
+          "#a9736c",
+          "#cd948d",
+          "#f5bab2",
+          "#fee9e6"
         ]
       },
       "marked": {
@@ -964,14 +1328,14 @@
         "displayName": "Marked Indigo",
         "canonical": "#5b52cf",
         "tonalRamp": [
-          "#0a0035",
-          "#20006c",
-          "#37209d",
-          "#5145c2",
-          "#6e68e7",
-          "#8e8eff",
-          "#b6bbff",
-          "#e9ecff"
+          "#09002f",
+          "#21026d",
+          "#3a23a0",
+          "#5449c5",
+          "#736fee",
+          "#9597ff",
+          "#c1c5fd",
+          "#ebedfe"
         ]
       },
       "suspended": {
@@ -979,14 +1343,14 @@
         "displayName": "Suspended Yellow",
         "canonical": "#a67c00",
         "tonalRamp": [
-          "#180600",
-          "#3b1c00",
-          "#5d3600",
-          "#7e5500",
-          "#9f7600",
-          "#c0983f",
-          "#ddc087",
-          "#f7eedb"
+          "#110a00",
+          "#312301",
+          "#553e00",
+          "#7b5b01",
+          "#a57c0a",
+          "#c99e3a",
+          "#f0c463",
+          "#ffecc7"
         ]
       },
       "buried": {
@@ -994,14 +1358,14 @@
         "displayName": "Buried Grey",
         "canonical": "#6f777d",
         "tonalRamp": [
-          "#080c0e",
-          "#1f2529",
-          "#3a4146",
-          "#575f65",
-          "#767e85",
-          "#98a0a5",
-          "#bfc5c9",
-          "#edeff0"
+          "#060c10",
+          "#1f262b",
+          "#3c4349",
+          "#5a6267",
+          "#7c848b",
+          "#9da6ac",
+          "#c3ccd3",
+          "#e7f0f7"
         ]
       },
       "marked-dark": {
@@ -1009,13 +1373,13 @@
         "displayName": "Marked Indigo (Dark)",
         "canonical": "#b3a8f7",
         "tonalRamp": [
-          "#0c0423",
-          "#25174e",
-          "#413276",
-          "#5e5198",
-          "#7d71bb",
-          "#9d93db",
-          "#c3bdf1",
+          "#0e002b",
+          "#271456",
+          "#433479",
+          "#60539b",
+          "#8277c2",
+          "#a398e6",
+          "#c9c2ff",
           "#eeecfe"
         ]
       },
@@ -1024,14 +1388,14 @@
         "displayName": "Suspended Yellow (Dark)",
         "canonical": "#f0d26a",
         "tonalRamp": [
-          "#150800",
-          "#361f00",
-          "#573b00",
-          "#765a00",
-          "#977a00",
-          "#b79c3c",
-          "#d6c485",
-          "#f4efdb"
+          "#100b00",
+          "#2e2400",
+          "#504102",
+          "#745e01",
+          "#9c8109",
+          "#c0a236",
+          "#e7c960",
+          "#ffeeb6"
         ]
       },
       "buried-dark": {
@@ -1039,14 +1403,14 @@
         "displayName": "Buried Grey (Dark)",
         "canonical": "#959ca1",
         "tonalRamp": [
-          "#090c0d",
-          "#202528",
-          "#3b4145",
-          "#585f63",
-          "#787e83",
-          "#999fa4",
-          "#c0c5c8",
-          "#edeff0"
+          "#070c0f",
+          "#20262a",
+          "#3d4348",
+          "#5b6166",
+          "#7d8489",
+          "#9fa6ab",
+          "#c4ccd1",
+          "#e8f0f5"
         ]
       },
       "flag-red": {
@@ -1054,433 +1418,419 @@
         "displayName": "Flag Red",
         "canonical": "#d64545",
         "tonalRamp": [
-          "#260000",
-          "#4f0004",
-          "#7c0f17",
-          "#ad282c",
-          "#d44f4d",
-          "#f17e78",
-          "#ffaba4",
-          "#ffd8d1"
-        ],
-        "note": "CSS token --flag-1."
+          "#1e0102",
+          "#4c0107",
+          "#810213",
+          "#b01c26",
+          "#db4a49",
+          "#ff716c",
+          "#ffb5ae",
+          "#fde9e7"
+        ]
       },
       "flag-orange": {
         "role": "secondary",
         "displayName": "Flag Orange",
         "canonical": "#d9822b",
         "tonalRamp": [
-          "#1e0100",
-          "#431500",
-          "#6b2f00",
-          "#954a00",
-          "#bb6c19",
-          "#d89458",
-          "#f6bc8c",
-          "#ffe4bf"
-        ],
-        "note": "CSS token --flag-2."
+          "#150700",
+          "#3a1d01",
+          "#633504",
+          "#8d4e06",
+          "#be6b06",
+          "#e58d38",
+          "#ffba80",
+          "#ffeada"
+        ]
       },
       "flag-green": {
         "role": "secondary",
         "displayName": "Flag Green",
         "canonical": "#3d9a3d",
         "tonalRamp": [
-          "#001200",
-          "#003000",
-          "#035108",
-          "#1c751f",
-          "#449843",
-          "#74b971",
-          "#a2da9f",
-          "#d0fdce"
-        ],
-        "note": "CSS token --flag-3."
+          "#001001",
+          "#022f03",
+          "#045209",
+          "#0a7513",
+          "#3d9a3d",
+          "#61bd5f",
+          "#88e585",
+          "#cbffc7"
+        ]
       },
       "flag-blue": {
         "role": "secondary",
         "displayName": "Flag Blue",
         "canonical": "#3b6fd8",
         "tonalRamp": [
-          "#00052d",
-          "#051f59",
-          "#173c88",
-          "#2c5bba",
-          "#4c7ee0",
-          "#77a4f9",
-          "#a3c9ff",
-          "#d1efff"
-        ],
-        "note": "CSS token --flag-4."
+          "#000729",
+          "#001c61",
+          "#06369b",
+          "#2658bf",
+          "#487ee8",
+          "#73a3fe",
+          "#afcbff",
+          "#e7effd"
+        ]
       },
       "flag-pink": {
         "role": "secondary",
         "displayName": "Flag Pink",
         "canonical": "#d65bbf",
         "tonalRamp": [
-          "#1f001a",
-          "#45003b",
-          "#6e1260",
-          "#9a2b88",
-          "#c050ab",
-          "#de7ec9",
-          "#fbaae8",
-          "#ffd7ff"
-        ],
-        "note": "CSS token --flag-5."
+          "#1a0015",
+          "#44013a",
+          "#720463",
+          "#9d208a",
+          "#c54baf",
+          "#eb6ed3",
+          "#feaaeb",
+          "#fee6f8"
+        ]
       },
       "flag-turquoise": {
         "role": "secondary",
         "displayName": "Flag Turquoise",
         "canonical": "#12a39a",
         "tonalRamp": [
-          "#00110f",
-          "#002f2b",
-          "#00504a",
-          "#00736c",
-          "#16968d",
-          "#5fb7af",
-          "#94d8d1",
-          "#c6fbf5"
-        ],
-        "note": "CSS token --flag-6."
+          "#000f0d",
+          "#002c29",
+          "#014d49",
+          "#086f69",
+          "#05978f",
+          "#3bbbb1",
+          "#69e2d7",
+          "#b6fff7"
+        ]
       },
       "flag-purple": {
         "role": "secondary",
         "displayName": "Flag Purple",
         "canonical": "#8a55d6",
         "tonalRamp": [
-          "#13002c",
-          "#2f0c56",
-          "#4f2684",
-          "#7240b5",
-          "#9364db",
-          "#b38ef4",
-          "#d4b7ff",
-          "#f7e1ff"
-        ],
-        "note": "CSS token --flag-7."
+          "#110027",
+          "#32015e",
+          "#541096",
+          "#723bba",
+          "#9561e3",
+          "#b489fe",
+          "#d3befe",
+          "#f1ebfe"
+        ]
       },
       "flag-red-dark": {
         "role": "secondary",
         "displayName": "Flag Red Dark",
         "canonical": "#f07a7a",
         "tonalRamp": [
-          "#240000",
-          "#500005",
-          "#7b041a",
-          "#9f3137",
-          "#c55356",
-          "#e67a79",
-          "#fcaca9",
-          "#ffe7e6"
-        ],
-        "note": "CSS token --flag-1 in Dark and Black."
+          "#1e0002",
+          "#4c010c",
+          "#7e0a1d",
+          "#a3343a",
+          "#cc5a5b",
+          "#f27c7c",
+          "#ffb4b2",
+          "#fee9e8"
+        ]
       },
       "flag-orange-dark": {
         "role": "secondary",
         "displayName": "Flag Orange Dark",
         "canonical": "#f2a65e",
         "tonalRamp": [
-          "#1e0200",
-          "#451000",
-          "#6b2a00",
-          "#8e4900",
-          "#b16a19",
-          "#d18d4c",
-          "#ebb98d",
-          "#fcebdd"
-        ],
-        "note": "CSS token --flag-2 in Dark and Black."
+          "#150800",
+          "#391d00",
+          "#623602",
+          "#8c5003",
+          "#b77022",
+          "#dc9249",
+          "#feba7d",
+          "#feebda"
+        ]
       },
       "flag-green-dark": {
         "role": "secondary",
         "displayName": "Flag Green Dark",
         "canonical": "#6cc46c",
         "tonalRamp": [
-          "#001200",
-          "#003100",
-          "#005100",
-          "#0e7219",
-          "#3a933d",
-          "#64b464",
-          "#9ed59c",
-          "#e3f4e2"
-        ],
-        "note": "CSS token --flag-3 in Dark and Black."
+          "#001001",
+          "#022f05",
+          "#01520b",
+          "#13751d",
+          "#419943",
+          "#64bc65",
+          "#8be48a",
+          "#cbffc9"
+        ]
       },
       "flag-blue-dark": {
         "role": "secondary",
         "displayName": "Flag Blue Dark",
         "canonical": "#7aa2f0",
         "tonalRamp": [
-          "#000727",
-          "#061e55",
-          "#1a3b7f",
-          "#375aa2",
-          "#567bc6",
-          "#799ee5",
-          "#a9c5f9",
-          "#e5efff"
-        ],
-        "note": "CSS token --flag-4 in Dark and Black."
+          "#00062a",
+          "#021d5f",
+          "#1d3d83",
+          "#3a5da5",
+          "#5b81cd",
+          "#7ba3f2",
+          "#b0cbff",
+          "#e7effe"
+        ]
       },
       "flag-pink-dark": {
         "role": "secondary",
         "displayName": "Flag Pink Dark",
         "canonical": "#ec8fd8",
         "tonalRamp": [
-          "#1d0018",
-          "#44003a",
-          "#6a145d",
-          "#8c377d",
-          "#b0589e",
-          "#d17dbf",
-          "#ebaddc",
-          "#fce7f7"
-        ],
-        "note": "CSS token --flag-5 in Dark and Black."
+          "#1a0016",
+          "#44013a",
+          "#6d1760",
+          "#8f3a80",
+          "#b65ea5",
+          "#db80c8",
+          "#ffaaec",
+          "#fee6f8"
+        ]
       },
       "flag-turquoise-dark": {
         "role": "secondary",
         "displayName": "Flag Turquoise Dark",
         "canonical": "#4fd0c6",
         "tonalRamp": [
-          "#001210",
-          "#00312d",
-          "#00514b",
-          "#007169",
-          "#00928a",
-          "#3db3aa",
-          "#8bd4cd",
-          "#def4f1"
-        ],
-        "note": "CSS token --flag-6 in Dark and Black."
+          "#000e0d",
+          "#012c29",
+          "#014d49",
+          "#066f69",
+          "#0d978f",
+          "#34bbb2",
+          "#64e2d8",
+          "#b6fff7"
+        ]
       },
       "flag-purple-dark": {
         "role": "secondary",
         "displayName": "Flag Purple Dark",
         "canonical": "#b48cf0",
         "tonalRamp": [
-          "#120027",
-          "#300854",
-          "#4f237f",
-          "#6d44a1",
-          "#8d65c5",
-          "#ad89e5",
-          "#cfb6f8",
-          "#f2eaff"
-        ],
-        "note": "CSS token --flag-7 in Dark and Black."
+          "#120026",
+          "#33005c",
+          "#512682",
+          "#7047a5",
+          "#936bcc",
+          "#b58df1",
+          "#d5bdfe",
+          "#f1ebfe"
+        ]
       },
       "theme-hayaki": {
         "role": "primary",
         "displayName": "Theme Hayaki",
-        "canonical": "#2c776e",
+        "canonical": "#2e4266",
         "tonalRamp": [
-          "#00100d",
-          "#002c28",
-          "#134c46",
-          "#2a6e66",
-          "#4e9087",
-          "#7bb1a9",
-          "#a7d4cd",
-          "#d4f7f1"
+          "#000827",
+          "#122445",
+          "#2e4266",
+          "#4b6187",
+          "#6d84ac",
+          "#8da5cf",
+          "#b3ccf7",
+          "#e6effe"
         ]
       },
       "theme-hayaki-dark": {
         "role": "primary",
         "displayName": "Theme Hayaki Dark",
-        "canonical": "#7ed6ca",
+        "canonical": "#eceef2",
         "tonalRamp": [
-          "#00100d",
-          "#002d28",
-          "#004d46",
-          "#167067",
-          "#419288",
-          "#72b3aa",
-          "#a1d5cd",
-          "#d0f8f2"
+          "#0a0b0e",
+          "#242528",
+          "#414246",
+          "#5f6064",
+          "#818387",
+          "#a3a5a8",
+          "#c9cace",
+          "#eceef2"
         ]
       },
       "theme-sakura": {
         "role": "primary",
         "displayName": "Theme Sakura",
-        "canonical": "#b04663",
+        "canonical": "#80183c",
         "tonalRamp": [
-          "#200007",
-          "#460a1e",
-          "#6f2239",
-          "#9b3b56",
-          "#c15d76",
-          "#df879a",
-          "#fcb1c0",
-          "#ffdce7"
+          "#1d0007",
+          "#4b001d",
+          "#791037",
+          "#9e3654",
+          "#c65b76",
+          "#ec7c97",
+          "#ffb2c1",
+          "#ffe8ec"
         ]
       },
       "theme-sakura-dark": {
         "role": "primary",
         "displayName": "Theme Sakura Dark",
-        "canonical": "#ff9db7",
+        "canonical": "#ffe8ed",
         "tonalRamp": [
-          "#1d0009",
-          "#411121",
-          "#69293d",
-          "#93435b",
-          "#b9647c",
-          "#d78c9f",
-          "#f5b5c4",
-          "#ffdfeb"
+          "#14070a",
+          "#302024",
+          "#4f3d41",
+          "#6e5b5f",
+          "#917d82",
+          "#b49ea3",
+          "#dac4c9",
+          "#ffe8ed"
         ]
       },
       "theme-matcha": {
         "role": "primary",
         "displayName": "Theme Matcha",
-        "canonical": "#50743f",
+        "canonical": "#254713",
         "tonalRamp": [
           "#030f00",
-          "#172b0d",
-          "#304a24",
-          "#4b6c3c",
-          "#6b8e5c",
-          "#91b084",
-          "#b9d2ae",
-          "#e2f6d9"
+          "#102d00",
+          "#2a4d19",
+          "#486c38",
+          "#6a905a",
+          "#8bb27a",
+          "#b0d89f",
+          "#d3fdc2"
         ]
       },
       "theme-matcha-dark": {
         "role": "primary",
         "displayName": "Theme Matcha Dark",
-        "canonical": "#a8cf8e",
+        "canonical": "#dbf0ce",
         "tonalRamp": [
           "#040f00",
-          "#182b08",
-          "#314a1e",
-          "#4c6c35",
-          "#6c8e55",
-          "#92b07f",
-          "#b9d2aa",
-          "#e2f6d6"
+          "#1b2a10",
+          "#38482c",
+          "#556749",
+          "#778a6b",
+          "#98ac8c",
+          "#bed2b1",
+          "#e1f6d4"
         ]
       },
       "theme-ocean": {
         "role": "primary",
         "displayName": "Theme Ocean",
-        "canonical": "#0a6e9e",
+        "canonical": "#015379",
         "tonalRamp": [
-          "#000d1f",
-          "#002943",
-          "#00476a",
-          "#136894",
-          "#3e8bb8",
-          "#6fadd5",
-          "#9ed0f2",
-          "#cef5ff"
+          "#000d17",
+          "#01293e",
+          "#024869",
+          "#21678e",
+          "#488bb4",
+          "#6aadd8",
+          "#91d4ff",
+          "#dff2fe"
         ]
       },
       "theme-ocean-dark": {
         "role": "primary",
         "displayName": "Theme Ocean Dark",
-        "canonical": "#5ec4f0",
+        "canonical": "#d4f0ff",
         "tonalRamp": [
-          "#000e1d",
-          "#002a41",
-          "#004a67",
-          "#006b90",
-          "#2b8eb4",
-          "#66b0d1",
-          "#98d3ef",
-          "#c9f7ff"
+          "#000d15",
+          "#112833",
+          "#2e4652",
+          "#4c6471",
+          "#6e8895",
+          "#8fa9b7",
+          "#b4cfde",
+          "#dcf3ff"
         ]
       },
       "theme-indigo": {
         "role": "primary",
         "displayName": "Theme Indigo",
-        "canonical": "#3a5bd9",
+        "canonical": "#1a2ba8",
         "tonalRamp": [
           "#020133",
-          "#0d1a60",
-          "#203692",
-          "#3554c7",
-          "#5378ee",
-          "#7b9fff",
-          "#a6c6ff",
-          "#d2edff"
+          "#0b0079",
+          "#1a2ba8",
+          "#3250cd",
+          "#5177f7",
+          "#7ea0fd",
+          "#b4caff",
+          "#e7eeff"
         ]
       },
       "theme-indigo-dark": {
         "role": "primary",
         "displayName": "Theme Indigo Dark",
-        "canonical": "#8fa8ff",
+        "canonical": "#e4ebff",
         "tonalRamp": [
-          "#040725",
-          "#17204c",
-          "#2f3d77",
-          "#485ba5",
-          "#687dca",
-          "#8da2e5",
-          "#b5c7ff",
-          "#deedff"
+          "#070a17",
+          "#202533",
+          "#3c4252",
+          "#5a6071",
+          "#7d8395",
+          "#9ea4b7",
+          "#c3cade",
+          "#e8eeff"
         ]
       },
       "theme-wisteria": {
         "role": "primary",
         "displayName": "Theme Wisteria",
-        "canonical": "#745ab9",
+        "canonical": "#4e318c",
         "tonalRamp": [
-          "#0e0225",
-          "#29184c",
-          "#463277",
-          "#664fa5",
-          "#8770ca",
-          "#a897e5",
-          "#cbbeff",
-          "#f0e6ff"
+          "#0f002a",
+          "#2d0262",
+          "#492b86",
+          "#664ca9",
+          "#886fd0",
+          "#a991f5",
+          "#cdc0fe",
+          "#efecff"
         ]
       },
       "theme-wisteria-dark": {
         "role": "primary",
         "displayName": "Theme Wisteria Dark",
-        "canonical": "#b9a3f5",
+        "canonical": "#ece7ff",
         "tonalRamp": [
-          "#0e0520",
-          "#291b45",
-          "#47366d",
-          "#675398",
-          "#8874bc",
-          "#aa99d8",
-          "#cdc0f5",
-          "#f1e7ff"
+          "#0c0817",
+          "#262233",
+          "#433f52",
+          "#615d71",
+          "#848095",
+          "#a6a1b7",
+          "#ccc7de",
+          "#efebff"
         ]
       },
       "theme-amber": {
         "role": "primary",
         "displayName": "Theme Amber",
-        "canonical": "#916019",
+        "canonical": "#593701",
         "tonalRamp": [
-          "#180600",
-          "#391e00",
-          "#5d3901",
-          "#835716",
-          "#a7783c",
-          "#c69d6c",
-          "#e5c39a",
-          "#ffeaca"
+          "#130900",
+          "#362000",
+          "#5c3a05",
+          "#7c582a",
+          "#a17b4d",
+          "#c49d6d",
+          "#ecc292",
+          "#ffebd5"
         ]
       },
       "theme-amber-dark": {
         "role": "primary",
         "displayName": "Theme Amber Dark",
-        "canonical": "#f5c451",
+        "canonical": "#feedc9",
         "tonalRamp": [
-          "#180600",
-          "#381f00",
-          "#5c3b00",
-          "#825900",
-          "#a57b00",
-          "#c4a04d",
-          "#e4c584",
-          "#ffecba"
+          "#110a00",
+          "#302303",
+          "#4e4021",
+          "#6d5f3f",
+          "#918161",
+          "#b3a381",
+          "#d9c9a6",
+          "#feedc9"
         ]
       },
       "theme-sumi": {
@@ -1488,59 +1838,59 @@
         "displayName": "Theme Sumi",
         "canonical": "#4a4a4f",
         "tonalRamp": [
-          "#0b0b0d",
-          "#252528",
-          "#414145",
-          "#616165",
-          "#828287",
-          "#a4a4a9",
-          "#c9c9cc",
-          "#eeeef1"
+          "#0b0b0f",
+          "#252529",
+          "#424247",
+          "#606065",
+          "#828288",
+          "#a4a4aa",
+          "#cacad0",
+          "#eeeef4"
         ]
       },
       "theme-sumi-dark": {
         "role": "primary",
         "displayName": "Theme Sumi Dark",
-        "canonical": "#c7c7cc",
+        "canonical": "#e6e6f6",
         "tonalRamp": [
-          "#0b0b0d",
-          "#252527",
-          "#424245",
-          "#616165",
-          "#828286",
-          "#a4a4a8",
-          "#c9c9cc",
-          "#eeeef1"
+          "#0a0a14",
+          "#24242f",
+          "#41414e",
+          "#5f5f6c",
+          "#828290",
+          "#a3a3b2",
+          "#c9c9d8",
+          "#ededfd"
         ]
       },
       "theme-paper": {
         "role": "primary",
         "displayName": "Theme Paper",
-        "canonical": "#8a5a2b",
+        "canonical": "#5e3401",
         "tonalRamp": [
-          "#170600",
-          "#381e03",
-          "#5c3916",
-          "#82562c",
-          "#a6774d",
-          "#c59c78",
-          "#e4c2a4",
-          "#ffe9d1"
+          "#150800",
+          "#391d00",
+          "#613704",
+          "#825529",
+          "#a7784c",
+          "#ca996d",
+          "#f2bf92",
+          "#ffead9"
         ]
       },
       "theme-paper-dark": {
         "role": "primary",
         "displayName": "Theme Paper Dark",
-        "canonical": "#d9a86c",
+        "canonical": "#ffebd4",
         "tonalRamp": [
-          "#170700",
-          "#371f00",
-          "#5b3a0a",
-          "#81581f",
-          "#a47943",
-          "#c39d70",
-          "#e3c39e",
-          "#ffeacd"
+          "#130800",
+          "#312210",
+          "#4f3f2c",
+          "#6e5d49",
+          "#92806b",
+          "#b4a18c",
+          "#dac7b1",
+          "#ffebd4"
         ]
       },
       "theme-paper-canvas": {
@@ -1548,14 +1898,14 @@
         "displayName": "Theme Paper Canvas",
         "canonical": "#f6f1e7",
         "tonalRamp": [
-          "#0d0b08",
-          "#272520",
-          "#45423b",
-          "#656159",
-          "#86827a",
-          "#a8a59d",
-          "#ccc9c3",
-          "#f1eee9"
+          "#0e0b05",
+          "#28251d",
+          "#46423a",
+          "#646057",
+          "#87837a",
+          "#a9a49b",
+          "#cfcac0",
+          "#f3eee4"
         ]
       },
       "theme-paper-canvas-dark": {
@@ -1563,44 +1913,44 @@
         "displayName": "Theme Paper Canvas Dark",
         "canonical": "#1e1a15",
         "tonalRamp": [
-          "#0d0b09",
-          "#272521",
-          "#45413d",
-          "#65605b",
-          "#86817c",
-          "#a8a49f",
-          "#ccc8c4",
-          "#f1eeea"
+          "#0e0a06",
+          "#29241f",
+          "#46423c",
+          "#646059",
+          "#87827c",
+          "#a9a49d",
+          "#cfcac3",
+          "#f3ede6"
         ]
       },
       "theme-midnight": {
         "role": "primary",
         "displayName": "Theme Midnight",
-        "canonical": "#1a757f",
+        "canonical": "#024f56",
         "tonalRamp": [
-          "#000f13",
-          "#002c31",
-          "#034b53",
-          "#1c6d76",
-          "#448f99",
-          "#74b1b9",
-          "#a2d3da",
-          "#d1f7fc"
+          "#000e10",
+          "#012b30",
+          "#014c53",
+          "#2a6b72",
+          "#508f96",
+          "#71b1b8",
+          "#97d8df",
+          "#c7f9ff"
         ]
       },
       "theme-midnight-dark": {
         "role": "primary",
         "displayName": "Theme Midnight Dark",
-        "canonical": "#5ee6ee",
+        "canonical": "#c2f3f5",
         "tonalRamp": [
-          "#001115",
-          "#002f34",
-          "#004f56",
-          "#00727a",
-          "#00959d",
-          "#54b6bc",
-          "#8dd8dd",
-          "#c2fbfe"
+          "#000e0f",
+          "#002c2e",
+          "#1c4a4d",
+          "#3c696b",
+          "#5f8d8f",
+          "#80afb1",
+          "#a5d5d7",
+          "#c8f9fb"
         ]
       },
       "theme-midnight-canvas": {
@@ -1608,14 +1958,14 @@
         "displayName": "Theme Midnight Canvas",
         "canonical": "#eef3fa",
         "tonalRamp": [
-          "#0a0b0d",
-          "#232528",
-          "#3f4247",
-          "#5e6267",
-          "#7f8388",
-          "#a2a5aa",
-          "#c6c9ce",
-          "#eceff2"
+          "#080b10",
+          "#22262b",
+          "#3f4348",
+          "#5d6167",
+          "#7f848a",
+          "#a0a5ab",
+          "#c6cbd2",
+          "#eaeff6"
         ]
       },
       "theme-midnight-canvas-dark": {
@@ -1623,14 +1973,14 @@
         "displayName": "Theme Midnight Canvas Dark",
         "canonical": "#0b1426",
         "tonalRamp": [
-          "#070b13",
-          "#1f2531",
-          "#394253",
-          "#566176",
-          "#778399",
-          "#9ba5b9",
-          "#c1c9da",
-          "#e8effc"
+          "#040a1b",
+          "#1b2538",
+          "#374258",
+          "#556177",
+          "#77849b",
+          "#98a5be",
+          "#bdcbe5",
+          "#e6efff"
         ]
       }
     },
@@ -1639,13 +1989,13 @@
         "name": "accent-soft",
         "value": "color-mix(in oklab, var(--accent) 13%, transparent)",
         "dark": "color-mix(in oklab, var(--accent) 24%, transparent)",
-        "purpose": "Active nav item, highlighted menu and palette items, pressed tools, the field focus halo."
+        "purpose": "Pressed editor and tool-rail buttons, valid Deck drop targets, MathJax chips, the field focus halo. Never a row of a list."
       },
       {
         "name": "accent-softer",
         "value": "color-mix(in oklab, var(--accent) 7%, transparent)",
         "dark": "color-mix(in oklab, var(--accent) 9%, transparent)",
-        "purpose": "Keyboard-focused Deck rows, drop targets, the code editor active line, masks being drawn."
+        "purpose": "The code editor's active line, masks being drawn, field drop targets."
       },
       {
         "name": "selection",
@@ -1654,20 +2004,92 @@
         "purpose": "Text selection, also in CodeMirror."
       },
       {
-        "name": "sidebar-hover",
+        "name": "highlight",
+        "value": "#e3e8f1",
+        "dark": "#333c4e",
+        "black": "#262d3a",
+        "purpose": "The row the pointer or the keys are on in a menu, a pop-up or a pick list; neutral in every Theme."
+      },
+      {
+        "name": "hover",
         "value": "color-mix(in oklab, var(--ink) 6%, transparent)",
-        "dark": "color-mix(in oklab, white 5%, transparent)",
-        "purpose": "Hover on sidebar rows, ghost buttons and tool-rail buttons."
+        "dark": "rgb(255 255 255 / 0.08)",
+        "black": "rgb(255 255 255 / 0.09)",
+        "purpose": "Hover of plain controls, see-through on any ground."
+      },
+      {
+        "name": "press",
+        "value": "color-mix(in oklab, var(--ink) 10%, transparent)",
+        "dark": "rgb(255 255 255 / 0.12)",
+        "black": "rgb(255 255 255 / 0.14)",
+        "purpose": "Press of plain controls, and a ghost button whose menu is open."
+      },
+      {
+        "name": "sidebar-hover",
+        "value": "rgb(16 24 32 / 0.045)",
+        "dark": "rgb(255 255 255 / 0.05)",
+        "purpose": "Hover on sidebar rows; see-through, so the window material stays alive."
+      },
+      {
+        "name": "sidebar-press",
+        "value": "rgb(16 24 32 / 0.08)",
+        "dark": "rgb(255 255 255 / 0.08)",
+        "purpose": "Press on sidebar rows."
+      },
+      {
+        "name": "sidebar-selected",
+        "value": "rgb(16 24 32 / 0.1)",
+        "dark": "rgb(255 255 255 / 0.1)",
+        "black": "rgb(255 255 255 / 0.11)",
+        "purpose": "The selected sidebar row."
+      },
+      {
+        "name": "sidebar-selected-idle",
+        "value": "rgb(16 24 32 / 0.06)",
+        "dark": "rgb(255 255 255 / 0.06)",
+        "purpose": "The selected sidebar row while the window is not key."
+      },
+      {
+        "name": "group",
+        "value": "var(--surface-2)",
+        "darkDialog": "var(--surface)",
+        "purpose": "The ground of a group of rows; in a dialog in Dark and Black it is set into the raised dialog."
+      },
+      {
+        "name": "danger-hover",
+        "value": "color-mix(in oklab, var(--danger) 90%, var(--ink))",
+        "dark": "color-mix(in oklab, var(--danger) 88%, white)",
+        "purpose": "The danger button's hover."
+      },
+      {
+        "name": "danger-press",
+        "value": "color-mix(in oklab, var(--danger) 80%, var(--ink))",
+        "dark": "color-mix(in oklab, var(--danger) 86%, var(--bg))",
+        "purpose": "The danger button's press."
+      },
+      {
+        "name": "answer-good-fill",
+        "value": "color-mix(in srgb, var(--answer-good) var(--tint-answer), var(--surface))",
+        "dark": "#1c322b",
+        "black": "#0a2114",
+        "purpose": "What an answer button stands on; again, hard and easy likewise. Hover adds --answer-hover of the signal, press --answer-press."
+      },
+      {
+        "name": "answer-hover",
+        "value": "6%",
+        "dark": "7%",
+        "purpose": "How much of its signal an answer button adds on hover."
+      },
+      {
+        "name": "answer-press",
+        "value": "11%",
+        "dark": "14%",
+        "purpose": "How much of its signal an answer button adds on press."
       },
       {
         "name": "line-soft",
         "value": "color-mix(in oklab, var(--line) 60%, transparent)",
-        "purpose": "Row dividers in the Deck table, the profile list and the shortcuts sheet."
-      },
-      {
-        "name": "sidebar-pane",
-        "value": "color-mix(in oklab, var(--sidebar) 60%, var(--bg))",
-        "purpose": "Browse's filter column."
+        "purpose": "Row dividers in Browse, the profile list and the shortcuts sheet."
       },
       {
         "name": "window",
@@ -1678,21 +2100,32 @@
       {
         "name": "sidebar-surface",
         "value": "var(--sidebar)",
-        "material": "color-mix(in oklab, var(--accent) 7%, rgb(242 244 245 / 0.55))",
-        "materialDark": "color-mix(in oklab, var(--accent) 7%, rgb(28 30 32 / 0.45))",
+        "material": "rgb(232 237 243 / 0.62)",
+        "materialDark": "rgb(27 31 39 / 0.55)",
         "purpose": "The sidebar ground; translucent over Mica or vibrancy."
       },
       {
         "name": "tint-pill",
         "value": "11%",
         "dark": "14%",
-        "purpose": "Count pill fill, and the active queue in the study strip."
+        "purpose": "Pill badges."
       },
       {
         "name": "tint-row",
         "value": "13%",
         "dark": "16%",
-        "purpose": "Marked, suspended, buried and flag row tints in Browse."
+        "purpose": "Flag rows in Browse."
+      },
+      {
+        "name": "tint-mark",
+        "value": "8%",
+        "dark": "10%",
+        "purpose": "Marked, suspended and buried rows in Browse."
+      },
+      {
+        "name": "tint-answer",
+        "value": "10%",
+        "purpose": "The answer buttons' fill in Light; Dark and Black have four fixed fills."
       },
       {
         "name": "tint-halo",
@@ -1700,20 +2133,40 @@
         "purpose": "Danger focus halo."
       },
       {
-        "name": "measure",
+        "name": "stat-measure",
         "value": "color-mix(in oklab, var(--accent) 78%, var(--surface))",
+        "dark": "var(--heat-3)",
         "purpose": "Statistics measures that are not Card states (ease, difficulty, hours)."
       },
       {
-        "name": "heat",
-        "value": "color-mix(in oklab, var(--accent) 22-100%, var(--surface-3))",
-        "purpose": "Review calendar, stepped in 6% increments; empty days surface-3."
+        "name": "heat-1",
+        "value": "color-mix(in oklab, var(--accent) 28%, var(--surface-3))",
+        "dark": "#485875",
+        "purpose": "The calendar's step 1 of 4 over an empty day's surface-3; fixed per Theme in Dark and Black."
+      },
+      {
+        "name": "heat-2",
+        "value": "color-mix(in oklab, var(--accent) 50%, var(--surface-3))",
+        "dark": "#6b81a7",
+        "purpose": "The calendar's step 2 of 4 over an empty day's surface-3; fixed per Theme in Dark and Black."
+      },
+      {
+        "name": "heat-3",
+        "value": "color-mix(in oklab, var(--accent) 74%, var(--surface-3))",
+        "dark": "#96acd2",
+        "purpose": "The calendar's step 3 of 4 over an empty day's surface-3; fixed per Theme in Dark and Black."
+      },
+      {
+        "name": "heat-4",
+        "value": "var(--accent)",
+        "dark": "#c9d8f3",
+        "purpose": "The calendar's step 4 of 4 over an empty day's surface-3; fixed per Theme in Dark and Black."
       },
       {
         "name": "scrim",
-        "value": "rgb(0 0 0 / 0.28)",
-        "dark": "rgb(0 0 0 / 0.5)",
-        "purpose": "Behind dialogs, the command palette and the shortcuts sheet."
+        "value": "rgb(12 16 20 / 0.30)",
+        "dark": "rgb(0 0 0 / 0.54)",
+        "purpose": "Behind page dialogs, the command palette and the shortcuts sheet, without blur."
       }
     ],
     "typographyMeta": {
@@ -1781,20 +2234,20 @@
     "shadows": [
       {
         "name": "pop",
-        "value": "0 8px 28px rgb(16 24 32 / 0.14), 0 1px 3px rgb(16 24 32 / 0.08)",
-        "dark": "0 10px 32px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4)",
-        "purpose": "The one elevation: menus, popovers, tooltips, dialogs, command palette, shortcuts sheet, editor tooltips, toasts."
+        "value": "0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08)",
+        "dark": "0 12px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4)",
+        "purpose": "The one elevation: page menus, popovers, tooltips, dialogs, command palette, shortcuts sheet, editor tooltips, toasts."
       },
       {
         "name": "thumb",
         "value": "0 1px 2px rgb(16 24 32 / 0.12)",
-        "dark": "0 1px 2px rgb(0 0 0 / 0.4)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.42)",
         "purpose": "Selected Segmented option; the Image Occlusion colour dot."
       },
       {
         "name": "knob",
-        "value": "0 1px 2px rgb(16 24 32 / 0.25)",
-        "dark": "0 1px 2px rgb(0 0 0 / 0.45)",
+        "value": "0 1px 3px rgb(16 24 32 / 0.25)",
+        "dark": "0 1px 3px rgb(0 0 0 / 0.48)",
         "purpose": "Switch knob."
       },
       {
@@ -1813,41 +2266,46 @@
         "purpose": "Focus inside rows and list items, where an outline would be clipped."
       },
       {
+        "name": "ring-row",
+        "value": "inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, var(--selected))",
+        "purpose": "The same on a row that is already filled as selected."
+      },
+      {
         "name": "focus-ring",
-        "value": "outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px",
-        "purpose": "Global :focus-visible ring (in @layer base)."
+        "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Every control that stands alone (:focus-visible, in @layer base); it follows the control's corners."
       }
     ],
     "motion": [
       {
         "name": "dur-fast",
         "value": "90ms",
-        "purpose": "Hover, press (scale 0.98), field focus, separator highlight."
+        "purpose": "Hover, the release of a press (the press itself is instant), field focus, dividers, a tooltip that goes."
       },
       {
         "name": "dur-quick",
         "value": "140ms",
-        "purpose": "Fades, menu and tooltip pop-in, route settle, answer-button rise, expand opacity."
+        "purpose": "Menus, popovers and tooltips opening, every layer that closes, a panel that slides away, the Switch's knob, the Radio's dot."
       },
       {
         "name": "dur",
         "value": "200ms",
-        "purpose": "Focus transition and sidebar collapse, progress line, chevron rotation, Switch, dialog-in, expand height."
+        "purpose": "Dialogs opening, a panel that slides back, groups that open by height."
       },
       {
         "name": "dur-slow",
         "value": "320ms",
-        "purpose": "Screen entrances (rise-in) and queue and Statistics bars."
+        "purpose": "Statistics bars."
       },
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Entrances, layout moves, progress, knob, chevrons."
+        "purpose": "Entrances, panels, progress, knobs."
       },
       {
         "name": "ease-standard",
         "value": "cubic-bezier(0.2, 0, 0, 1)",
-        "purpose": "Hover and press state changes."
+        "purpose": "Hover, press and colour changes."
       },
       {
         "name": "fade-in",
@@ -1856,33 +2314,23 @@
       },
       {
         "name": "pop-in",
-        "value": "var(--dur-quick) var(--ease-out); from opacity 0, scale(0.97) translateY(-2px)",
-        "purpose": "Menus, sub-menus, tooltips."
+        "value": "var(--dur-quick) var(--ease-out); from opacity 0, scale(0.97), from the corner of what opened it",
+        "purpose": "Menus, sub-menus, popovers, tooltips."
       },
       {
         "name": "dialog-in",
-        "value": "var(--dur) var(--ease-out); from opacity 0, scale(0.96)",
+        "value": "var(--dur) var(--ease-out); from opacity 0, scale(0.97)",
         "purpose": "Dialogs, command palette, shortcuts sheet."
       },
       {
-        "name": "rise-in",
-        "value": "var(--dur-slow) var(--ease-out) both; from opacity 0, translateY(6px)",
-        "purpose": "Screen entrances: profile chooser, empty Decks, Finished."
+        "name": "leaving",
+        "value": "opacity to 0 over var(--dur-quick), var(--dur-fast) for a tooltip",
+        "purpose": "A closing layer is gone for keys, focus and clicks at once; only its picture fades."
       },
       {
-        "name": "rise-quick",
-        "value": "var(--dur-quick) var(--ease-out) both, 18ms stagger",
-        "purpose": "The four answer buttons after reveal."
-      },
-      {
-        "name": "route-settle",
-        "value": "Motion: opacity 0 to 1, y 4px to 0 over dur-quick on ease-out",
-        "purpose": "Between screens; none into or within Study."
-      },
-      {
-        "name": "answer-press",
-        "value": "Motion spring: stiffness 700, damping 30, mass 0.6; scale 0.96",
-        "purpose": "Answer buttons; the answer is sent on click, never delayed."
+        "name": "views",
+        "value": "none",
+        "purpose": "Areas and pages cut, and so do the sidebar and toolbar in Study. Nothing rises in, springs or scales."
       },
       {
         "name": "answer-latency",
@@ -1891,7 +2339,7 @@
       },
       {
         "name": "reduced-motion",
-        "value": "all transition and animation durations 0ms; MotionConfig reducedMotion=\"user\"",
+        "value": "all transition and animation durations 0ms",
         "purpose": "prefers-reduced-motion: reduce."
       }
     ],
@@ -1909,12 +2357,20 @@
         "value": "200px to 380px, default 248px, collapsible"
       },
       {
+        "name": "decks-inspector",
+        "value": "1180px (window)"
+      },
+      {
         "name": "deck-options-rail",
         "value": "960px (container)"
       },
       {
         "name": "stats-two-column",
-        "value": "1000px (container)"
+        "value": "1280px (content area)"
+      },
+      {
+        "name": "browse-toolbar-short",
+        "value": "780px (toolbar)"
       },
       {
         "name": "shortcuts-two-column",
@@ -1924,7 +2380,7 @@
     "windowMaterial": {
       "detection": "useWindowMaterial() sets data-platform and data-material on <html>; on Windows it reads navigator.userAgentData platformVersion and uses Mica when the major version is 13 or more (Windows 11).",
       "windows11": "mica",
-      "macos": "vibrancy (MAC_VIBRANCY_ENABLED, app.macOSPrivateApi and the macos-private-api Cargo feature); not yet verified on a Mac",
+      "macos": "vibrancy (MAC_VIBRANCY_ENABLED, app.macOSPrivateApi and the macos-private-api Cargo feature)",
       "windows10": "opaque",
       "linux": "opaque",
       "black": "opaque on every platform",
@@ -1944,139 +2400,146 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one filled accent action per screen (Study, Show Answer, Save, Add).",
-      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Study “日本語”</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI',system-ui,sans-serif);border:1px solid transparent;transition:background-color 90ms cubic-bezier(0.2,0,0,1),transform 90ms cubic-bezier(0.2,0,0,1)}.ds-btn:active{transform:scale(0.98)}.ds-btn:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}.ds-btn-primary{background:var(--accent,#2c776e);color:var(--on-accent,#fff)}.ds-btn-primary:hover{background:color-mix(in oklab,var(--accent,#2c776e) 90%,var(--ink,#1b1e20))}"
+      "description": "The one filled accent action per area (Study, Save, Add). Flat; a press answers at once and lets go over 90ms.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Study Now<kbd>S</kbd></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms cubic-bezier(0.2,0,0,1);border:0;background:var(--accent,#2e4266);color:var(--on-accent,#fff)}.ds-btn:hover{background:var(--accent-hover,#2b3e5f)}.ds-btn:active{background:var(--accent-press,#293958);transition-duration:0ms}.ds-btn:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}.ds-btn kbd{height:18px;min-width:18px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:5px;background:color-mix(in oklab,var(--on-accent,#fff) 18%,transparent);font:500 11px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "The default button: toolbar Import and Add, Create Deck, dialog Cancel.",
-      "html": "<button class=\"ds-btn2\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add</button>",
-      "css": ".ds-btn2{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI',system-ui,sans-serif);background:var(--surface,#fff);color:var(--ink,#1b1e20);border:1px solid var(--line,#e4e7ea);transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms,transform 90ms}.ds-btn2:hover{background:var(--surface-2,#f6f7f8);border-color:var(--line-strong,#d3d8dc)}.ds-btn2:active{transform:scale(0.98)}.ds-btn2:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "description": "The default button: dialog Cancel, Import a Package, the actions of an empty state.",
+      "html": "<button class=\"ds-btn2\">Import a Package…</button>",
+      "css": ".ds-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms cubic-bezier(0.2,0,0,1);border:1px solid var(--line,#dce1e8);background:var(--surface,#fff);color:var(--ink,#141922)}.ds-btn2:hover{background:var(--surface-2,#f3f5f8);border-color:var(--line-strong,#c5ccd6)}.ds-btn2:active{background:var(--surface-3,#e9edf2);border-color:var(--line-strong,#c5ccd6);transition-duration:0ms}.ds-btn2:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Ghost Icon Button",
       "kind": "button",
-      "refersTo": "icon-button",
-      "description": "Square ghost button for strip and row actions, always with a tooltip naming its shortcut.",
-      "html": "<button class=\"ds-icon\" aria-label=\"Undo (Ctrl+Z)\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/></svg></button>",
-      "css": ".ds-icon{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--ink-2,#555c62);transition:background-color 90ms,color 90ms,transform 90ms}.ds-icon:hover{background:color-mix(in oklab,var(--ink,#1b1e20) 6%,transparent);color:var(--ink,#1b1e20)}.ds-icon:active{transform:scale(0.98)}.ds-icon:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "refersTo": "button-ghost",
+      "description": "Square ghost button for strip and row actions, always with a tooltip naming the action and its keys.",
+      "html": "<button class=\"ds-icon\" aria-label=\"Undo\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/></svg></button>",
+      "css": ".ds-icon{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-2,#4a5262);transition:background-color 90ms cubic-bezier(0.2,0,0,1),color 90ms cubic-bezier(0.2,0,0,1)}.ds-icon:hover{background:var(--hover,rgb(20 25 34/0.06));color:var(--ink,#141922)}.ds-icon:active{background:var(--press,rgb(20 25 34/0.10));color:var(--ink,#141922);transition-duration:0ms}.ds-icon[aria-pressed=true]{background:var(--selected,#e3e8f1);color:var(--ink,#141922)}.ds-icon:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Search Field",
       "kind": "input",
       "refersTo": "text-field",
-      "description": "32px field with a Kbd hint; focus turns the border accent with a 3px soft halo.",
-      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input class=\"ds-input\" placeholder=\"Search\"><kbd class=\"ds-kbd\">/</kbd></label>",
-      "css": ".ds-search{position:relative;display:block;width:260px;color:var(--ink-3,#6f777d)}.ds-search svg{position:absolute;left:10px;top:8px}.ds-input{box-sizing:border-box;width:100%;height:32px;padding:0 32px;border:1px solid var(--line,#e4e7ea);border-radius:8px;background:var(--surface-2,#f6f7f8);color:var(--ink,#1b1e20);font:400 13px/1.45 var(--font-ui,'Segoe UI',system-ui,sans-serif);outline:none;transition:border-color 90ms,box-shadow 90ms}.ds-input::placeholder{color:var(--ink-3,#6f777d)}.ds-input:hover{border-color:var(--line-strong,#d3d8dc)}.ds-input:focus{border-color:var(--accent,#2c776e);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent,#2c776e) 13%,transparent)}.ds-kbd{position:absolute;right:8px;top:7px;display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:18px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line,#e4e7ea);border-radius:5px;background:var(--surface-2,#f6f7f8);color:var(--ink-3,#6f777d);font:500 11px var(--font-ui,'Segoe UI',system-ui,sans-serif)}"
+      "description": "The toolbar's search: a 28px field with its chord in a cap; focus turns the border accent with a 3px soft halo.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input placeholder=\"Search\"><kbd>⌘F</kbd></label>",
+      "css": ".ds-search{position:relative;display:block;width:220px;color:var(--ink-3,#5f6777)}.ds-search svg{position:absolute;left:8px;top:6px}.ds-search input{box-sizing:border-box;width:100%;height:28px;padding:0 40px 0 30px;border:1px solid var(--line,#dce1e8);border-radius:7px;background:var(--surface-2,#f3f5f8);color:var(--ink,#141922);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);caret-color:var(--accent,#2e4266);outline:none;transition:border-color 90ms,box-shadow 90ms}.ds-search input::placeholder{color:var(--ink-3,#5f6777)}.ds-search input:hover{border-color:var(--line-strong,#c5ccd6)}.ds-search input:focus{border-color:var(--accent,#2e4266);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent,#2e4266) 13%,transparent)}.ds-search kbd{position:absolute;right:6px;top:5px;display:grid;place-items:center;height:18px;min-width:18px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line,#dce1e8);border-radius:5px;background:var(--surface-2,#f3f5f8);font:500 11px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}"
     },
     {
       "name": "Number Field",
       "kind": "input",
       "refersTo": "number-field",
       "description": "The one number control: right-aligned tabular figures and two 24px chevron steppers; no native spinners.",
-      "html": "<div class=\"ds-num\"><input class=\"ds-num-in\" value=\"20\" aria-label=\"New cards/day\" role=\"spinbutton\"><div class=\"ds-steps\"><button class=\"ds-step\" aria-label=\"Decrease\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button><button class=\"ds-step\" aria-label=\"Increase\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m18 15-6-6-6 6\"/></svg></button></div></div>",
-      "css": ".ds-num{position:relative;width:124px}.ds-num-in{box-sizing:border-box;width:100%;height:32px;padding:0 58px 0 10px;border:1px solid var(--line,#e4e7ea);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#1b1e20);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums;text-align:right;outline:none;transition:border-color 90ms,box-shadow 90ms}.ds-num-in:hover{border-color:var(--line-strong,#d3d8dc)}.ds-num-in:focus{border-color:var(--accent,#2c776e);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent,#2c776e) 13%,transparent)}.ds-steps{position:absolute;top:0;bottom:0;right:4px;display:flex;align-items:center;gap:1px}.ds-step{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3,#6f777d);transition:background-color 90ms,color 90ms}.ds-step:hover{background:var(--surface-3,#eef0f2);color:var(--ink,#1b1e20)}.ds-step:active{background:var(--line,#e4e7ea)}"
+      "html": "<div class=\"ds-num\"><input value=\"20\" aria-label=\"New cards/day\" role=\"spinbutton\"><div class=\"ds-steps\"><button aria-label=\"Decrease\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button><button aria-label=\"Increase\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"/></svg></button></div></div>",
+      "css": ".ds-num{position:relative;width:144px}.ds-num input{box-sizing:border-box;width:100%;height:32px;padding:0 58px 0 10px;border:1px solid var(--line,#dce1e8);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#141922);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums;text-align:right;caret-color:var(--accent,#2e4266);outline:none;transition:border-color 90ms,box-shadow 90ms}.ds-num input:hover{border-color:var(--line-strong,#c5ccd6)}.ds-num input:focus{border-color:var(--accent,#2e4266);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent,#2e4266) 13%,transparent)}.ds-steps{position:absolute;top:0;bottom:0;right:4px;display:flex;align-items:center;gap:1px}.ds-steps button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3,#5f6777);transition:background-color 90ms,color 90ms}.ds-steps button:hover{background:var(--hover,rgb(20 25 34/0.06));color:var(--ink,#141922)}.ds-steps button:active{background:var(--press,rgb(20 25 34/0.10));transition-duration:0ms}"
+    },
+    {
+      "name": "Radio",
+      "kind": "custom",
+      "refersTo": "radio",
+      "description": "One of a few, each on a 32px row that fills on hover; the dot scales in over 140ms.",
+      "html": "<div class=\"ds-radios\" role=\"radiogroup\" aria-label=\"Update when\"><label><input type=\"radio\" name=\"ds-r\" checked>If newer</label><label><input type=\"radio\" name=\"ds-r\">Always</label><label><input type=\"radio\" name=\"ds-r\">Never</label></div>",
+      "css": ".ds-radios{display:grid;width:220px;font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);color:var(--ink,#141922)}.ds-radios label{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 8px;border-radius:8px;transition:background-color 90ms}.ds-radios label:hover{background:var(--hover,rgb(20 25 34/0.06))}.ds-radios input{appearance:none;display:grid;place-items:center;width:16px;height:16px;margin:0;border:1px solid var(--ink-3,#5f6777);border-radius:999px;background:var(--surface,#fff)}.ds-radios input:checked{border-color:var(--accent,#2e4266);background:var(--accent,#2e4266)}.ds-radios input::after{content:'';width:6px;height:6px;border-radius:999px;background:var(--on-accent,#fff);transform:scale(0);transition:transform 140ms cubic-bezier(0.16,1,0.3,1)}.ds-radios input:checked::after{transform:scale(1)}.ds-radios input:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Switch",
       "kind": "custom",
       "refersTo": "switch",
-      "description": "On/off setting: accent track when on, line-strong when off, a knob-token knob with the Knob shadow.",
+      "description": "On/off setting: accent track when on, line-strong when off, a 16px knob with the Knob shadow.",
       "html": "<div class=\"ds-sw-row\"><button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Autoplay\"><i></i></button><button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Show intervals\"><i></i></button></div>",
-      "css": ".ds-sw-row{display:flex;gap:16px}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#d3d8dc);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2c776e)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 2px rgb(16 24 32/0.25));transition:transform 200ms cubic-bezier(0.16,1,0.3,1)}.ds-sw[aria-checked=true] i{transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "css": ".ds-sw-row{display:flex;gap:16px}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#c5ccd6);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2e4266)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 3px rgb(16 24 32/0.25));transition:transform 140ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true] i{background:var(--on-accent,#fff);transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Segmented",
       "kind": "custom",
       "refersTo": "segmented",
-      "description": "A surface-3 track of options; the selected one lifts to raised with the Thumb shadow. Has sm and stretch variants.",
-      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Appearance\"><button class=\"ds-opt\" role=\"radio\" aria-checked=\"false\">System</button><button class=\"ds-opt\" role=\"radio\" aria-checked=\"true\">Light</button><button class=\"ds-opt\" role=\"radio\" aria-checked=\"false\">Dark</button><button class=\"ds-opt\" role=\"radio\" aria-checked=\"false\">Black</button></div>",
-      "css": ".ds-seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--surface-3,#eef0f2);font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-opt{height:28px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--ink-2,#555c62);font-family:inherit;font-size:13px;font-weight:500;transition:background-color 90ms,color 90ms,box-shadow 90ms}.ds-opt:hover{color:var(--ink,#1b1e20)}.ds-opt[aria-checked=true]{background:var(--raised,#fff);color:var(--ink,#1b1e20);box-shadow:var(--shadow-thumb,0 1px 2px rgb(16 24 32/0.12))}.ds-opt:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "description": "A surface-3 track as high as the fields beside it; the selected option is a thumb with the Thumb shadow and moves without travel. Has sm and stretch variants.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Appearance\"><button role=\"radio\" aria-checked=\"false\">System</button><button role=\"radio\" aria-checked=\"true\">Light</button><button role=\"radio\" aria-checked=\"false\">Dark</button><button role=\"radio\" aria-checked=\"false\">Black</button></div>",
+      "css": ".ds-seg{display:inline-flex;height:32px;box-sizing:border-box;padding:3px;border-radius:8px;background:var(--surface-3,#e9edf2)}.ds-seg button{height:26px;padding:0 12px;border:0;border-radius:5px;background:transparent;color:var(--ink-2,#4a5262);font:500 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:color 90ms}.ds-seg button:hover{color:var(--ink,#141922)}.ds-seg button[aria-checked=true]{background:var(--thumb,#fff);color:var(--ink,#141922);box-shadow:var(--shadow-thumb,0 1px 2px rgb(16 24 32/0.12))}.ds-seg button:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Sidebar Navigation",
       "kind": "nav",
       "refersTo": "nav-item",
-      "description": "Theme-tinted source list (translucent over Mica or vibrancy) with Library items and the Deck tree with due totals; resizable from 200 to 380px and collapsible.",
-      "html": "<nav class=\"ds-side\"><button class=\"ds-nav ds-nav-on\">Decks</button><button class=\"ds-nav\">Browse</button><button class=\"ds-nav\">Statistics</button><div class=\"ds-group\">Decks</div><button class=\"ds-nav ds-deck\"><span>English · CET-6</span><span class=\"ds-due\">7</span></button><button class=\"ds-nav ds-deck\"><span>日本語</span><span class=\"ds-due\">16</span></button></nav>",
-      "css": ".ds-side{width:248px;box-sizing:border-box;padding:12px 10px;background:var(--sidebar-surface,color-mix(in oklab,var(--accent,#2c776e) 7%,#f2f4f5));font-family:var(--font-ui,'Segoe UI',system-ui,sans-serif)}.ds-nav{display:flex;align-items:center;gap:10px;width:100%;height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--ink,#1b1e20);font-family:inherit;font-size:13px;font-weight:500;text-align:left;transition:background-color 90ms}.ds-nav:hover{background:color-mix(in oklab,var(--ink,#1b1e20) 6%,transparent)}.ds-nav-on,.ds-nav-on:hover{background:color-mix(in oklab,var(--accent,#2c776e) 13%,transparent);color:color-mix(in oklab,var(--accent,#2c776e) 88%,black)}.ds-nav:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}.ds-group{padding:16px 10px 4px;font-size:12px;font-weight:600;color:var(--ink-2,#555c62)}.ds-deck span:first-child{flex:1}.ds-due{font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ink-2,#555c62)}"
+      "description": "A neutral source list, translucent over Mica or vibrancy, with see-through row states; the areas first, then Searches, Tags, Note Types and Plugins. Resizable from 200 to 380px.",
+      "html": "<nav class=\"ds-side\"><button aria-current=\"page\">Decks<span>68</span></button><button>Browse</button><button>Statistics</button><h3>Searches</h3><button>Due today</button><button>Added today</button></nav>",
+      "css": ".ds-side{width:248px;box-sizing:border-box;padding:12px 10px;background:var(--sidebar-surface,#e8edf3)}.ds-side button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink,#141922);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);text-align:left;transition:background-color 90ms}.ds-side button:hover{background:var(--sidebar-hover,rgb(16 24 32/0.045))}.ds-side button:active{background:var(--sidebar-press,rgb(16 24 32/0.08));transition-duration:0ms}.ds-side button[aria-current]{background:var(--sidebar-selected,rgb(16 24 32/0.1));font-weight:500}.ds-side button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#2e4266)}.ds-side span{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-3,#5f6777);font-variant-numeric:tabular-nums}.ds-side h3{margin:16px 0 0;padding:0 8px;font:600 11px/24px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);color:var(--ink-3,#5f6777)}"
     },
     {
-      "name": "Count Pills",
+      "name": "Counts",
       "kind": "chip",
-      "refersTo": "count-pill",
-      "description": "New, learning and due counts; a count above zero earns its Anki colour and pill, a zero is muted.",
-      "html": "<div class=\"ds-counts\"><span class=\"ds-count ds-new\">4</span><span class=\"ds-count ds-zero\">0</span><span class=\"ds-count ds-due\">3</span></div>",
-      "css": ".ds-counts{display:flex;gap:24px;font-family:var(--font-ui,'Segoe UI',system-ui,sans-serif)}.ds-count{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:30px;box-sizing:border-box;padding:0 8px;border-radius:999px;font-size:13px;font-variant-numeric:tabular-nums}.ds-new{font-weight:600;color:var(--count-new,#1f5bc4);background:color-mix(in oklab,var(--count-new,#1f5bc4) var(--tint-pill,11%),transparent)}.ds-due{font-weight:600;color:var(--count-due,#1b6e3a);background:color-mix(in oklab,var(--count-due,#1b6e3a) var(--tint-pill,11%),transparent)}.ds-zero{font-weight:400;color:var(--ink-3,#6f777d)}"
+      "refersTo": "outline-row",
+      "description": "New, learning and due as plain tabular numbers; above zero in the Anki colour at 600, a zero muted.",
+      "html": "<div class=\"ds-counts\"><span class=\"ds-n\">4</span><span class=\"ds-z\">0</span><span class=\"ds-d\">3</span></div>",
+      "css": ".ds-counts{display:grid;grid-template-columns:repeat(3,76px);font:600 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums;text-align:end}.ds-n{color:var(--count-new,#1f5bc4)}.ds-d{color:var(--count-due,#1b6e3a)}.ds-z{font-weight:400;color:var(--ink-3,#5f6777)}"
     },
     {
-      "name": "Queue Bar",
+      "name": "Day Bar",
       "kind": "custom",
-      "refersTo": "count-pill",
-      "description": "Today's work as one bar, always new, learning, due, at most 520px wide.",
-      "html": "<div class=\"ds-queue\"><div class=\"ds-bar\"><span style=\"flex-grow:16;background:var(--count-new,#1f5bc4)\"></span><span style=\"flex-grow:1;background:var(--count-learn,#b3261e)\"></span><span style=\"flex-grow:12;background:var(--count-due,#1b6e3a)\"></span></div><ul class=\"ds-legend\"><li><i style=\"background:var(--count-new,#1f5bc4)\"></i>New <b>16</b></li><li><i style=\"background:var(--count-learn,#b3261e)\"></i>Learning <b>1</b></li><li><i style=\"background:var(--count-due,#1b6e3a)\"></i>Due <b>12</b></li></ul></div>",
-      "css": ".ds-queue{max-width:520px;font-family:var(--font-ui,'Segoe UI',system-ui,sans-serif)}.ds-bar{display:flex;gap:3px;height:6px;border-radius:999px;overflow:hidden}.ds-bar span{height:100%;border-radius:999px;transition:flex-grow 320ms cubic-bezier(0.16,1,0.3,1)}.ds-legend{display:flex;gap:4px 20px;margin:10px 0 0;padding:0;list-style:none;font-size:12px;color:var(--ink-2,#555c62)}.ds-legend li{display:inline-flex;align-items:center;gap:6px}.ds-legend i{width:8px;height:8px;border-radius:999px}.ds-legend b{font-weight:600;color:var(--ink,#1b1e20);font-variant-numeric:tabular-nums}"
+      "refersTo": "outline-row",
+      "description": "The whole day as one bar, studied then new, learning, due, at most 520px wide.",
+      "html": "<div class=\"ds-day\" role=\"img\" aria-label=\"29 studied, 12 New, 3 Learning, 40 Due\"><span style=\"flex-grow:29;background:var(--ink-3,#5f6777)\"></span><span style=\"flex-grow:12;background:var(--count-new,#1f5bc4)\"></span><span style=\"flex-grow:3;background:var(--count-learn,#b3261e)\"></span><span style=\"flex-grow:40;background:var(--count-due,#1b6e3a)\"></span></div>",
+      "css": ".ds-day{display:flex;gap:2px;height:6px;max-width:520px}.ds-day span{flex-basis:0;min-width:3px;border-radius:999px}"
     },
     {
       "name": "Answer Buttons",
       "kind": "button",
       "refersTo": "answer-button",
-      "description": "The four answers after reveal: outlined, equal, interval above, label in its answer colour.",
-      "html": "<div class=\"ds-answers\"><button class=\"ds-ans\"><small>&lt;10m</small><span style=\"color:var(--answer-again,#b3261e)\">Again</span></button><button class=\"ds-ans\"><small>2d</small><span style=\"color:var(--answer-hard,#7a5900)\">Hard</span></button><button class=\"ds-ans\"><small>4d</small><span style=\"color:var(--answer-good,#1b6e3a)\">Good</span></button><button class=\"ds-ans\"><small>6d</small><span style=\"color:var(--answer-easy,#1f5bc4)\">Easy</span></button></div>",
-      "css": ".ds-answers{display:flex;gap:8px;max-width:640px;height:60px;font-family:var(--font-ui,'Segoe UI',system-ui,sans-serif)}.ds-ans{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line,#e4e7ea);border-radius:12px;background:var(--surface,#fff);font-family:inherit;transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms,transform 90ms;animation:ds-rise 140ms cubic-bezier(0.16,1,0.3,1) both}.ds-ans:nth-child(2){animation-delay:18ms}.ds-ans:nth-child(3){animation-delay:36ms}.ds-ans:nth-child(4){animation-delay:54ms}.ds-ans:hover{background:var(--surface-2,#f6f7f8);border-color:var(--line-strong,#d3d8dc)}.ds-ans:active{transform:scale(0.96)}.ds-ans:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}.ds-ans small{font-size:12px;font-weight:500;color:var(--ink-3,#6f777d);font-variant-numeric:tabular-nums}.ds-ans span{font-size:14px;font-weight:600}@keyframes ds-rise{from{opacity:0;transform:translateY(6px)}}"
+      "description": "The four answers after reveal: equal, each on the fill of its signal, interval above, label in its answer colour, key digit in the corner; Good has a 1.5px line. Nothing scales.",
+      "html": "<div class=\"ds-answers\"><button class=\"ds-ans ds-again\"><small>&lt;10m</small><b>Again</b><kbd>1</kbd></button><button class=\"ds-ans ds-hard\"><small>2d</small><b>Hard</b><kbd>2</kbd></button><button class=\"ds-ans ds-good\"><small>4d</small><b>Good</b><kbd>3</kbd></button><button class=\"ds-ans ds-easy\"><small>6d</small><b>Easy</b><kbd>4</kbd></button></div>",
+      "css": ".ds-answers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:660px}.ds-ans{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:56px;padding:0;border:0;border-radius:10px;font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:background-color 90ms cubic-bezier(0.2,0,0,1),box-shadow 90ms cubic-bezier(0.2,0,0,1)}.ds-again{--tone:var(--answer-again,#b3261e);background:var(--answer-again-fill,color-mix(in srgb,#b3261e 10%,#fff))}.ds-hard{--tone:var(--answer-hard,#7a5900);background:var(--answer-hard-fill,color-mix(in srgb,#7a5900 10%,#fff))}.ds-good{--tone:var(--answer-good,#1b6e3a);background:var(--answer-good-fill,color-mix(in srgb,#1b6e3a 10%,#fff))}.ds-easy{--tone:var(--answer-easy,#1f5bc4);background:var(--answer-easy-fill,color-mix(in srgb,#1f5bc4 10%,#fff))}.ds-ans:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 40%,transparent),inset 0 0 0 56px color-mix(in srgb,var(--tone) var(--answer-hover,6%),transparent)}.ds-ans:active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 55%,transparent),inset 0 0 0 56px color-mix(in srgb,var(--tone) var(--answer-press,11%),transparent);transition-duration:0ms}.ds-good{box-shadow:inset 0 0 0 1.5px var(--tone)}.ds-ans:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}.ds-ans small{font-size:12px;font-weight:500;line-height:1.45;color:var(--ink-2,#4a5262);font-variant-numeric:tabular-nums}.ds-ans b{font-size:15px;font-weight:600;line-height:1.4;color:var(--tone)}.ds-ans kbd{position:absolute;top:6px;right:10px;font:500 11px/1.35 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);color:var(--ink-3,#5f6777)}"
     },
     {
       "name": "Study Strip",
       "kind": "custom",
-      "refersTo": "answer-button",
-      "description": "The Focus transition's 44px strip with the Deck path, counts and the 2px accent progress line.",
-      "html": "<header class=\"ds-strip\"><span class=\"ds-path\">日本語 <em>›</em> <b>JLPT N2 単語</b></span><span class=\"ds-sc\" style=\"color:var(--count-new,#1f5bc4)\">8</span><span class=\"ds-sc ds-sc0\">0</span><span class=\"ds-sc ds-sc-on\">8</span><div class=\"ds-prog\"><div style=\"width:38%\"></div></div></header>",
-      "css": ".ds-strip{position:relative;display:flex;align-items:center;gap:4px;height:44px;padding:0 12px;background:var(--canvas,#fff);font:13px/1.45 var(--font-ui,'Segoe UI',system-ui,sans-serif)}.ds-path{margin-right:12px;color:var(--ink-2,#555c62)}.ds-path em{font-style:normal;color:var(--ink-3,#6f777d)}.ds-path b{font-weight:600;color:var(--ink,#1b1e20)}.ds-sc{padding:2px 8px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums}.ds-sc0{font-weight:400;color:var(--ink-3,#6f777d)}.ds-sc-on{color:var(--count-due,#1b6e3a);background:color-mix(in oklab,var(--count-due,#1b6e3a) var(--tint-pill,11%),transparent)}.ds-prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in oklab,var(--accent,#2c776e) 22%,transparent)}.ds-prog div{height:100%;background:var(--accent,#2c776e);transition:width 200ms cubic-bezier(0.16,1,0.3,1)}"
+      "refersTo": "study-strip",
+      "description": "The one row over the Card: 44px on surface-2 with the Deck path, counts on the Card's axis and a 2px progress line in ink-3.",
+      "html": "<header class=\"ds-strip\"><span class=\"ds-path\">日本語<i>::</i><b>N2 単語</b></span><span class=\"ds-sc\">New <b style=\"color:var(--count-new,#1f5bc4)\">8</b> · Learning <b class=\"ds-sc0\">0</b> · Due <b class=\"ds-on\">12</b></span><span></span><div class=\"ds-prog\"><div></div></div></header>",
+      "css": ".ds-strip{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:44px;padding:0 12px;border-bottom:1px solid var(--line,#dce1e8);box-sizing:border-box;background:var(--surface-2,#f3f5f8);color:var(--ink-2,#4a5262);font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);font-variant-numeric:tabular-nums}.ds-path{color:var(--ink-3,#5f6777)}.ds-path i{margin:0 2px;font-style:normal}.ds-path b{font-weight:400;color:var(--ink-2,#4a5262)}.ds-sc b{font-weight:600}.ds-sc .ds-sc0{font-weight:400;color:var(--ink-3,#5f6777)}.ds-sc .ds-on{color:var(--count-due,#1b6e3a);text-decoration:underline;text-underline-offset:3px}.ds-prog{position:absolute;inset:auto 0 -1px;height:2px;background:var(--line,#dce1e8)}.ds-prog div{width:38%;height:100%;background:var(--ink-3,#5f6777)}"
     },
     {
-      "name": "Grouped List",
+      "name": "Group of Rows",
       "kind": "card",
       "refersTo": "group-container",
-      "description": "Settings-style grouped container: 13px heading outside, 12px corners, hairline-divided rows of at least 52px with 14px labels.",
-      "html": "<section class=\"ds-gl\"><h2>Study</h2><div class=\"ds-gl-box\"><div class=\"ds-row\"><div><div>Play audio automatically</div><small>Plays sounds on the Card when the question or answer is shown.</small></div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Autoplay\"><i></i></button></div><div class=\"ds-row\"><div>Show next interval on answer buttons</div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Show intervals\"><i></i></button></div></div></section>",
-      "css": ".ds-gl{max-width:560px;font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-gl h2{margin:0 0 10px;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink-2,#555c62)}.ds-gl-box{border:1px solid var(--line,#e4e7ea);border-radius:12px;background:var(--surface,#fff);overflow:hidden}.ds-row{display:flex;align-items:center;gap:24px;min-height:52px;padding:10px 16px;box-sizing:border-box;font-size:14px;line-height:1.5;color:var(--ink,#1b1e20)}.ds-row>div{flex:1}.ds-row+.ds-row{border-top:1px solid var(--line,#e4e7ea)}.ds-row small{display:block;margin-top:2px;font-size:12px;color:var(--ink-3,#6f777d)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#d3d8dc);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2c776e)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 2px rgb(16 24 32/0.25));transition:transform 200ms cubic-bezier(0.16,1,0.3,1)}.ds-sw[aria-checked=true] i{transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "description": "The one box for settings, pages and forms: a heading in line with the labels, rows of 44px divided by hairlines, a 12px hint, the control at the end.",
+      "html": "<section class=\"ds-gl\"><h2>Study</h2><div class=\"ds-box\"><div class=\"ds-row\"><div>Play audio automatically<small>Plays the sounds on a Card when it is shown.</small></div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Play audio automatically\"><i></i></button></div><div class=\"ds-row\"><div>Show next interval on answer buttons</div><button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Show intervals\"><i></i></button></div></div></section>",
+      "css": ".ds-gl{max-width:632px;font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-gl h2{margin:0 0 8px;padding:0 17px;font-size:13px;font-weight:600;line-height:1.45;color:var(--ink,#141922)}.ds-box{border:1px solid var(--line,#dce1e8);border-radius:12px;background:var(--group,#f3f5f8);overflow:hidden}.ds-row{display:flex;align-items:center;gap:16px;min-height:44px;padding:8px 16px;box-sizing:border-box;font-size:13px;line-height:1.45;color:var(--ink,#141922)}.ds-row>div{flex:1}.ds-row+.ds-row{border-top:1px solid var(--line,#dce1e8)}.ds-row small{display:block;font-size:12px;color:var(--ink-2,#4a5262)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#c5ccd6);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2e4266)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 3px rgb(16 24 32/0.25));transition:transform 140ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true] i{background:var(--on-accent,#fff);transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
-      "name": "Dialog Group",
+      "name": "Group in a Dialog",
       "kind": "card",
       "refersTo": "dialog-group",
-      "description": "Inside a dialog: a 12px section label over a 10px surface-2 inset group with divided rows and Switch rows of at least 44px.",
-      "html": "<div class=\"ds-dlg\"><h3>Rebuild</h3><div class=\"ds-dg\"><div class=\"ds-dr\"><label>Reschedule cards based on my answers</label><button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Reschedule\"><i></i></button></div><div class=\"ds-dr\"><label>Enable second filter</label><button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Second filter\"><i></i></button></div></div></div>",
-      "css": ".ds-dlg{width:400px;padding:20px;border:1px solid var(--line,#e4e7ea);border-radius:14px;background:var(--raised,#fff);font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-dlg h3{margin:0 0 6px;padding:0 4px;font-size:12px;font-weight:600;color:var(--ink-2,#555c62)}.ds-dg{border:1px solid var(--line,#e4e7ea);border-radius:10px;background:var(--surface-2,#f6f7f8);overflow:hidden}.ds-dr{display:flex;align-items:center;gap:16px;min-height:44px;padding:8px 14px;box-sizing:border-box}.ds-dr+.ds-dr{border-top:1px solid var(--line,#e4e7ea)}.ds-dr label{flex:1;font-size:13px;color:var(--ink,#1b1e20)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#d3d8dc);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2c776e)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 2px rgb(16 24 32/0.25));transition:transform 200ms cubic-bezier(0.16,1,0.3,1)}.ds-sw[aria-checked=true] i{transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2c776e);outline-offset:2px}"
+      "description": "The same rows in a dialog: 10px corners, 12px sides, and the heading in line with the dialog's edge.",
+      "html": "<div class=\"ds-dlg\"><h3>Options</h3><div class=\"ds-dg\"><div class=\"ds-dr\">Reschedule Cards based on my answers<button class=\"ds-sw\" role=\"switch\" aria-checked=\"true\" aria-label=\"Reschedule\"><i></i></button></div><div class=\"ds-dr\">Enable second filter<button class=\"ds-sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"Second filter\"><i></i></button></div></div></div>",
+      "css": ".ds-dlg{width:440px;box-sizing:border-box;padding:20px;border:1px solid var(--line,#dce1e8);border-radius:14px;background:var(--raised,#fff);box-shadow:var(--shadow-pop,0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08));font-family:var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}.ds-dlg h3{margin:0 0 8px;font-size:13px;font-weight:600;line-height:1.45;color:var(--ink,#141922)}.ds-dg{border:1px solid var(--line,#dce1e8);border-radius:10px;background:var(--group,#f3f5f8);overflow:hidden}.ds-dr{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 12px;box-sizing:border-box;font-size:13px;line-height:1.45;color:var(--ink,#141922)}.ds-dr+.ds-dr{border-top:1px solid var(--line,#dce1e8)}.ds-sw{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--line-strong,#c5ccd6);transition:background-color 200ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true]{background:var(--accent,#2e4266)}.ds-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:999px;background:var(--knob,#fff);box-shadow:var(--shadow-knob,0 1px 3px rgb(16 24 32/0.25));transition:transform 140ms cubic-bezier(0.2,0,0,1)}.ds-sw[aria-checked=true] i{background:var(--on-accent,#fff);transform:translateX(16px)}.ds-sw:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}"
     },
     {
       "name": "Menu",
       "kind": "custom",
       "refersTo": "menu",
-      "description": "Floating menu: raised surface, 10px corners, Pop shadow, accent-soft highlight, right-aligned shortcuts.",
-      "html": "<div class=\"ds-menu\" role=\"menu\"><div class=\"ds-mi\" tabindex=\"0\">Edit<span>E</span></div><div class=\"ds-mi\" tabindex=\"0\">Mark Note<span>*</span></div><div class=\"ds-sep\"></div><div class=\"ds-mi\" tabindex=\"0\">Bury Card<span>-</span></div><div class=\"ds-mi ds-mi-danger\" tabindex=\"0\">Delete Note<span>Ctrl+Del</span></div></div>",
-      "css": ".ds-menu{width:220px;padding:4px;border:1px solid var(--line,#e4e7ea);border-radius:10px;background:var(--raised,#fff);box-shadow:0 8px 28px rgb(16 24 32/0.14),0 1px 3px rgb(16 24 32/0.08);font-family:var(--font-ui,'Segoe UI',system-ui,sans-serif);animation:ds-pop 140ms cubic-bezier(0.16,1,0.3,1)}.ds-mi{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--ink,#1b1e20);outline:none}.ds-mi span{margin-left:auto;padding-left:24px;font-size:12px;color:var(--ink-3,#6f777d)}.ds-mi:hover,.ds-mi:focus-visible{background:color-mix(in oklab,var(--accent,#2c776e) 13%,transparent)}.ds-mi-danger{color:var(--danger,#b3261e)}.ds-sep{height:1px;margin:4px 0;background:var(--line,#e4e7ea)}@keyframes ds-pop{from{opacity:0;transform:scale(0.97) translateY(-2px)}}"
+      "description": "Floating menu: raised surface, 10px corners, Pop shadow, 28px items with the highlight fill, right-aligned shortcuts.",
+      "html": "<div class=\"ds-menu\" role=\"menu\"><div role=\"menuitem\" tabindex=\"0\">Edit<span>E</span></div><div role=\"menuitem\" tabindex=\"0\">Mark Note<span>*</span></div><hr><div role=\"menuitem\" tabindex=\"0\">Bury Card<span>-</span></div><div role=\"menuitem\" tabindex=\"0\" class=\"ds-danger\">Delete Note<span>⌘⌫</span></div></div>",
+      "css": ".ds-menu{width:220px;box-sizing:border-box;padding:4px;border:1px solid var(--line,#dce1e8);border-radius:10px;background:var(--raised,#fff);box-shadow:var(--shadow-pop,0 10px 30px rgb(16 24 32 / 0.15), 0 2px 6px rgb(16 24 32 / 0.08));font:400 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transform-origin:top left;animation:ds-pop 140ms cubic-bezier(0.16,1,0.3,1)}.ds-menu div{display:flex;align-items:center;height:28px;padding:0 8px;border-radius:6px;color:var(--ink,#141922);outline:none}.ds-menu span{margin-left:auto;padding-left:24px;font-size:12px;color:var(--ink-3,#5f6777)}.ds-menu div:hover,.ds-menu div:focus-visible{background:var(--highlight,#e3e8f1)}.ds-menu .ds-danger{color:var(--danger,#b3261e)}.ds-menu hr{height:1px;margin:4px 8px;border:0;background:var(--line,#dce1e8)}@keyframes ds-pop{from{opacity:0;transform:scale(0.97)}}"
     }
   ],
   "narrative": {
-    "northStar": "Native Desktop, Tinted",
-    "overview": "Hayaki Desktop is built to sit among the platform's own best apps (Apple Notes, Finder, Windows 11 Settings): a source-list sidebar tinted with the current Theme and, where the OS draws one, letting the window backdrop through; an opaque white or near-black work area; system UI fonts at desktop density. It is neither a phone layout stretched across a monitor nor Anki's Qt-and-web patchwork, and it refuses the grey SaaS sidebar with one blue button. The Theme accent is the only voice the frame has; everything else is a neutral role derived from it and the Appearance.\n\nThe study screen is where the system pays off. Starting a session collapses the sidebar and toolbar in one 200ms move into a 44px strip on the Theme canvas, with a 2px accent line draining as Cards are answered; Escape restores the shell. The Card then leads, rendered on its own origin, never restyled by the interface, and the next Card is pre-rendered so an answer lands in under 120ms. Everything around it (counts, answer buttons, menus) stays small, flat and quiet.\n\nEvery colour is a role, never a literal, across ten Themes and three resolved Appearances (Light, Dark, Black). The tokens above are the Hayaki Theme in Light unless suffixed `-dark` or `-black`; Black reuses Dark's accents and signals over true black. The other Themes swap only the accent pair and, for Paper and Midnight, the study canvas. The window keeps the native OS caption on purpose, so Windows Snap Layouts keep working.",
+    "northStar": "Ink & Signal, Windowed",
+    "overview": "Hayaki Desktop is built to sit among the platform's own apps (Finder, Notes, Windows 11 Settings): a menu bar holding every command, one 52px toolbar that is also the macOS title bar, a neutral source-list sidebar that lets the window backdrop through where the OS draws one, an opaque work area with an Inspector beside the selection, and separate windows for Settings and Add. It is neither a phone layout stretched across a monitor nor Anki's Qt-and-web patchwork. Neutrals carry the window, Anki's signal colours carry meaning, and the Theme accent marks the first action, focus and the caret.\n\nThe main window shows one area at a time (Decks, Browse, Statistics), or a page that replaces it for one task behind a Back button. Settings and Add open once each, work on the main window's profile and hand it navigation, sync and profile changes.\n\nThe study screen is where the system pays off. Starting a session removes the sidebar and toolbar at once and leaves a 44px study strip over the Card on the Theme canvas, with a 2px line filling in `ink-3` as Cards are answered; Esc restores the window. The Card leads, rendered on its own origin and never restyled by the interface, with the next Card pre-rendered. Everything around it stays small, flat and quiet, and Show Answer is a neutral bar, not the accent.\n\nEvery colour is a role, never a literal, across ten Themes and three resolved Appearances (Light, Dark, Black). The tokens above are the Hayaki Theme in Light unless suffixed `-dark` or `-black`; Black reuses Dark's accents and signals over true black. The other Themes swap only the accent pair and, for Paper and Midnight, the study canvas. Chords are written with ⌘; they are Ctrl on Windows and Linux.",
     "keyCharacteristics": [
-      "Theme-tinted sidebar (accent mixed 7% into a cool neutral in Light, 6% in Dark, 5% in Black); over Mica on Windows 11 and vibrancy on macOS it becomes a translucent tint. The work area is always opaque.",
-      "A sidebar the person can collapse (Ctrl+\\) and resize (200 to 380px).",
-      "One filled accent button per screen state; selection, focus rings, the progress line and pressed tools carry the accent.",
+      "A neutral sidebar that never takes the Theme's hue, translucent over Mica on Windows 11 and vibrancy on macOS. The work area and the secondary windows are always opaque.",
+      "Every command in the menu bar (behind a ⋯ button on Windows and Linux); context menus, toolbar pull-downs and confirmations are the system's.",
+      "One prominent accent item per area; row selection is a neutral fill that turns idle grey when the list loses focus or the window is not key.",
       "Anki's blue, red and green appear only on new, learning and due counts, the Card-state charts and the four answers; flags, marked, suspended and buried keep Anki's own colours.",
-      "Flat at rest; one shadow (`shadow-pop`) for things that float: menus, popovers, tooltips, dialogs, the command palette, the shortcuts sheet, toasts.",
-      "Grouped containers with 12px corners on screens and 10px inset groups in dialogs; controls at 7 to 10px corners.",
-      "Hierarchy by size and weight in the system face, on an eight-step scale; tabular figures for every number."
+      "Views cut: no fades, rises or springs, and nothing for the first 500ms of a load, then a small spinner.",
+      "Flat at rest; one shadow (`shadow-pop`) for things that float; hierarchy by size and weight in the system face; tabular figures for every number."
     ],
     "rules": [
       {
         "name": "The One Accent Rule",
-        "body": "Each screen state has at most one filled accent button (Study on Decks, Study Now on a Deck, Show Answer in Study, Save in Deck Options, Add in Add, Open in the profile chooser). Dialogs carry their own single primary. The toolbar's Import and Add are secondary.",
+        "body": "Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.",
         "section": "colors"
       },
       {
@@ -2085,8 +2548,8 @@
         "section": "colors"
       },
       {
-        "name": "The Earned Pill Rule",
-        "body": "A count wears its colour, weight 600 and a tinted pill only when it is above zero. A zero is `ink-3` at weight 400 with no pill.",
+        "name": "The Earned Colour Rule",
+        "body": "A count wears its colour and weight 600 only when it is above zero. A zero is `ink-3` at weight 400, and so is its word where one stands beside it. Counts carry no pill.",
         "section": "colors"
       },
       {
@@ -2110,45 +2573,62 @@
         "section": "typography"
       },
       {
+        "name": "The Whole Line Rule",
+        "body": "No Chinese or Japanese sentence leaves one character on a line of its own. Running text is `pretty`, centred text is balanced, and centred Japanese breaks between phrases. Card Content and the fields of the editor wrap as in Anki, and no string has a line break written into it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Path Rule",
+        "body": "A nested name is written with Anki's `::`, its parents in `ink-3` (`ink-2` on a highlighted row); when it is too long the parents give way, never the last name. `PathText` in `components/path-text.tsx` draws it.",
+        "section": "typography"
+      },
+      {
         "name": "The 520 Rule",
-        "body": "The queue bar (new, learning, due) is drawn in one order and colours and is never wider than 520px.",
+        "body": "The Today bar is the whole day: studied, new, learning, due, in one order and colours, each as long as its share. It is never wider than 520px.",
         "section": "layout"
       },
       {
         "name": "The Still Card Rule",
-        "body": "Nothing in the study layout changes size between question and answer; the answer band and key row are reserved from the start.",
+        "body": "Nothing in the study layout changes size between question and answer; the answer band is reserved from the first question.",
         "section": "layout"
       },
       {
-        "name": "The One Step Rule",
-        "body": "A surface is either on the page (flat, hairline) or floating (Pop). There is no in-between elevation for cards, panels or buttons; Thumb and Knob are physical cues on control thumbs only.",
+        "name": "The Two-Tier Surface Rule",
+        "body": "Content sits on the window or in hairline groups with no shadow; floating overlays rise above it with `shadow-pop`.",
         "section": "elevation"
       },
       {
         "name": "The Opaque Work Area Rule",
-        "body": "The OS backdrop shows through the sidebar and nowhere else. The work area, the study canvas and every floating layer are opaque.",
+        "body": "The OS backdrop shows through the main window's sidebar and nowhere else. The work area, the study canvas, the secondary windows and every floating layer are opaque.",
         "section": "elevation"
+      },
+      {
+        "name": "The Quarter Rule",
+        "body": "A control's radius is a quarter of its height, 10px at most. Inside a box it is the box's radius less the padding.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "**Do** read colours from the role tokens (`accent`, `surface`, `line`, `ink-2`, `count-due`, `marked`, `flag-1`) and let Themes swap only the accent pair and canvas.",
+      "**Do** read colours from the role tokens (`accent`, `surface`, `selected`, `line`, `ink-2`, `count-due`, `marked`, `flag-1`) and let Themes swap only the accent pair and canvas.",
       "**Do** set text on the scale (`text-micro` 11, `text-caption` 12, `text-control` 13, `text-body` 14, `text-title` 15, `text-heading` 18, `text-headline` 22, `text-display` 28) so the optical sizes follow.",
-      "**Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-pill`, `--tint-row`, `--tint-halo`).",
-      "**Do** keep one filled accent button per screen state and make everything else secondary, ghost or icon.",
-      "**Do** draw today's queue as new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.",
-      "**Do** use tabular figures for every number and fixed row heights (30, 32, 36, 44px) so columns hold.",
-      "**Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus, fades and route settles, `--dur` (200ms) for layout moves and dialogs, `--dur-slow` (320ms) for screen entrances and bars, `--ease-out` for entrances and `--ease-standard` for state changes; read them in Motion through `motionTokens()`, and let reduced motion make every motion instant.",
-      "**Do** use the shared `NumberField`, `Switch`, `Segmented` and `Dialog` from `components/ui.tsx`.",
-      "**Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in confirmations.",
+      "**Do** take shadows and tints from their tokens (`shadow-ring`, `shadow-ring-danger`, `shadow-ring-inset`, `shadow-thumb`, `shadow-knob`, `--tint-answer`, `--tint-pill`, `--tint-row`, `--tint-mark`, `--tint-halo`).",
+      "**Do** keep one prominent accent item per area and make everything else plain, ghost or icon.",
+      "**Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.",
+      "**Do** draw today as studied in `ink-3`, then new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.",
+      "**Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.",
+      "**Do** use the shared controls in `components/ui.tsx` and the `SettingsSection`, `SettingsRow` and `SettingsOpenRow` of `components/settings.tsx`.",
+      "**Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.",
       "**Do** keep base element rules (html, body, selection, focus ring, caret, scrollbars) inside `@layer base` so Tailwind utilities override them.",
-      "**Do** show every action's Anki shortcut, in tooltips, menus and Kbd keys."
+      "**Do** show every action's Anki shortcut, in tooltips, menus, Kbd keys and the shortcuts sheet."
     ],
     "donts": [
       "**Don't** restyle Card Content or move it into the interface's origin; it lives in the card page.",
       "**Don't** give Card states, counts or answers the Theme accent, or use Anki's signal, flag or marker colours to decorate.",
-      "**Don't** add a second filled primary to a screen, or a shadow to a flat surface; only floating layers take Pop.",
-      "**Don't** let the OS backdrop show through the work area, the canvas or a floating layer.",
-      "**Don't** replace the native window caption with a custom title bar; it would lose Windows Snap Layouts.",
+      "**Don't** add a second filled primary to an area, or a shadow to a flat surface; only floating layers take Pop.",
+      "**Don't** let the OS backdrop show through the work area, the canvas, a secondary window or a floating layer.",
+      "**Don't** draw a custom title bar: Windows keeps its system caption and Snap Layouts, and on macOS the toolbar leaves the traffic lights their 78px.",
+      "**Don't** fade or rise between views, spring a selection, or show a skeleton for data that arrives in milliseconds.",
+      "**Don't** give a bare key (Anki's D, B, T, Y, Space, 1 to 4) a menu accelerator; it would fire before text fields and input methods see it.",
       "**Don't** use native number spin arrows.",
       "**Don't** put a dialog's initial focus on its close button.",
       "**Don't** make hierarchy with italics, capitals or letter-spacing; use size and weight.",

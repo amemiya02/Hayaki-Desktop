@@ -392,13 +392,12 @@ components:
     rounded: "{rounded.popover}"
     height: "44px"
   answer-button:
-    backgroundColor: "{colors.surface}"
     textColor: "{colors.answer-good}"
     typography: "{typography.title}"
     rounded: "{rounded.popover}"
     height: "56px"
   group-container:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.surface-2}"
     rounded: "{rounded.group}"
   dialog-group:
     backgroundColor: "{colors.surface-2}"
