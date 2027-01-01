@@ -63,10 +63,21 @@ export function useShownOnce(ref: RefObject<Element | null>, ready: boolean): bo
 const BROWSE_HINT_KEY = "hayaki.stats.browseHint";
 const BROWSE_HINT_LIMIT = 3;
 
+function hintStorage(): Storage | null {
+  try {
+    if (typeof window !== "undefined") return window.localStorage;
+    const desc = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    return desc && "value" in desc ? (desc.value as Storage) : null;
+  } catch {
+    return null;
+  }
+}
+
 function readBrowseHintCount(): number {
   try {
-    if (typeof localStorage === "undefined") return 0;
-    const n = Number(localStorage.getItem(BROWSE_HINT_KEY) ?? "0");
+    const store = hintStorage();
+    if (!store) return 0;
+    const n = Number(store.getItem(BROWSE_HINT_KEY) ?? "0");
     return Number.isFinite(n) && n >= 0 ? n : 0;
   } catch {
     return 0;
@@ -80,7 +91,7 @@ function useBrowseHint(eligible: boolean): boolean {
     if (!eligible || !allowed || recorded.current) return;
     recorded.current = true;
     try {
-      if (typeof localStorage !== "undefined") localStorage.setItem(BROWSE_HINT_KEY, String(readBrowseHintCount() + 1));
+      hintStorage()?.setItem(BROWSE_HINT_KEY, String(readBrowseHintCount() + 1));
     } catch {
       // Storage unavailable.
     }
