@@ -5,9 +5,9 @@
 import { ContextMenu } from "radix-ui";
 import type { ReactNode } from "react";
 
+import { Layer } from "@/components/exit-ghost";
 import {
   cn,
-  fadeQuick,
   keepFocusTaken,
   type MenuCheckItemProps,
   MenuChevron,
@@ -26,8 +26,8 @@ export const CtxTrigger = ContextMenu.Trigger;
 export function CtxContent({ children }: { children: ReactNode }) {
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Content ref={fadeQuick} className={menuSurface} collisionPadding={8} onCloseAutoFocus={keepFocusTaken}>
-        {children}
+      <ContextMenu.Content asChild className={menuSurface} collisionPadding={8} onCloseAutoFocus={keepFocusTaken}>
+        <Layer>{children}</Layer>
       </ContextMenu.Content>
     </ContextMenu.Portal>
   );
@@ -89,8 +89,8 @@ export function CtxSub({ label, icon, children }: { label: string; icon?: ReactN
         <MenuChevron />
       </ContextMenu.SubTrigger>
       <ContextMenu.Portal>
-        <ContextMenu.SubContent ref={fadeQuick} sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
-          {children}
+        <ContextMenu.SubContent asChild sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
+          <Layer>{children}</Layer>
         </ContextMenu.SubContent>
       </ContextMenu.Portal>
     </ContextMenu.Sub>

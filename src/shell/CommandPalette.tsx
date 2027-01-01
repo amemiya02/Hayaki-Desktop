@@ -42,8 +42,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { focusOwner, returnFocus } from "@/components/dialog-focus";
+import { Layer } from "@/components/exit-ghost";
 import { Keys } from "@/components/keys";
-import { cn, dialogSurface, fadeQuick, Scrim } from "@/components/ui";
+import { cn, dialogSurface, Scrim } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { firstLanguage, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
@@ -313,50 +314,52 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
       <RadixDialog.Portal>
         <Scrim />
         <RadixDialog.Content
-          ref={fadeQuick}
+          asChild
           aria-label={t("palette.title")}
           onCloseAutoFocus={(event) => void closed(event)}
           className={cn(dialogSurface, "top-[14vh] w-[600px] translate-y-0 overflow-hidden")}
         >
-          <RadixDialog.Title className="sr-only">{t("palette.title")}</RadixDialog.Title>
-          <RadixDialog.Description className="sr-only">{t("palette.placeholder")}</RadixDialog.Description>
-          {/* A click leaves the focus in the field, which cmdk's list and frame would take: an entry may only type into it. */}
-          <Command loop shouldFilter={false} label={t("palette.title")} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
-            <div className="flex items-center gap-2.5 border-b border-line px-4">
-              <Search className="size-4 text-ink-3" />
-              <Command.Input
-                autoFocus
-                value={query}
-                onValueChange={setQuery}
-                placeholder={t("palette.placeholder")}
-                className="h-12 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
-              />
-              <Keys keys="Esc" />
-            </div>
-            <Command.List className="max-h-[56vh] overflow-y-auto p-1.5">
-              {results.length === 0 && (
-                <div role="presentation" className="px-3 py-6 text-center text-control text-ink-3">
-                  {t("palette.empty")}
-                </div>
-              )}
-              {results.map(({ id, heading, entries, cut }) => (
-                <Command.Group
-                  key={id}
-                  heading={heading}
-                  className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-3"
-                >
-                  {entries.map((entry) => (
-                    <Item key={entry.id} entry={entry} onSelect={() => choose(entry)} />
-                  ))}
-                  {cut && (
-                    <div role="presentation" className="px-2.5 py-2 text-caption text-ink-3">
-                      {t("palette.moreDecks", { count: MOST_DECKS })}
-                    </div>
-                  )}
-                </Command.Group>
-              ))}
-            </Command.List>
-          </Command>
+          <Layer>
+            <RadixDialog.Title className="sr-only">{t("palette.title")}</RadixDialog.Title>
+            <RadixDialog.Description className="sr-only">{t("palette.placeholder")}</RadixDialog.Description>
+            {/* A click leaves the focus in the field, which cmdk's list and frame would take: an entry may only type into it. */}
+            <Command loop shouldFilter={false} label={t("palette.title")} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
+              <div className="flex items-center gap-2.5 border-b border-line px-4">
+                <Search className="size-4 text-ink-3" />
+                <Command.Input
+                  autoFocus
+                  value={query}
+                  onValueChange={setQuery}
+                  placeholder={t("palette.placeholder")}
+                  className="h-12 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
+                />
+                <Keys keys="Esc" />
+              </div>
+              <Command.List className="max-h-[56vh] overflow-y-auto p-1.5">
+                {results.length === 0 && (
+                  <div role="presentation" className="px-3 py-6 text-center text-control text-ink-3">
+                    {t("palette.empty")}
+                  </div>
+                )}
+                {results.map(({ id, heading, entries, cut }) => (
+                  <Command.Group
+                    key={id}
+                    heading={heading}
+                    className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-3"
+                  >
+                    {entries.map((entry) => (
+                      <Item key={entry.id} entry={entry} onSelect={() => choose(entry)} />
+                    ))}
+                    {cut && (
+                      <div role="presentation" className="px-2.5 py-2 text-caption text-ink-3">
+                        {t("palette.moreDecks", { count: MOST_DECKS })}
+                      </div>
+                    )}
+                  </Command.Group>
+                ))}
+              </Command.List>
+            </Command>
+          </Layer>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

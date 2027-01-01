@@ -642,7 +642,7 @@
     transition: opacity var(--dur-quick) var(--ease-out) !important;
   }
 
-  /* The picture of a layer that has gone (exit-ghost.ts). */
+  /* The picture of a layer that has gone (exit-ghost.tsx). */
   [data-ghost],
   [data-ghost] * {
     animation: none !important;

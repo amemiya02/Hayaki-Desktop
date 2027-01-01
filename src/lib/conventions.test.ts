@@ -318,6 +318,12 @@ describe("what has a token or a shared part", () => {
     expect(opens.filter(({ tag }) => !tag.includes("alignOffset={SUBMENU_OFFSET}"))).toEqual([]);
   });
 
+  it("how a layer leaves: the picture that fades is taken by the `Layer` in it", () => {
+    const layers = Object.entries(sources).flatMap(([file, { text }]) => [...text.matchAll(/<(\w+\.(?:SubContent|Content|Overlay))\b([\s\S]*?)<\/\1>/g)].map(([, name, inside]) => ({ file, name, inside })));
+    expect(layers.length).toBeGreaterThan(8);
+    expect(layers.filter(({ inside }) => !/^[^<]*\basChild\b[\s\S]*<Layer\b/.test(inside)).map(({ file, name }) => `${file}: ${name}`)).toEqual([]);
+  });
+
   it("the shadow of what floats", () => {
     expect(
       compareLimits((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {

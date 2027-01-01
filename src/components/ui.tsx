@@ -16,7 +16,7 @@ import { t, tr } from "@/lib/i18n";
 import { reportUnhandled } from "@/lib/unhandled";
 
 import { focusFirstControl, focusOwner, returnFocus } from "./dialog-focus";
-import { fadeOut } from "./exit-ghost";
+import { Layer } from "./exit-ghost";
 import { Keys } from "./keys";
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
 import { type Tip, tooltipClock } from "./tooltip-clock";
@@ -135,7 +135,7 @@ export function Tooltip({ content, keys, children, side = "bottom" }: { content:
       </RadixTooltip.Trigger>
       <RadixTooltip.Portal>
         <RadixTooltip.Content
-          ref={fadeFast}
+          asChild
           side={side}
           sideOffset={6}
           collisionPadding={8}
@@ -145,8 +145,10 @@ export function Tooltip({ content, keys, children, side = "bottom" }: { content:
             shown === "waited" && "animate-pop-in",
           )}
         >
-          <span className="min-w-0">{content}</span>
-          {keys && <span className="tabular shrink-0 font-normal opacity-70">{displayChord(keys)}</span>}
+          <Layer leaves="--dur-fast">
+            <span className="min-w-0">{content}</span>
+            {keys && <span className="tabular shrink-0 font-normal opacity-70">{displayChord(keys)}</span>}
+          </Layer>
         </RadixTooltip.Content>
       </RadixTooltip.Portal>
     </RadixTooltip.Root>
@@ -155,19 +157,17 @@ export function Tooltip({ content, keys, children, side = "bottom" }: { content:
 
 /* ------------------------------ Popovers ------------------------------ */
 
-/** Lets a layer's picture fade after it has gone: given to its element as `ref`. */
-export const fadeQuick = fadeOut("--dur-quick");
-const fadeFast = fadeOut("--dur-fast");
-
 /** The one box that floats over the page. It opens from the corner of what opened it. */
 export const popoverSurface =
   "z-50 origin-[var(--radix-popper-transform-origin)] animate-pop-in rounded-[10px] border border-line bg-raised text-ink shadow-pop outline-none";
 
 /** A popover: `p-3` for a form or a text, `p-1` for a list. */
-export function PopoverContent({ className, ...props }: ComponentProps<typeof Popover.Content>) {
+export function PopoverContent({ className, children, ...props }: ComponentProps<typeof Popover.Content>) {
   return (
     <Popover.Portal>
-      <Popover.Content ref={fadeQuick} sideOffset={6} collisionPadding={8} {...props} className={cn(popoverSurface, className)} />
+      <Popover.Content asChild sideOffset={6} collisionPadding={8} {...props} className={cn(popoverSurface, className)}>
+        <Layer>{children}</Layer>
+      </Popover.Content>
     </Popover.Portal>
   );
 }
@@ -261,27 +261,29 @@ export function ChoiceField<T extends string | number>({
       </Select.Trigger>
       <Select.Portal>
         <Select.Content
-          ref={fadeQuick}
+          asChild
           position="popper"
           sideOffset={4}
           collisionPadding={8}
           align="end"
           className={cn(menuSurface, "min-w-[var(--radix-popper-anchor-width)] overflow-hidden [--menu-lead:32px]")}
         >
-          <Select.ScrollUpButton className="grid h-5 place-items-center text-ink-3">
-            <ChevronUp className="size-3.5" />
-          </Select.ScrollUpButton>
-          <Select.Viewport>
-            {choices.map((choice, index) => (
-              <Select.Item key={index} value={String(index)} disabled={choice.disabled} className={cn(menuItemClass, "h-auto min-h-7 py-1")}>
-                {choice.value === value && <MenuTick />}
-                <Select.ItemText>{choice.label}</Select.ItemText>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-          <Select.ScrollDownButton className="grid h-5 place-items-center text-ink-3">
-            <ChevronDown className="size-3.5" />
-          </Select.ScrollDownButton>
+          <Layer>
+            <Select.ScrollUpButton className="grid h-5 place-items-center text-ink-3">
+              <ChevronUp className="size-3.5" />
+            </Select.ScrollUpButton>
+            <Select.Viewport>
+              {choices.map((choice, index) => (
+                <Select.Item key={index} value={String(index)} disabled={choice.disabled} className={cn(menuItemClass, "h-auto min-h-7 py-1")}>
+                  {choice.value === value && <MenuTick />}
+                  <Select.ItemText>{choice.label}</Select.ItemText>
+                </Select.Item>
+              ))}
+            </Select.Viewport>
+            <Select.ScrollDownButton className="grid h-5 place-items-center text-ink-3">
+              <ChevronDown className="size-3.5" />
+            </Select.ScrollDownButton>
+          </Layer>
         </Select.Content>
       </Select.Portal>
     </Select.Root>
@@ -574,18 +576,20 @@ export function keepFocusTaken(event: Event): void {
   home.focus({ preventScroll: true });
 }
 
-export function MenuContent({ className, ...props }: ComponentProps<typeof DropdownMenu.Content>) {
+export function MenuContent({ className, children, ...props }: ComponentProps<typeof DropdownMenu.Content>) {
   return (
     <DropdownMenu.Portal>
       <DropdownMenu.Content
-        ref={fadeQuick}
+        asChild
         align="end"
         sideOffset={6}
         collisionPadding={8}
         onCloseAutoFocus={keepFocusTaken}
         {...props}
         className={cn(menuSurface, className)}
-      />
+      >
+        <Layer>{children}</Layer>
+      </DropdownMenu.Content>
     </DropdownMenu.Portal>
   );
 }
@@ -680,8 +684,8 @@ export function SubMenu({ label, icon, disabled, children }: { label: string; ic
         <MenuChevron />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.SubContent ref={fadeQuick} sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
-          {children}
+        <DropdownMenu.SubContent asChild sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
+          <Layer>{children}</Layer>
         </DropdownMenu.SubContent>
       </DropdownMenu.Portal>
     </DropdownMenu.Sub>
@@ -696,14 +700,13 @@ export function SubMenu({ label, icon, disabled, children }: { label: string; ic
  * `data-focus-home`: focus goes there when nothing else can take it, and never
  * to a button of that page, which the next Space or Enter would press again.
  */
-export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof RadixDialog.Content>, "ref" | "onOpenAutoFocus" | "onCloseAutoFocus">) {
+export function ModalContent({ className, children, ...props }: Omit<ComponentProps<typeof RadixDialog.Content>, "onOpenAutoFocus" | "onCloseAutoFocus">) {
   // Read while rendering: an `autoFocus` field has the focus before any effect runs.
   const [before] = useState(focusOwner);
   return (
     <RadixDialog.Content
       {...props}
-      // After the props: Radix's portal hands what it holds a ref of its own, for the way out that this one replaces.
-      ref={fadeQuick}
+      asChild
       // `raised` is lighter than `surface-2` in Dark and Black, so a group in a dialog is recessed there.
       className={cn("dark:[--group:var(--surface)]", className)}
       onOpenAutoFocus={focusFirstControl}
@@ -711,13 +714,19 @@ export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof
         e.preventDefault();
         returnFocus(before);
       }}
-    />
+    >
+      <Layer>{children}</Layer>
+    </RadixDialog.Content>
   );
 }
 
 /** What lies over the window behind a dialog. */
 export function Scrim({ className }: { className?: string }) {
-  return <RadixDialog.Overlay ref={fadeQuick} className={cn("fixed inset-0 z-40 animate-fade-in bg-[var(--scrim)]", className)} />;
+  return (
+    <RadixDialog.Overlay asChild className={cn("fixed inset-0 z-40 animate-fade-in bg-[var(--scrim)]", className)}>
+      <Layer />
+    </RadixDialog.Overlay>
+  );
 }
 
 /** The box of a dialog, in the middle of the window unless placed otherwise. */

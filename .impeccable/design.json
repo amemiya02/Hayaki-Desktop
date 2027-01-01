@@ -2325,7 +2325,7 @@
       {
         "name": "leaving",
         "value": "opacity to 0 over var(--dur-quick), var(--dur-fast) for a tooltip",
-        "purpose": "A closing layer is gone for keys, focus and clicks at once; only its picture fades."
+        "purpose": "A closing layer is gone for keys, focus and clicks at once; only its picture fades, as the layer was before what closed it."
       },
       {
         "name": "views",

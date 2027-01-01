@@ -587,7 +587,7 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger.
 - **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets. **Ring Row** (`shadow-ring-row`, 1px): the same on the outline's selected row, which is already filled.
-- **Leaving:** A closing layer is gone for keys, focus and clicks at once; only its picture fades, over 140ms, or 90ms for a tooltip. It does not when another layer opens in the same frame.
+- **Leaving:** A closing layer is gone for keys, focus and clicks at once; only its picture fades, over 140ms, or 90ms for a tooltip. The picture is of the layer as it was before the key, click or choice that closed it: no word, tick or height in it changes while it goes. It does not fade when another layer opens in the same frame.
 - **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs, the shortcuts sheet and the command palette, without blur.
 
 ### Named Rules
