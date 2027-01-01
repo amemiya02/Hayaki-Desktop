@@ -39,10 +39,11 @@ export function AnswerArea({ onReveal, pressedKey }: { onReveal: () => void; pre
             type="button"
             // Between Cards the bar stays as it is instead of dimming, so nothing flickers.
             aria-disabled={phase !== "question"}
+            data-pressed={pressedKey === "Space" ? "" : undefined}
             onClick={() => {
               if (phase === "question") onReveal();
             }}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-line bg-surface-2 text-title font-medium text-ink transition-colors duration-[80ms] ease-out hover:bg-selected-idle active:bg-selected"
+            className="flex h-full w-full items-center justify-center gap-2 rounded-[10px] border border-line bg-surface-2 text-title font-medium text-ink transition-[background-color,border-color] duration-[var(--dur-fast)] ease-standard hover:border-line-strong hover:bg-selected-idle active:bg-selected active:duration-0 data-pressed:bg-selected data-pressed:duration-0"
           >
             {tr("studying-show-answer")}
             <Keys keys="Space" />
