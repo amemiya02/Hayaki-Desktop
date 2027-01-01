@@ -22,6 +22,7 @@ import { usePalette } from "@/shell/palette";
 import { useShortcutsSheet } from "@/shell/ShortcutsSheet";
 
 import html from "../index.html?raw";
+import css from "./styles/app.css?raw";
 import { App, BootFrame } from "./App";
 
 /** What is on the page, by its attributes. */
@@ -150,5 +151,9 @@ describe("the window before the app is there", () => {
 
   it("is the main window's alone", () => {
     expect([start({}).bare, start({}, "?window=settings&pane=sync").bare]).toEqual([false, true]);
+    // The rule that leaves it out must win over the frame's own `flex`, a utility: no layer may hold it.
+    const before = css.slice(0, css.indexOf("\n:root[data-no-boot-frame] [data-boot-frame] {\n  display: none;"));
+    expect(before.length, "the rule in app.css").toBeLessThan(css.length - 1);
+    expect(before.split("{").length, "blocks still open before it").toBe(before.split("}").length);
   });
 });

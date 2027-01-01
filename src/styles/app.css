@@ -478,6 +478,13 @@
   }
 }
 
+/* The frame that index.html draws before the app is there belongs to the main
+   window alone. In no layer, because the frame's own `flex` is a utility and
+   would win over the base. */
+:root[data-no-boot-frame] [data-boot-frame] {
+  display: none;
+}
+
 /* ------------------------------------------------------------------
    Base
    ------------------------------------------------------------------ */
@@ -503,11 +510,6 @@
     user-select: none;
     -webkit-user-select: none;
     cursor: default;
-  }
-
-  /* The frame that index.html draws before the app is there belongs to the main window alone. */
-  :root[data-no-boot-frame] [data-boot-frame] {
-    display: none;
   }
 
   /* Strict kinsoku keeps closing punctuation off the start of a line. */
