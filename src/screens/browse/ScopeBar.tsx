@@ -9,7 +9,7 @@
  * narrows what they show.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, Columns3, Flag, FlagOff } from "lucide-react";
+import { BookmarkPlus, Columns3, Flag, FlagOff, Pencil, RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -192,7 +192,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
           {tr("browsing-no-flag")}
         </MenuCheckItem>
         <MenuSeparator />
-        <SubMenu label={tr("actions-rename")}>
+        <SubMenu label={tr("actions-rename")} icon={<Pencil />}>
           {[1, 2, 3, 4, 5, 6, 7].map((n) => (
             <MenuItem key={n} onSelect={() => setRenaming(n)}>
               {flagIcon(n)}
@@ -201,7 +201,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
           ))}
         </SubMenu>
         {renamed.some(Boolean) && (
-          <SubMenu label={tb("resetName")}>
+          <SubMenu label={tb("resetName")} icon={<RotateCcw />}>
             {renamed.map((r, i) =>
               r ? (
                 <MenuItem key={i} onSelect={() => void rename(i + 1, "")}>
@@ -227,7 +227,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
         {TODAY.map((item) => {
           const on = todayOn.includes(item);
           return (
-            <MenuCheckItem key={item.term} checked={on} onSelect={() => onClause(item.kind, on ? null : item.node())}>
+            <MenuCheckItem key={item.term} keepOpen checked={on} onSelect={() => onClause(item.kind, on ? null : item.node())}>
               {item.label()}
             </MenuCheckItem>
           );
@@ -251,7 +251,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
             <Columns3 />
           </ToolIconButton>
         </MenuTrigger>
-        <MenuContent>{view}</MenuContent>
+        <MenuContent sideOffset={8}>{view}</MenuContent>
       </Menu>
 
       <PromptDialog
@@ -275,7 +275,7 @@ function Pop({ label, value, children }: { label: string; value: string | undefi
       <MenuTrigger asChild>
         <PopUpButton height="bar" label={label} value={value} />
       </MenuTrigger>
-      <MenuContent align="start">{children}</MenuContent>
+      <MenuContent sideOffset={8} align="start">{children}</MenuContent>
     </Menu>
   );
 }

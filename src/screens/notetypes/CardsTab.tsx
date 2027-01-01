@@ -9,7 +9,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   Braces,
-  Check as CheckIcon,
   ChevronDown,
   ClipboardCopy,
   FolderInput,
@@ -21,12 +20,11 @@ import {
   Table2,
   Trash2,
 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Checkbox, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
+import { Button, Checkbox, Dialog, IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { errorMessage } from "@/lib/dom";
@@ -191,40 +189,25 @@ export function CardsTab({
     <div className="@container flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 py-2.5">
         <span className="text-caption text-ink-3">{plainLabel(tr("card-templates-card-type"))}</span>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
+        <Menu>
+          <MenuTrigger asChild>
             <Button className="max-w-[420px] justify-between" aria-label={`${plainLabel(tr("card-templates-card-type"))}: ${template.name}`}>
               <span className="tabular shrink-0 text-ink-3">{index + 1}</span>
               <span className="truncate">{template.name}</span>
               <span className="hidden truncate text-caption font-normal text-ink-3 @min-[720px]:inline">{summary(index)}</span>
               <ChevronDown className="text-ink-3" />
             </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              align="start"
-              sideOffset={6}
-              className="z-50 max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] min-w-[300px] overflow-y-auto rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
-            >
-              <DropdownMenu.RadioGroup value={String(index)} onValueChange={(v) => setSelected(Number(v))}>
-                {working.templates.map((t, i) => (
-                  <DropdownMenu.RadioItem
-                    key={`${t.ord?.val ?? "new"}-${i}`}
-                    value={String(i)}
-                    className="relative flex min-h-8 cursor-default select-none items-center gap-3 rounded-[6px] py-1 pl-8 pr-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
-                  >
-                    <DropdownMenu.ItemIndicator className="absolute left-2.5 inline-flex">
-                      <CheckIcon className="size-4 text-accent-ink" />
-                    </DropdownMenu.ItemIndicator>
-                    <span className="tabular w-4 shrink-0 text-ink-3">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                    <span className="max-w-[220px] shrink-0 truncate text-caption text-ink-3">{summary(i)}</span>
-                  </DropdownMenu.RadioItem>
-                ))}
-              </DropdownMenu.RadioGroup>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+          </MenuTrigger>
+          <MenuContent align="start" className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[300px]">
+            {working.templates.map((t, i) => (
+              <MenuCheckItem key={`${t.ord?.val ?? "new"}-${i}`} choice checked={i === index} onSelect={() => setSelected(i)}>
+                <span className="tabular min-w-4 shrink-0 text-ink-3">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                <span className="max-w-[220px] shrink-0 truncate ps-4 text-caption text-ink-3">{summary(i)}</span>
+              </MenuCheckItem>
+            ))}
+          </MenuContent>
+        </Menu>
         <Menu>
           <MenuTrigger asChild>
             <IconButton label={tr("actions-options")} variant="secondary">

@@ -7,12 +7,12 @@
  * pop-ups. The band leaves room for the macOS traffic lights.
  */
 import { Command } from "cmdk";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { Popover } from "radix-ui";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import type { ChooserItem } from "@/components/editor/Chooser";
-import { cn, Tooltip } from "@/components/ui";
+import { cn, menuRowClass, menuSeparatorClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
 import { withChord } from "@/lib/chord";
 import { te } from "@/lib/strings/editor";
 
@@ -120,66 +120,64 @@ export function ToolbarChooser({
           </button>
         </Popover.Trigger>
       </Tooltip>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          onCloseAutoFocus={(e) => {
-            // The other list took this one's place: taking the focus back would close it as well.
-            if (document.querySelector("[role=dialog][data-state=open]")) e.preventDefault();
-          }}
-          className="z-50 w-[340px] overflow-hidden rounded-[12px] border border-line bg-raised shadow-pop"
-        >
-          <Command loop label={searchLabel} className="flex max-h-[min(440px,64vh)] flex-col">
-            <div className="flex items-center gap-2 border-b border-line px-3">
-              <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
-              <Command.Input
-                autoFocus
-                placeholder={searchLabel}
-                className="h-10 w-full bg-transparent text-control text-ink outline-none placeholder:text-ink-3"
-              />
-            </div>
-            <Command.List className="min-h-0 overflow-auto p-1">
-              <Command.Empty className="px-3 py-6 text-center text-control text-ink-3">{te("noMatches")}</Command.Empty>
-              {items.map((item) => (
-                <Command.Item
-                  key={String(item.id)}
-                  value={`${item.name}\u0001${item.id}`}
-                  keywords={[item.name]}
-                  onSelect={() => {
-                    onSelect(item.id);
-                    onOpenChange(false);
-                  }}
-                  className="flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-control text-ink outline-none data-[selected=true]:bg-selected"
-                >
-                  <ItemName name={item.name} hierarchical={hierarchical} />
-                  {item.id === value && <Check aria-hidden className="ms-auto size-4 shrink-0 text-ink-2" />}
-                </Command.Item>
-              ))}
-              {actions && actions.length > 0 && (
-                <>
-                  <Command.Separator alwaysRender className="mx-1.5 my-1 h-px bg-line" />
-                  {actions.map((action) => (
-                    <Command.Item
-                      key={action.id}
-                      forceMount
-                      value={`\u0002${action.id}`}
-                      onSelect={() => {
-                        onOpenChange(false);
-                        action.run();
-                      }}
-                      className="flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-control text-ink-2 outline-none data-[selected=true]:bg-selected data-[selected=true]:text-ink [&_svg]:size-4 [&_svg]:shrink-0"
-                    >
-                      {action.icon}
-                      <span className="truncate">{action.label}</span>
-                    </Command.Item>
-                  ))}
-                </>
-              )}
-            </Command.List>
-          </Command>
-        </Popover.Content>
-      </Popover.Portal>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        onCloseAutoFocus={(e) => {
+          // The other list took this one's place: taking the focus back would close it as well.
+          if (document.querySelector("[role=dialog][data-state=open]")) e.preventDefault();
+        }}
+        className="w-[340px] overflow-hidden"
+      >
+        <Command loop label={searchLabel} className="flex max-h-[min(440px,64vh)] flex-col">
+          <div className="flex items-center gap-2 border-b border-line px-3">
+            <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
+            <Command.Input
+              autoFocus
+              placeholder={searchLabel}
+              className="h-10 w-full bg-transparent text-control text-ink outline-none placeholder:text-ink-3"
+            />
+          </div>
+          <Command.List className="min-h-0 overflow-auto p-1 [--menu-lead:32px]">
+            <Command.Empty className="px-3 py-6 text-center text-control text-ink-3">{te("noMatches")}</Command.Empty>
+            {items.map((item) => (
+              <Command.Item
+                key={String(item.id)}
+                value={`${item.name}\u0001${item.id}`}
+                keywords={[item.name]}
+                onSelect={() => {
+                  onSelect(item.id);
+                  onOpenChange(false);
+                }}
+                className={cn(menuRowClass, "data-[selected=true]:bg-highlight")}
+              >
+                {item.id === value && <MenuTick />}
+                <ItemName name={item.name} hierarchical={hierarchical} />
+              </Command.Item>
+            ))}
+            {actions && actions.length > 0 && (
+              <>
+                <Command.Separator alwaysRender className={menuSeparatorClass} />
+                {actions.map((action) => (
+                  <Command.Item
+                    key={action.id}
+                    forceMount
+                    value={`\u0002${action.id}`}
+                    onSelect={() => {
+                      onOpenChange(false);
+                      action.run();
+                    }}
+                    className={cn(menuRowClass, "data-[selected=true]:bg-highlight")}
+                  >
+                    {action.icon}
+                    <span className="truncate">{action.label}</span>
+                  </Command.Item>
+                ))}
+              </>
+            )}
+          </Command.List>
+        </Command>
+      </PopoverContent>
     </Popover.Root>
   );
 }

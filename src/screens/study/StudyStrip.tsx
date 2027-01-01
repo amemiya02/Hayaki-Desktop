@@ -153,7 +153,7 @@ function FlagButton({ run }: { run: (command: StudyCommand) => void }) {
           <Flag style={flag ? { color: flagColors[flag], fill: flagColors[flag] } : undefined} />
         </IconButton>
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent sideOffset={8}>
         {names.slice(1).map((name, i) => (
           <MenuItem key={i} shortcut={`Ctrl+${i + 1}`} onSelect={() => run({ id: "flag", flag: i + 1 })}>
             <Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />

@@ -6,13 +6,12 @@
  * (ts/routes/deck-options): a preset switcher, every option grouped as Anki
  * groups them, and one save bar.
  */
-import { Check, ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
-import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, menuSurface, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
@@ -396,8 +395,8 @@ function Header({
       </div>
       <div className="flex items-center gap-2">
         <span className="text-caption text-ink-3">{td("preset")}</span>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
+        <Menu>
+          <MenuTrigger asChild>
             <Button className="max-w-[360px] justify-between" aria-label={`${td("preset")}: ${current.name}`}>
               <span className="truncate">{current.name}</span>
               <span className="tabular shrink-0 text-caption font-normal text-ink-3">
@@ -405,38 +404,23 @@ function Header({
               </span>
               <ChevronDown className="text-ink-3" />
             </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              align="end"
-              sideOffset={6}
-              className="z-50 max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] min-w-[280px] overflow-y-auto rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
-            >
-              <DropdownMenu.RadioGroup value={String(state.selected)} onValueChange={(v) => onSelect(Number(v))}>
-                {list.map((entry) => (
-                  <DropdownMenu.RadioItem
-                    key={`${entry.index}-${entry.name}`}
-                    value={String(entry.index)}
-                    className="relative flex h-8 cursor-default select-none items-center gap-4 rounded-[6px] ps-8 pe-2.5 text-control text-ink outline-none data-[highlighted]:bg-accent-soft"
-                  >
-                    <DropdownMenu.ItemIndicator className="absolute start-2.5 inline-flex">
-                      <Check className="size-4 text-accent-ink" />
-                    </DropdownMenu.ItemIndicator>
-                    <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                    <span className="tabular shrink-0 text-caption text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
-                  </DropdownMenu.RadioItem>
-                ))}
-              </DropdownMenu.RadioGroup>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+          </MenuTrigger>
+          <MenuContent sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[280px]">
+            {list.map((entry) => (
+              <MenuCheckItem key={`${entry.index}-${entry.name}`} choice checked={entry.index === state.selected} onSelect={() => onSelect(entry.index)}>
+                <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                <span className="tabular shrink-0 ps-4 text-caption text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
+              </MenuCheckItem>
+            ))}
+          </MenuContent>
+        </Menu>
         <Menu>
           <MenuTrigger asChild>
             <IconButton label={td("presetActions")} variant="secondary">
               <MoreHorizontal />
             </IconButton>
           </MenuTrigger>
-          <MenuContent>
+          <MenuContent sideOffset={8}>
             <MenuItem onSelect={onAdd}>
               <Plus />
               {tr("deck-config-add-group")}
@@ -565,25 +549,20 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
                   <ChevronDown className="text-ink-3" />
                 </Button>
               </MenuTrigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="start"
-                  sideOffset={6}
-                  collisionPadding={8}
-                  // Without scrolling for it, which would stop the jump.
-                  onCloseAutoFocus={(e) => {
-                    e.preventDefault();
-                    list.current?.focus({ preventScroll: true });
-                  }}
-                  className={menuSurface}
-                >
-                  {shown.map(({ id, title }) => (
-                    <MenuCheckItem key={id} checked={id === active.id} onSelect={() => jump(id)}>
-                      {title}
-                    </MenuCheckItem>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
+              <MenuContent
+                align="start"
+                // Without scrolling for it, which would stop the jump.
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault();
+                  list.current?.focus({ preventScroll: true });
+                }}
+              >
+                {shown.map(({ id, title }) => (
+                  <MenuCheckItem key={id} choice checked={id === active.id} onSelect={() => jump(id)}>
+                    {title}
+                  </MenuCheckItem>
+                ))}
+              </MenuContent>
             </Menu>
           )}
           <div role="search" className="relative ms-auto w-[240px] @min-[960px]:mb-3 @min-[960px]:w-auto">

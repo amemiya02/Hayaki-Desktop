@@ -12,7 +12,7 @@ import { Maximize2, Minimize2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Tooltip } from "@/components/ui";
+import { cn, popoverSurface, Tooltip } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
@@ -171,7 +171,7 @@ export function ImageHandle({ image, onChange, onClose }: ImageHandleProps) {
       <div
         role="toolbar"
         aria-label={te("imageSize")}
-        className="pointer-events-auto absolute flex gap-0.5 rounded-[10px] border border-line bg-raised p-0.5 shadow-pop"
+        className={cn(popoverSurface, "pointer-events-auto absolute z-auto flex gap-0.5 p-0.5")}
         style={{ left: Math.max(8, m.left), top: toolbarBelow ? m.top + m.height + 8 : m.top - 38 }}
       >
         <Tooltip content={`${tr("editing-actual-size")} (${tr("editing-double-click-image")})`}>

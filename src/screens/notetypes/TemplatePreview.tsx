@@ -6,7 +6,7 @@ import { AlertTriangle, Info, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
-import { cn, IconButton, Menu, MenuCheckItem, MenuContent, MenuTrigger, Segmented, Spinner } from "@/components/ui";
+import { cn, IconButton, Menu, MenuCheckItem, MenuContent, MenuTrigger, popoverSurface, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { AVTag } from "@/lib/anki/proto/anki/card_rendering_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -162,7 +162,8 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
           <div
             role="alert"
             className={cn(
-              "absolute inset-x-2 bottom-2 flex items-start gap-2 rounded-[10px] border border-line bg-raised px-3 py-2 text-caption text-danger shadow-pop",
+              popoverSurface,
+              "absolute inset-x-2 bottom-2 z-auto flex items-start gap-2 px-3 py-2 text-caption text-danger",
             )}
           >
             <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />

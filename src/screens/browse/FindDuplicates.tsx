@@ -147,7 +147,7 @@ export function FindDuplicatesDialog({ onClose, onSearch }: { onClose: () => voi
                   <li key={g.value}>
                     <button
                       onClick={() => open(g.noteIds)}
-                      className="flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-start text-control text-ink outline-none hover:bg-accent-soft focus-visible:shadow-ring-inset"
+                      className="flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-start text-control text-ink outline-none hover:bg-highlight focus-visible:shadow-ring-inset"
                     >
                       <span className="tabular shrink-0 text-ink-3">{tr("browsing-note-count", { count: g.noteIds.length })}</span>
                       <span className="min-w-0 flex-1 truncate">{g.value}</span>

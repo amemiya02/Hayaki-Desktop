@@ -9,7 +9,7 @@
 import { Tag, X } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-import { cn } from "@/components/ui";
+import { cn, menuRowClass, popoverSurface } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
@@ -269,7 +269,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
           data-tag-suggestions=""
           role="listbox"
           className={cn(
-            "absolute z-30 max-h-[220px] overflow-auto rounded-[10px] border border-line bg-raised p-1 shadow-pop animate-pop-in",
+            popoverSurface,
+            "absolute z-30 max-h-[220px] overflow-auto p-1",
             // Placed in the dialog, not in its body, which would cut it off.
             onSubmit ? "inset-x-5 mt-1.5" : "inset-x-0 bottom-full mb-1.5",
           )}
@@ -286,8 +287,8 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
               // Only by a pointer that moves: the list also opens under one that rests, and Enter must then take what is typed.
               onMouseMove={(e) => (e.movementX || e.movementY) && setHighlight(i)}
               className={cn(
-                "flex h-7 items-center rounded-[6px] px-2.5 text-control text-ink",
-                i === highlight && "bg-accent-soft",
+                menuRowClass,
+                i === highlight && "bg-highlight",
               )}
             >
               <TagText tag={tag} />

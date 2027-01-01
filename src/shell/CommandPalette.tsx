@@ -42,7 +42,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { focusOwner, returnFocus } from "@/components/dialog-focus";
-import { Kbd } from "@/components/ui";
+import { cn, dialogSurface, fadeQuick, Kbd, Scrim } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { firstLanguage, leftToRight, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
@@ -103,7 +103,7 @@ function Item({ entry, onSelect }: { entry: Entry; onSelect: () => void }) {
     <Command.Item
       value={entry.id}
       onSelect={onSelect}
-      className="flex h-9 cursor-default items-center gap-3 rounded-[7px] px-2.5 text-body text-ink data-[selected=true]:bg-accent-soft [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2"
+      className="flex h-9 cursor-default items-center gap-3 rounded-[8px] px-2.5 text-body text-ink data-[selected=true]:bg-highlight [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2"
     >
       {entry.icon}
       <span className="min-w-0 flex-1 truncate">{entry.label()}</span>
@@ -319,11 +319,12 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
   return (
     <RadixDialog.Root open onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in" />
+        <Scrim />
         <RadixDialog.Content
+          ref={fadeQuick}
           aria-label={t("palette.title")}
           onCloseAutoFocus={(event) => void closed(event)}
-          className="fixed left-1/2 top-[14vh] z-50 w-[600px] max-w-[calc(100vw-48px)] -translate-x-1/2 overflow-hidden rounded-[14px] border border-line bg-raised shadow-pop outline-none data-[state=open]:animate-dialog-in"
+          className={cn(dialogSurface, "top-[14vh] w-[600px] translate-y-0 overflow-hidden")}
         >
           <RadixDialog.Title className="sr-only">{t("palette.title")}</RadixDialog.Title>
           <RadixDialog.Description className="sr-only">{t("palette.placeholder")}</RadixDialog.Description>

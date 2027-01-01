@@ -143,7 +143,7 @@ export function ChangeDeckDialog({ about, onClose, onSubmit }: { about: string; 
             title={deck.name}
             className={cn(
               "flex h-8 items-center truncate rounded-[6px] px-2.5 text-control text-ink",
-              i === active && "bg-accent-soft text-accent-ink",
+              i === active && "bg-highlight",
             )}
           >
             <span className="truncate">{deck.name}</span>

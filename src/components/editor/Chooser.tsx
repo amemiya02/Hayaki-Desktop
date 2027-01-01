@@ -3,10 +3,10 @@
 
 /** A searchable list in a popover, like Anki's Note Type and Deck choosers. */
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { ChevronsUpDown, Search } from "lucide-react";
 import { Popover } from "radix-ui";
 
-import { cn, Tooltip } from "@/components/ui";
+import { cn, menuRowClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
 import { withChord } from "@/lib/chord";
 import { te } from "@/lib/strings/editor";
 
@@ -71,42 +71,36 @@ export function Chooser({
           </button>
         </Popover.Trigger>
       </Tooltip>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="z-50 w-[340px] overflow-hidden rounded-[12px] border border-line bg-raised shadow-pop data-[state=open]:animate-pop-in"
-        >
-          <Command loop label={searchLabel} className="flex max-h-[min(420px,60vh)] flex-col">
-            <div className="flex items-center gap-2 border-b border-line px-3">
-              <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
-              <Command.Input
-                autoFocus
-                placeholder={searchLabel}
-                className="h-10 w-full bg-transparent text-control text-ink outline-none placeholder:text-ink-3"
-              />
-            </div>
-            <Command.List className="min-h-0 overflow-auto p-1">
-              <Command.Empty className="px-3 py-6 text-center text-control text-ink-3">{te("noMatches")}</Command.Empty>
-              {items.map((item) => (
-                <Command.Item
-                  key={String(item.id)}
-                  value={`${item.name}\u0001${item.id}`}
-                  keywords={[item.name]}
-                  onSelect={() => {
-                    onSelect(item.id);
-                    onOpenChange(false);
-                  }}
-                  className="flex h-8 cursor-default items-center gap-2 rounded-[6px] px-2.5 text-control text-ink outline-none data-[selected=true]:bg-accent-soft"
-                >
-                  <ItemName name={item.name} hierarchical={hierarchical} />
-                  {item.id === value && <Check aria-hidden className="ms-auto size-4 shrink-0 text-accent-ink" />}
-                </Command.Item>
-              ))}
-            </Command.List>
-          </Command>
-        </Popover.Content>
-      </Popover.Portal>
+      <PopoverContent align="start" className="w-[340px] overflow-hidden">
+        <Command loop label={searchLabel} className="flex max-h-[min(420px,60vh)] flex-col">
+          <div className="flex items-center gap-2 border-b border-line px-3">
+            <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
+            <Command.Input
+              autoFocus
+              placeholder={searchLabel}
+              className="h-10 w-full bg-transparent text-control text-ink outline-none placeholder:text-ink-3"
+            />
+          </div>
+          <Command.List className="min-h-0 overflow-auto p-1 [--menu-lead:32px]">
+            <Command.Empty className="px-3 py-6 text-center text-control text-ink-3">{te("noMatches")}</Command.Empty>
+            {items.map((item) => (
+              <Command.Item
+                key={String(item.id)}
+                value={`${item.name}\u0001${item.id}`}
+                keywords={[item.name]}
+                onSelect={() => {
+                  onSelect(item.id);
+                  onOpenChange(false);
+                }}
+                className={cn(menuRowClass, "data-[selected=true]:bg-highlight")}
+              >
+                {item.id === value && <MenuTick />}
+                <ItemName name={item.name} hierarchical={hierarchical} />
+              </Command.Item>
+            ))}
+          </Command.List>
+        </Command>
+      </PopoverContent>
     </Popover.Root>
   );
 }

@@ -361,7 +361,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
       <CtxContent>
         <CtxLabel>{tb("columns")}</CtxLabel>
         {pickerColumns.map((c) => (
-          <CtxCheck key={c.key} checked={columns.includes(c.key)} onSelect={() => onToggleColumn(c.key)}>
+          <CtxCheck key={c.key} keepOpen checked={columns.includes(c.key)} onSelect={() => onToggleColumn(c.key)}>
             {label(c, c.key)}
           </CtxCheck>
         ))}

@@ -751,7 +751,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   };
 
   const moreMenu = (
-    <MenuContent>
+    <MenuContent sideOffset={8}>
       {groups.map((group, gi) => (
         <div key={gi}>
           {gi > 0 && <MenuSeparator />}
@@ -802,7 +802,7 @@ export function BrowseScreen({ search }: { search?: string }) {
           .map((c) => ({ key: c.key, label: mode === "notes" ? c.notesModeLabel : c.cardsModeLabel }))
           .sort((a, b) => a.label.localeCompare(b.label))
           .map((c) => (
-            <MenuCheckItem key={c.key} checked={columns.includes(c.key)} onSelect={() => void onToggleColumn(c.key)}>
+            <MenuCheckItem key={c.key} keepOpen checked={columns.includes(c.key)} onSelect={() => void onToggleColumn(c.key)}>
               {c.label}
             </MenuCheckItem>
           ))}
@@ -951,7 +951,7 @@ export function BrowseScreen({ search }: { search?: string }) {
                 {flag ? flagIcon(flag) : <Flag />}
               </ToolIconButton>
             </MenuTrigger>
-            <MenuContent>
+            <MenuContent sideOffset={8}>
               <MenuLabel>{tr("browsing-flag")}</MenuLabel>
               {flagIds.map((n) => (
                 <MenuCheckItem key={n} checked={flag === n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)} icon={flagIcon(n)}>

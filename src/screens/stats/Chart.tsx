@@ -4,6 +4,7 @@
 /** Hand-drawn SVG bar charts for the Statistics screen. */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
+import { cn, popoverSurface } from "@/components/ui";
 import { ts } from "@/lib/strings/stats";
 
 import { countStep, labelWidth, LABEL_SIZE, placeLabels, type RoundStep } from "./axis";
@@ -71,7 +72,7 @@ export function tipText(tip: Tip): string {
 
 export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
   return (
-    <div className="min-w-[140px] max-w-[280px] rounded-[8px] border border-line bg-raised px-3 py-2 text-caption leading-snug shadow-pop">
+    <div className={cn(popoverSurface, "min-w-[140px] max-w-[280px] origin-bottom px-3 py-2 text-caption leading-snug")}>
       <p className="font-semibold text-ink">{tip.title}</p>
       {tip.lines?.map((line, i) => (
         <p key={i} className="mt-0.5 tabular text-ink-2">
@@ -115,7 +116,7 @@ function Floating({ x, y, width, children }: { x: number; y: number; width: numb
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute z-10 animate-pop-in"
+      className="pointer-events-none absolute z-10"
       style={{ left, top: y, transform: "translateY(calc(-100% - 8px))" }}
     >
       {children}

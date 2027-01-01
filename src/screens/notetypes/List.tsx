@@ -331,7 +331,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
                 onDoubleClick={() => void submit()}
                 className={cn(
                   "flex h-8 cursor-default items-center truncate rounded-[6px] px-2.5 text-control text-ink",
-                  index === selected ? "bg-accent-soft text-accent-ink" : "hover:bg-surface-2",
+                  index === selected ? "bg-highlight" : "hover:bg-hover",
                   index === STOCK_KINDS.length && "mt-1",
                 )}
               >

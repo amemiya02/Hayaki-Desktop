@@ -4,7 +4,7 @@
 /** The FSRS forgetting curve, drawn as a plain SVG line chart. */
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { Segmented } from "@/components/ui";
+import { cn, popoverSurface, Segmented } from "@/components/ui";
 import type { CardStatsResponse_StatsRevlogEntry as RevlogEntry } from "@/lib/anki/proto/anki/stats_pb";
 import { languages, tr } from "@/lib/i18n";
 import { tci } from "@/lib/strings/card-info";
@@ -210,7 +210,7 @@ export function ForgettingCurve({ revlog, desiredRetention, decay }: { revlog: R
           {point && (
             <div
               role="status"
-              className="pointer-events-none absolute top-2 z-10 rounded-[8px] border border-line bg-raised px-3 py-2 text-caption text-ink shadow-pop"
+              className={cn(popoverSurface, "pointer-events-none absolute top-2 z-10 px-3 py-2 text-caption")}
               style={x(point.time) > width / 2 ? { right: width - x(point.time) + 12 } : { left: x(point.time) + 12 }}
             >
               {tipLines.map((line) => (

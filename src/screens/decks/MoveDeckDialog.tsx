@@ -92,7 +92,7 @@ export function MoveDeckDialog({ deck, root, onClose }: { deck: DeckTreeNode | n
             style={{ paddingInlineStart: 10 + (query ? 0 : target.depth * 16) }}
             className={cn(
               "flex h-8 cursor-default items-center gap-2 rounded-[6px] pe-2.5 text-control text-ink",
-              i === active && "bg-accent-soft text-accent-ink",
+              i === active && "bg-highlight",
             )}
           >
             {target.id === TOP_LEVEL ? (

@@ -147,8 +147,8 @@ export function FieldsTab({
                   onClick={() => setSelected(i)}
                   onDoubleClick={() => setPrompt({ kind: "rename", index: i })}
                   className={cn(
-                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] pl-1.5 pr-2.5 text-control outline-offset-[-2px]",
-                    i === index ? "bg-accent-soft text-accent-ink" : "text-ink hover:bg-surface-2",
+                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] pl-1.5 pr-2.5 text-control text-ink outline-offset-[-2px]",
+                    i === index ? "bg-highlight" : "hover:bg-hover",
                     dragFrom === i && "opacity-50",
                   )}
                 >

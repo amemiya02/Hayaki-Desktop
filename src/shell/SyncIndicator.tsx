@@ -5,7 +5,7 @@ import { ScrollText } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useRef, useState } from "react";
 
-import { Button, cn, Spinner, Tooltip } from "@/components/ui";
+import { Button, cn, PopoverContent, Spinner, Tooltip } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { useSync } from "@/lib/sync";
 
@@ -51,38 +51,31 @@ export function SyncIndicator({ closedClassName }: { closedClassName?: string })
               </button>
             </Popover.Trigger>
           </Tooltip>
-          <Popover.Portal>
-            <Popover.Content
-              align="end"
-              sideOffset={6}
-              collisionPadding={12}
-              className="z-50 w-[300px] rounded-[10px] border border-line bg-raised p-3 text-control text-ink shadow-pop data-[state=open]:animate-pop-in"
-            >
-              <div className="font-medium">{pill.title}</div>
-              <div className="mt-1 flex flex-wrap gap-x-3 text-caption tabular-nums text-ink-2" aria-live="polite">
-                {pill.parts.length ? (
-                  pill.parts.map((part, i) => (
-                    <span key={i} className="whitespace-nowrap">
-                      {part}
-                    </span>
-                  ))
-                ) : (
-                  <span>{pill.abortable ? tr("sync-media-starting") : tr("sync-syncing")}</span>
-                )}
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <Button size="sm" variant="ghost" onClick={() => useSync.getState().showLog(true)}>
-                  <ScrollText />
-                  {tr("sync-media-log-button")}
+          <PopoverContent align="end" sideOffset={8} className="w-[300px] p-3 text-control">
+            <div className="font-medium">{pill.title}</div>
+            <div className="mt-1 flex flex-wrap gap-x-3 text-caption tabular-nums text-ink-2" aria-live="polite">
+              {pill.parts.length ? (
+                pill.parts.map((part, i) => (
+                  <span key={i} className="whitespace-nowrap">
+                    {part}
+                  </span>
+                ))
+              ) : (
+                <span>{pill.abortable ? tr("sync-media-starting") : tr("sync-syncing")}</span>
+              )}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <Button size="sm" variant="ghost" onClick={() => useSync.getState().showLog(true)}>
+                <ScrollText />
+                {tr("sync-media-log-button")}
+              </Button>
+              {pill.abortable && (
+                <Button size="sm" onClick={() => useSync.getState().abortMedia()}>
+                  {tr("sync-abort-button")}
                 </Button>
-                {pill.abortable && (
-                  <Button size="sm" onClick={() => useSync.getState().abortMedia()}>
-                    {tr("sync-abort-button")}
-                  </Button>
-                )}
-              </div>
-            </Popover.Content>
-          </Popover.Portal>
+              )}
+            </div>
+          </PopoverContent>
         </Popover.Root>
       </div>
     </div>

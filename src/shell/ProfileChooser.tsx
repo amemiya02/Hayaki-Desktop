@@ -210,13 +210,13 @@ function Chooser() {
               onKeyDown={(e) => e.key === "Enter" && void openProfile(profile)}
               className={cn(
                 "group flex h-14 items-center gap-3 px-3.5 outline-none transition-colors duration-[var(--dur-fast)]",
-                isSelected ? "bg-accent-soft" : "hover:bg-surface-2",
+                isSelected ? "bg-highlight" : "hover:bg-hover",
                 "focus-visible:shadow-ring-inset",
               )}
             >
               <Avatar name={profile.name} src={profile.avatar} />
               <div className="min-w-0 flex-1">
-                <div className={cn("truncate text-body font-medium", isSelected ? "text-accent-ink" : "text-ink")}>{profile.name}</div>
+                <div className="truncate text-body font-medium text-ink">{profile.name}</div>
                 {profile.created > 0 && (
                   <div className="tabular truncate text-caption text-ink-3">
                     {ts("created", { date: localizedDate(new Date(profile.created * 1000), { dateStyle: "medium" }) })}

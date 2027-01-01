@@ -466,10 +466,10 @@
     from { opacity: 0; }
   }
   @keyframes pop-in {
-    from { opacity: 0; transform: scale(0.97) translateY(-2px); }
+    from { opacity: 0; transform: scale(0.97); }
   }
   @keyframes dialog-in {
-    from { opacity: 0; transform: scale(0.96); }
+    from { opacity: 0; transform: scale(0.97); }
   }
 }
 
@@ -575,6 +575,13 @@
   ::-webkit-scrollbar-track,
   ::-webkit-scrollbar-corner {
     background: transparent;
+  }
+
+  /* The picture of a layer that has gone (exit-ghost.ts). */
+  [data-ghost],
+  [data-ghost] * {
+    animation: none !important;
+    transition: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {

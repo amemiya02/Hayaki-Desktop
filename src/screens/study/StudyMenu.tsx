@@ -70,7 +70,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
           <MoreHorizontal />
         </IconButton>
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent sideOffset={8}>
         {item({ id: "edit" }, tr("studying-edit"), <Pencil />, STUDY_KEYS.edit)}
         <SubMenu label={tr("studying-flag-card")} icon={<Flag />}>
           {flagNames()
@@ -104,7 +104,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
           {item({ id: "recordVoice" }, tr("studying-record-own-voice"), <Mic />, STUDY_KEYS.recordVoice, { disabled: false })}
           {item({ id: "replayVoice" }, tr("studying-replay-own-voice"), <AudioLines />, STUDY_KEYS.replayVoice, { disabled: false })}
         </SubMenu>
-        <MenuCheckItem checked={autoAdvance} shortcut={STUDY_KEYS.toggleAutoAdvance} onSelect={() => run({ id: "toggleAutoAdvance" })}>
+        <MenuCheckItem checked={autoAdvance} icon={<FastForward />} shortcut={STUDY_KEYS.toggleAutoAdvance} onSelect={() => run({ id: "toggleAutoAdvance" })}>
           {tr("actions-auto-advance")}
         </MenuCheckItem>
       </MenuContent>

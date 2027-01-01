@@ -210,7 +210,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
                 onDoubleClick={() => void study(entry)}
                 className={cn(
                   "flex h-8 cursor-default items-center gap-2 rounded-[6px] px-2.5 text-control text-ink",
-                  i === row ? "bg-accent-soft text-accent-ink" : "hover:bg-surface-2",
+                  i === row ? "bg-highlight" : "hover:bg-hover",
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{entry.name.replaceAll("::", " › ")}</span>

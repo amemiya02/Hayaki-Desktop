@@ -198,7 +198,7 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
             <MenuTrigger asChild>
               <PopUpButton title={search || undefined} label={scopeLabel.label} value={scopeLabel.value} />
             </MenuTrigger>
-            <MenuContent>
+            <MenuContent sideOffset={8}>
               <MenuLabel>{ts("scope")}</MenuLabel>
               <MenuCheckItem checked={scope === "deck"} onSelect={() => setScope("deck")} icon={<Layers />}>
                 {deckName ?? ts("currentDeck")}

@@ -241,7 +241,7 @@ describe("what is left to clean up, by file", () => {
         "screens/change-notetype/ChangeNotetype.tsx": 2,
         "screens/import-csv/ImportLog.tsx": 2,
         "screens/import-csv/index.tsx": 2,
-        "screens/notetypes/CardsTab.tsx": 8,
+        "screens/notetypes/CardsTab.tsx": 5,
         "screens/notetypes/Editor.tsx": 2,
         "screens/notetypes/FieldsTab.tsx": 3,
         "screens/notetypes/List.tsx": 3,

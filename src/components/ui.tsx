@@ -4,7 +4,7 @@
 /** Hayaki's base controls, built on Radix primitives with the app's tokens. */
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
-import { DropdownMenu, Dialog as RadixDialog, Select, Tooltip as RadixTooltip } from "radix-ui";
+import { DropdownMenu, Dialog as RadixDialog, Popover, Select, Tooltip as RadixTooltip } from "radix-ui";
 import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
@@ -15,6 +15,7 @@ import { t, tr } from "@/lib/i18n";
 import { reportUnhandled } from "@/lib/unhandled";
 
 import { focusFirstControl, focusOwner, returnFocus } from "./dialog-focus";
+import { fadeOut } from "./exit-ghost";
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
 
 /** The app's own scale names, so `cn` keeps a size and a colour side by side. */
@@ -131,14 +132,34 @@ export function Tooltip({ content, children, side = "bottom" }: { content: React
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal>
         <RadixTooltip.Content
+          ref={fadeFast}
           side={side}
           sideOffset={6}
-          className="z-50 rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop data-[state=delayed-open]:animate-pop-in"
+          className="z-50 origin-[var(--radix-popper-transform-origin)] rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop data-[state=delayed-open]:animate-pop-in"
         >
           {content}
         </RadixTooltip.Content>
       </RadixTooltip.Portal>
     </RadixTooltip.Root>
+  );
+}
+
+/* ------------------------------ Popovers ------------------------------ */
+
+/** Lets a layer's picture fade after it has gone: given to its element as `ref`. */
+export const fadeQuick = fadeOut("--dur-quick");
+const fadeFast = fadeOut("--dur-fast");
+
+/** The one box that floats over the page. It opens from the corner of what opened it. */
+export const popoverSurface =
+  "z-50 origin-[var(--radix-popper-transform-origin)] animate-pop-in rounded-[10px] border border-line bg-raised text-ink shadow-pop outline-none";
+
+/** A popover: `p-3` for a form or a text, `p-1` for a list. */
+export function PopoverContent({ className, ...props }: ComponentProps<typeof Popover.Content>) {
+  return (
+    <Popover.Portal>
+      <Popover.Content ref={fadeQuick} sideOffset={6} collisionPadding={8} {...props} className={cn(popoverSurface, className)} />
+    </Popover.Portal>
   );
 }
 
@@ -225,23 +246,20 @@ export function ChoiceField<T extends string | number>({
       </Select.Trigger>
       <Select.Portal>
         <Select.Content
+          ref={fadeQuick}
           position="popper"
           sideOffset={4}
           collisionPadding={8}
           align="end"
-          className="z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in"
+          className={cn(menuSurface, "min-w-[var(--radix-popper-anchor-width)] overflow-hidden [--menu-lead:32px]")}
         >
           <Select.ScrollUpButton className="grid h-5 place-items-center text-ink-3">
             <ChevronUp className="size-3.5" />
           </Select.ScrollUpButton>
           <Select.Viewport>
             {choices.map((choice, index) => (
-              <Select.Item key={index} value={String(index)} disabled={choice.disabled} className={cn(menuItemClass, "h-auto min-h-8 py-1.5")}>
-                <span className="size-4 shrink-0">
-                  <Select.ItemIndicator>
-                    <Check />
-                  </Select.ItemIndicator>
-                </span>
+              <Select.Item key={index} value={String(index)} disabled={choice.disabled} className={cn(menuItemClass, "h-auto min-h-7 py-1")}>
+                {choice.value === value && <MenuTick />}
                 <Select.ItemText>{choice.label}</Select.ItemText>
               </Select.Item>
             ))}
@@ -500,10 +518,31 @@ export function Radio<T extends string | number>({
 export const Menu = DropdownMenu.Root;
 export const MenuTrigger = DropdownMenu.Trigger;
 
-/** A menu taller than the room it has scrolls, with its first and last items clear of the edge. */
+/**
+ * A list of 28px rows, which scrolls with its first and last one clear of the
+ * edge when it is taller than its room. One row with a check is enough for
+ * every row to keep its place (`--menu-lead`), so the words line up.
+ */
 export const menuSurface =
-  "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain scroll-py-1 " +
-  "rounded-[10px] border border-line bg-raised p-1 shadow-pop data-[state=open]:animate-pop-in";
+  popoverSurface +
+  " max-h-[var(--radix-popper-available-height)] min-w-[200px] overflow-y-auto overscroll-contain scroll-py-1 p-1 " +
+  "[--menu-lead:8px] has-[[aria-checked],[aria-pressed]]:[--menu-lead:32px]";
+
+/** A row of a menu or of a popover's list. What marks the row in hand comes with its kind: `menuItemClass`, or cmdk's `data-selected`. */
+export const menuRowClass =
+  "relative flex h-7 cursor-default select-none items-center gap-2 rounded-[6px] pe-2 ps-[var(--menu-lead,8px)] text-control text-ink outline-none " +
+  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-2";
+
+export const menuItemClass = menuRowClass + " data-[highlighted]:bg-highlight data-[disabled]:opacity-45";
+
+/** The check in the place that `--menu-lead` keeps for it. */
+export function MenuTick() {
+  return (
+    <span aria-hidden className="absolute start-2 grid size-4 place-items-center">
+      <Check strokeWidth={2.25} className="!size-3.5 !text-ink" />
+    </span>
+  );
+}
 
 /**
  * For a menu that has closed: the focus goes back to where it was, unless what
@@ -520,29 +559,24 @@ export function keepFocusTaken(event: Event): void {
   home.focus({ preventScroll: true });
 }
 
-export function MenuContent({ children, align = "end", side }: { children: ReactNode; align?: "start" | "end" | "center"; side?: "top" | "bottom" | "left" | "right" }) {
+export function MenuContent({ className, ...props }: ComponentProps<typeof DropdownMenu.Content>) {
   return (
     <DropdownMenu.Portal>
       <DropdownMenu.Content
-        align={align}
-        side={side}
+        ref={fadeQuick}
+        align="end"
         sideOffset={6}
         collisionPadding={8}
         onCloseAutoFocus={keepFocusTaken}
-        className={menuSurface}
-      >
-        {children}
-      </DropdownMenu.Content>
+        {...props}
+        className={cn(menuSurface, className)}
+      />
     </DropdownMenu.Portal>
   );
 }
 
-export const menuItemClass =
-  "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
-  "data-[highlighted]:bg-highlight data-[disabled]:opacity-45 [&_svg]:size-4 [&_svg]:text-ink-2";
-
-export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("tabular ms-auto ps-6 text-caption text-ink-3", className)}>{typeof children === "string" ? displayChord(children) : children}</span>;
+export function MenuShortcut({ children }: { children: string }) {
+  return <span className="tabular ms-auto ps-6 text-caption text-ink-3 in-data-highlighted:text-ink-2">{displayChord(children)}</span>;
 }
 
 export function MenuItem({
@@ -570,47 +604,53 @@ export function MenuItem({
   );
 }
 
-/**
- * A toggle row. Its check stands where other rows have their icon; a row with
- * an `icon` of its own has it before the shortcut. Either way the check keeps
- * its room while off, and text and shortcuts line up with the plain items'.
- */
-export function MenuCheckItem({
-  children,
-  checked,
-  onSelect,
-  shortcut,
-  icon,
-}: {
+export interface MenuCheckItemProps {
   children: ReactNode;
   checked: boolean;
   onSelect: () => void;
   shortcut?: string;
   icon?: ReactNode;
-}) {
-  const check = (
-    <span className={cn("size-4 shrink-0", icon && "ms-auto")}>
-      <DropdownMenu.ItemIndicator>
-        <Check />
-      </DropdownMenu.ItemIndicator>
-    </span>
-  );
+  /** It can be combined with others, so the menu stays open for the next. */
+  keepOpen?: boolean;
+  /** One of several, of which one is always chosen. */
+  choice?: boolean;
+}
+
+/** A row that is on or off. */
+export function MenuCheckItem({ children, checked, onSelect, shortcut, icon, keepOpen, choice }: MenuCheckItemProps) {
   return (
-    <DropdownMenu.CheckboxItem checked={checked} onSelect={onSelect} className={menuItemClass}>
-      {icon ?? check}
+    <DropdownMenu.CheckboxItem
+      checked={checked}
+      onSelect={(e) => {
+        if (keepOpen) e.preventDefault();
+        onSelect();
+      }}
+      {...(choice && { role: "menuitemradio" })}
+      className={menuItemClass}
+    >
+      {checked && <MenuTick />}
+      {icon}
       {children}
-      {icon && check}
-      {shortcut && <MenuShortcut className={icon ? "ms-0 ps-0" : undefined}>{shortcut}</MenuShortcut>}
+      {shortcut && <MenuShortcut>{shortcut}</MenuShortcut>}
     </DropdownMenu.CheckboxItem>
   );
 }
 
+export const menuSeparatorClass = "mx-2 my-1 h-px bg-line";
+
 export function MenuSeparator() {
-  return <DropdownMenu.Separator className="my-1 h-px bg-line" />;
+  return <DropdownMenu.Separator className={menuSeparatorClass} />;
 }
 
+export const menuLabelClass = "flex h-6 items-center px-2 text-micro font-semibold text-ink-3";
+
 export function MenuLabel({ children }: { children: ReactNode }) {
-  return <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-caption font-medium text-ink-3">{children}</DropdownMenu.Label>;
+  return <DropdownMenu.Label className={menuLabelClass}>{children}</DropdownMenu.Label>;
+}
+
+/** Ends a row that opens something beside it. */
+export function MenuChevron() {
+  return <ChevronRight aria-hidden strokeWidth={2.25} className="ms-auto !size-3.5 !text-ink-3 rtl:rotate-180" />;
 }
 
 export function SubMenu({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
@@ -619,10 +659,10 @@ export function SubMenu({ label, icon, children }: { label: string; icon?: React
       <DropdownMenu.SubTrigger className={cn(menuItemClass, "data-[state=open]:bg-highlight")}>
         {icon}
         {label}
-        <ChevronRight className="ms-auto rtl:rotate-180" />
+        <MenuChevron />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.SubContent sideOffset={4} collisionPadding={8} className={menuSurface}>
+        <DropdownMenu.SubContent ref={fadeQuick} sideOffset={4} collisionPadding={8} className={menuSurface}>
           {children}
         </DropdownMenu.SubContent>
       </DropdownMenu.Portal>
@@ -643,6 +683,7 @@ export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof
   const [before] = useState(focusOwner);
   return (
     <RadixDialog.Content
+      ref={fadeQuick}
       {...props}
       // `raised` is lighter than `surface-2` in Dark and Black, so a group in a dialog is recessed there.
       className={cn("dark:[--group:var(--surface)]", className)}
@@ -655,7 +696,15 @@ export function ModalContent({ className, ...props }: Omit<ComponentProps<typeof
   );
 }
 
-export const scrimClass = "fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-fade-in";
+/** What lies over the window behind a dialog. */
+export function Scrim({ className }: { className?: string }) {
+  return <RadixDialog.Overlay ref={fadeQuick} className={cn("fixed inset-0 z-40 animate-fade-in bg-[var(--scrim)]", className)} />;
+}
+
+/** The box of a dialog, in the middle of the window unless placed otherwise. */
+export const dialogSurface =
+  "fixed left-1/2 top-1/2 z-50 max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 animate-dialog-in " +
+  "rounded-[14px] border border-line bg-raised shadow-pop outline-none";
 
 export function Dialog({
   open,
@@ -677,15 +726,8 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className={scrimClass} />
-        <ModalContent
-          style={{ width }}
-          className={cn(
-            "fixed left-1/2 top-1/2 z-50 max-h-[86vh] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2",
-            "flex flex-col rounded-[14px] border border-line bg-raised shadow-pop outline-none",
-            "data-[state=open]:animate-dialog-in",
-          )}
-        >
+        <Scrim />
+        <ModalContent style={{ width }} className={cn(dialogSurface, "flex max-h-[86vh] flex-col")}>
           <div className="flex items-start gap-3 px-5 pb-2 pt-5">
             <div className="min-w-0 flex-1">
               <RadixDialog.Title className="text-title font-semibold text-ink">{title}</RadixDialog.Title>
@@ -739,14 +781,9 @@ export function ProgressDialog({
   return (
     <RadixDialog.Root open={open && (late || !inputUntilShown)}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className={cn(scrimClass, !late && "opacity-0")} />
-        <ModalContent
-          className={cn(
-            "fixed left-1/2 top-1/2 z-50 flex w-[360px] max-w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 items-start gap-3",
-            "rounded-[14px] border border-line bg-raised px-5 py-4 shadow-pop outline-none",
-            !late && "opacity-0",
-          )}
-        >
+        {/* They fade in when they show, not when they start to take input. */}
+        <Scrim className={cn(!late && "animate-none opacity-0")} />
+        <ModalContent className={cn(dialogSurface, "flex w-[360px] items-start gap-3 px-5 py-4", !late && "animate-none opacity-0")}>
           <Spinner className="mt-0.5 text-accent" />
           <div className="min-w-0 flex-1">
             <RadixDialog.Title className="text-body font-medium text-ink">{title}</RadixDialog.Title>

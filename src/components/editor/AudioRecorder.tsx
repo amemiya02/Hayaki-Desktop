@@ -11,7 +11,7 @@ import { Mic, MicOff, Square } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button, cn, Spinner, Tooltip } from "@/components/ui";
+import { Button, cn, PopoverContent, Spinner, Tooltip } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { addMediaBytes } from "@/lib/media";
 import { useReplacing } from "@/lib/note-draft";
@@ -256,92 +256,89 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
           </button>
         </Popover.Anchor>
       </Tooltip>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          aria-label={label}
-          onInteractOutside={(e) => phase === "recording" && e.preventDefault()}
-          onEscapeKeyDown={(e) => {
+      <PopoverContent
+        align="start"
+        aria-label={label}
+        onInteractOutside={(e) => phase === "recording" && e.preventDefault()}
+        onEscapeKeyDown={(e) => {
+          e.preventDefault();
+          if (phase !== "saving") cancel();
+        }}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && phase === "recording" && !(e.target as HTMLElement).closest("button")) {
             e.preventDefault();
-            if (phase !== "saving") cancel();
-          }}
-          onCloseAutoFocus={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && phase === "recording" && !(e.target as HTMLElement).closest("button")) {
-              e.preventDefault();
-              void save();
-            }
-          }}
-          className="z-50 w-[280px] rounded-[12px] border border-line bg-raised p-3.5 shadow-pop outline-none data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
-        >
-          {phase === "error" ? (
-            <div className="space-y-3">
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-surface-3 text-danger">
-                  <MicOff className="size-4" />
-                </span>
-                <p role="alert" className="whitespace-pre-line text-caption leading-snug text-ink">
-                  {error}
+            void save();
+          }
+        }}
+        className="w-[280px] p-3"
+      >
+        {phase === "error" ? (
+          <div className="space-y-3">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-surface-3 text-danger">
+                <MicOff className="size-4" />
+              </span>
+              <p role="alert" className="whitespace-pre-line text-caption leading-snug text-ink">
+                {error}
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" onClick={cancel}>
+                {tr("actions-close")}
+              </Button>
+              <Button size="sm" variant="primary" autoFocus onClick={() => void start()}>
+                {label}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="relative grid size-7 shrink-0 place-items-center rounded-full bg-surface-3">
+                {phase === "recording" ? (
+                  <span className="size-2.5 animate-pulse rounded-full bg-[var(--danger)]" />
+                ) : (
+                  <Spinner className="size-3.5" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1" aria-live="polite">
+                <p className="text-control font-medium text-ink">
+                  {phase === "starting" ? trec("starting") : phase === "saving" ? trec("saving") : title}
                 </p>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button size="sm" onClick={cancel}>
-                  {tr("actions-close")}
-                </Button>
-                <Button size="sm" variant="primary" autoFocus onClick={() => void start()}>
-                  {label}
-                </Button>
+                <p className="tabular text-caption text-ink-3">{time}</p>
               </div>
             </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <span aria-hidden className="relative grid size-7 shrink-0 place-items-center rounded-full bg-surface-3">
-                  {phase === "recording" ? (
-                    <span className="size-2.5 animate-pulse rounded-full bg-[var(--danger)]" />
-                  ) : (
-                    <Spinner className="size-3.5" />
+            <div
+              role="meter"
+              aria-label={trec("level")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(level * 100)}
+              className="flex h-2 gap-[2px]"
+            >
+              {Array.from({ length: 24 }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "flex-1 rounded-[1.5px] transition-colors duration-75",
+                    i / 24 < level ? (i >= 20 ? "bg-[var(--danger)]" : "bg-accent") : "bg-surface-3",
                   )}
-                </span>
-                <div className="min-w-0 flex-1" aria-live="polite">
-                  <p className="text-control font-medium text-ink">
-                    {phase === "starting" ? trec("starting") : phase === "saving" ? trec("saving") : title}
-                  </p>
-                  <p className="tabular text-caption text-ink-3">{time}</p>
-                </div>
-              </div>
-              <div
-                role="meter"
-                aria-label={trec("level")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(level * 100)}
-                className="flex h-2 gap-[2px]"
-              >
-                {Array.from({ length: 24 }, (_, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      "flex-1 rounded-[1.5px] transition-colors duration-75",
-                      i / 24 < level ? (i >= 20 ? "bg-[var(--danger)]" : "bg-accent") : "bg-surface-3",
-                    )}
-                  />
-                ))}
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button size="sm" onClick={cancel} disabled={phase === "saving"}>
-                  {tr("actions-cancel")}
-                </Button>
-                <Button size="sm" variant="primary" autoFocus onClick={() => void save()} disabled={phase !== "recording"}>
-                  {phase === "saving" ? <Spinner className="text-on-accent" /> : <Square className="fill-current" />}
-                  {tr("actions-save")}
-                </Button>
-              </div>
+                />
+              ))}
             </div>
-          )}
-        </Popover.Content>
-      </Popover.Portal>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" onClick={cancel} disabled={phase === "saving"}>
+                {tr("actions-cancel")}
+              </Button>
+              <Button size="sm" variant="primary" autoFocus onClick={() => void save()} disabled={phase !== "recording"}>
+                {phase === "saving" ? <Spinner className="text-on-accent" /> : <Square className="fill-current" />}
+                {tr("actions-save")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </PopoverContent>
     </Popover.Root>
   );
 }

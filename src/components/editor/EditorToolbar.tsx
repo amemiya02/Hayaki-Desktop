@@ -14,9 +14,7 @@ import {
   Baseline,
   Bold,
   Brackets,
-  Check,
   ChevronDown,
-  ChevronRight,
   Highlighter,
   IndentDecrease,
   IndentIncrease,
@@ -36,8 +34,8 @@ import {
 import { Popover } from "radix-ui";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { cn, Tooltip } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { cn, MenuChevron, menuRowClass, menuSeparatorClass, MenuShortcut, menuSurface, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
+import { withChord } from "@/lib/chord";
 import { t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
@@ -106,37 +104,32 @@ function ToolButton({
   );
 }
 
-const popoverSurface =
-  "z-50 rounded-[10px] border border-line bg-raised p-1.5 shadow-pop data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]";
-
 /** A popover that leaves focus, and so the selection, in the field. */
 function ToolPopover({
   open,
   onOpenChange,
   trigger,
+  className,
   children,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger: ReactNode;
+  className: string;
   children: ReactNode;
 }) {
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Anchor asChild>{trigger}</Popover.Anchor>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          collisionPadding={8}
-          onMouseDown={(e) => e.preventDefault()}
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => e.preventDefault()}
-          className={popoverSurface}
-        >
-          {children}
-        </Popover.Content>
-      </Popover.Portal>
+      <PopoverContent
+        align="start"
+        onMouseDown={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        className={className}
+      >
+        {children}
+      </PopoverContent>
     </Popover.Root>
   );
 }
@@ -167,13 +160,13 @@ function MenuRow({
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-ink-2"
+      className={cn(menuRowClass, "w-full text-start hover:bg-highlight disabled:pointer-events-none disabled:opacity-45")}
     >
+      {pressed && <MenuTick />}
       {icon}
-      <span className="flex-1">{label}</span>
-      {pressed && <Check aria-hidden />}
-      {shortcut && <span className={cn("tabular text-caption text-ink-3", !pressed && "ps-6")}>{displayChord(shortcut)}</span>}
-      {opens && <ChevronRight aria-hidden className="rtl:rotate-180" />}
+      {label}
+      {shortcut && <MenuShortcut>{shortcut}</MenuShortcut>}
+      {opens && <MenuChevron />}
     </button>
   );
 }
@@ -200,6 +193,7 @@ function ColourControl({
     <ToolPopover
       open={open}
       onOpenChange={onOpen}
+      className="p-3"
       trigger={
         <div className="flex items-center">
           <ToolButton
@@ -227,7 +221,7 @@ function ColourControl({
         </div>
       }
     >
-      <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5 p-1">
+      <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5">
         {swatches.map((swatch) => (
           <button
             key={swatch}
@@ -394,6 +388,7 @@ export function EditorToolbar({
         <ToolPopover
           open={moreOpen}
           onOpenChange={setMoreOpen}
+          className={cn(menuSurface, "min-w-[230px]")}
           trigger={
             <span className="ms-auto inline-flex">
               <PopoverButton label={t("study.more")}>
@@ -402,27 +397,25 @@ export function EditorToolbar({
             </span>
           }
         >
-          <div className="min-w-[230px]">
-            {rest.map((group, i) => (
-              <Fragment key={group[0]}>
-                {i > 0 && <div role="separator" className="my-1 h-px bg-line" />}
-                {group.flatMap((unit) =>
-                  units[unit].tools.map(({ onClick, ...tool }) => (
-                    <MenuRow
-                      key={tool.label}
-                      {...tool}
-                      opens={!onClick && !tool.shortcut}
-                      onClick={() => {
-                        setMoreOpen(false);
-                        if (onClick) onClick();
-                        else [...unitElement(unit).querySelectorAll("button")].at(-1)!.click();
-                      }}
-                    />
-                  )),
-                )}
-              </Fragment>
-            ))}
-          </div>
+          {rest.map((group, i) => (
+            <Fragment key={group[0]}>
+              {i > 0 && <div role="separator" className={menuSeparatorClass} />}
+              {group.flatMap((unit) =>
+                units[unit].tools.map(({ onClick, ...tool }) => (
+                  <MenuRow
+                    key={tool.label}
+                    {...tool}
+                    opens={!onClick && !tool.shortcut}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      if (onClick) onClick();
+                      else [...unitElement(unit).querySelectorAll("button")].at(-1)!.click();
+                    }}
+                  />
+                )),
+              )}
+            </Fragment>
+          ))}
         </ToolPopover>
       )}
     </div>
@@ -450,6 +443,7 @@ function PopoverButton({ label, children }: { label: string; children: ReactNode
 function EquationsControl({ onMath }: { onMath: (kind: MathKind) => void }) {
   return (
     <ToolPopover
+      className={menuSurface}
       trigger={
         <span className="inline-flex">
           <PopoverButton label={tr("editing-equations")}>
@@ -458,19 +452,17 @@ function EquationsControl({ onMath }: { onMath: (kind: MathKind) => void }) {
         </span>
       }
     >
-      <div className="min-w-[230px]">
-        <Popover.Close asChild>
-          <div>
-            <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
-            <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
-            <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
-            <div role="separator" className="my-1 h-px bg-line" />
-            <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
-            <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
-            <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
-          </div>
-        </Popover.Close>
-      </div>
+      <Popover.Close asChild>
+        <div>
+          <MenuRow label={tr("editing-mathjax-inline")} shortcut="Ctrl+M, M" onClick={() => onMath("inline")} icon={<Sigma />} />
+          <MenuRow label={tr("editing-mathjax-block")} shortcut="Ctrl+M, E" onClick={() => onMath("block")} icon={<Sigma />} />
+          <MenuRow label={tr("editing-mathjax-chemistry")} shortcut="Ctrl+M, C" onClick={() => onMath("chemistry")} icon={<Sigma />} />
+          <div role="separator" className={menuSeparatorClass} />
+          <MenuRow label={tr("editing-latex")} shortcut="Ctrl+T, T" onClick={() => onMath("latex")} icon={<Sigma />} />
+          <MenuRow label={tr("editing-latex-equation")} shortcut="Ctrl+T, E" onClick={() => onMath("latexEquation")} icon={<Sigma />} />
+          <MenuRow label={tr("editing-latex-math-env")} shortcut="Ctrl+T, M" onClick={() => onMath("latexMathEnv")} icon={<Sigma />} />
+        </div>
+      </Popover.Close>
     </ToolPopover>
   );
 }
@@ -494,6 +486,7 @@ function AlignmentControl({
   const Icon = current;
   return (
     <ToolPopover
+      className={menuSurface}
       trigger={
         <span className="inline-flex">
           <Popover.Trigger asChild disabled={disabled}>
@@ -513,12 +506,12 @@ function AlignmentControl({
       }
     >
       <Popover.Close asChild>
-        <div className="min-w-[210px]">
+        <div>
           <MenuRow label={tr("editing-align-left")} onClick={() => onCommand("justifyLeft")} icon={<AlignLeft />} />
           <MenuRow label={tr("editing-center")} onClick={() => onCommand("justifyCenter")} icon={<AlignCenter />} />
           <MenuRow label={tr("editing-align-right")} onClick={() => onCommand("justifyRight")} icon={<AlignRight />} />
           <MenuRow label={tr("editing-justify")} onClick={() => onCommand("justifyFull")} icon={<AlignJustify />} />
-          <div className="my-1 h-px bg-line" />
+          <div role="separator" className={menuSeparatorClass} />
           <MenuRow label={tr("editing-outdent")} shortcut="Ctrl+Shift+," onClick={() => onCommand("outdent")} icon={<IndentDecrease />} />
           <MenuRow label={tr("editing-indent")} shortcut="Ctrl+Shift+." onClick={() => onCommand("indent")} icon={<IndentIncrease />} />
         </div>

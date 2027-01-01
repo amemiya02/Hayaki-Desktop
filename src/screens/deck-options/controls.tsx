@@ -6,7 +6,7 @@ import { AlertTriangle, Globe, Info, RotateCcw } from "lucide-react";
 import { Popover } from "radix-ui";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-import { cn, IconButton, Segmented, TextField, Tooltip } from "@/components/ui";
+import { cn, IconButton, PopoverContent, Segmented, TextField, Tooltip } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
@@ -206,19 +206,14 @@ export function HelpButton({ title, text }: { title: string; text: string }) {
           <Info className="size-3.5" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={16}
-          // It has the focus and is what scrolls, so the arrow keys read a long text.
-          className="selectable z-50 max-h-[min(50vh,var(--radix-popover-content-available-height))] w-[360px] max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-[10px] border border-line bg-raised p-4 text-control leading-[1.55] text-ink-2 shadow-pop outline-none data-[state=open]:animate-pop-in"
-        >
-          <h3 className="mb-1.5 font-semibold text-ink">{title}</h3>
-          <HelpText text={text} />
-        </Popover.Content>
-      </Popover.Portal>
+      <PopoverContent
+        align="start"
+        // It has the focus and is what scrolls, so the arrow keys read a long text.
+        className="selectable max-h-[min(50vh,var(--radix-popper-available-height))] w-[360px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain p-3 text-control leading-[1.55] text-ink-2"
+      >
+        <h3 className="mb-1.5 font-semibold text-ink">{title}</h3>
+        <HelpText text={text} />
+      </PopoverContent>
     </Popover.Root>
   );
 }

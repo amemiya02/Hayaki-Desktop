@@ -207,7 +207,7 @@ export function HeatmapBody({
         </p>
         {activeDay && (
           <div
-            className="pointer-events-none absolute z-10 animate-pop-in"
+            className="pointer-events-none absolute z-10"
             style={{
               left: Math.max(0, Math.min(width - tipW, ax - (scrolls ? scrolled : 0) + (cell - tipW) / 2)),
               top: ay,

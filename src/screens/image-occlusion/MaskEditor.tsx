@@ -38,7 +38,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 
 import { Popover } from "radix-ui";
 
-import { cn, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
+import { cn, Menu, MenuContent, MenuItem, MenuTrigger, PopoverContent, Tooltip } from "@/components/ui";
 import { displayChord, withChord } from "@/lib/chord";
 import { isComposing, isTyping, popupOpen } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
@@ -1257,58 +1257,49 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
             </button>
           </Popover.Trigger>
         </Tooltip>
-        <Popover.Portal>
-          <Popover.Content
-            side="right"
-            align="end"
-            sideOffset={8}
-            collisionPadding={16}
-            aria-label={label}
-            className="z-50 w-[206px] rounded-[10px] border border-line bg-raised p-3 shadow-pop outline-none data-[state=open]:animate-[pop-in_120ms_var(--ease-out)]"
+        <PopoverContent side="right" align="end" sideOffset={8} aria-label={label} className="w-[206px] p-3">
+          <p className="text-caption font-semibold text-ink-2">{label}</p>
+          <p className="mt-0.5 text-caption leading-snug text-ink-3">{tio("maskColourHint")}</p>
+          <div role="group" aria-label={label} className="mt-2.5 grid grid-cols-4 gap-1">
+            {FILL_COLOURS.map((swatch) => {
+              const on = swatch.value === colour.toLowerCase();
+              return (
+                <Tooltip key={swatch.value} content={tio(swatch.name)} side="bottom">
+                  <button
+                    type="button"
+                    aria-label={tio(swatch.name)}
+                    aria-pressed={on}
+                    onClick={() => choose(swatch.value)}
+                    className={cn(
+                      "size-[42px] rounded-[8px] p-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-hover",
+                      "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
+                      on && "shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-transparent",
+                    )}
+                  >
+                    <span aria-hidden className="block size-full rounded-full border border-line-strong" style={{ background: swatch.value }} />
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => custom.current?.click()}
+            className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink transition-colors duration-[var(--dur-fast)] hover:bg-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
           >
-            <p className="text-caption font-semibold text-ink-2">{label}</p>
-            <p className="mt-0.5 text-caption leading-snug text-ink-3">{tio("maskColourHint")}</p>
-            <div role="group" aria-label={label} className="mt-2.5 grid grid-cols-4 gap-1">
-              {FILL_COLOURS.map((swatch) => {
-                const on = swatch.value === colour.toLowerCase();
-                return (
-                  <Tooltip key={swatch.value} content={tio(swatch.name)} side="bottom">
-                    <button
-                      type="button"
-                      aria-label={tio(swatch.name)}
-                      aria-pressed={on}
-                      onClick={() => choose(swatch.value)}
-                      className={cn(
-                        "size-[42px] rounded-[8px] p-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-hover",
-                        "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
-                        on && "shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-transparent",
-                      )}
-                    >
-                      <span aria-hidden className="block size-full rounded-full border border-line-strong" style={{ background: swatch.value }} />
-                    </button>
-                  </Tooltip>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={() => custom.current?.click()}
-              className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink transition-colors duration-[var(--dur-fast)] hover:bg-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
-            >
-              <Pipette aria-hidden className="size-3.5 text-ink-2" />
-              {tio("customColour")}
-              <input
-                ref={custom}
-                type="color"
-                tabIndex={-1}
-                aria-hidden
-                value={colour}
-                onChange={(e) => onColour(e.target.value)}
-                className="pointer-events-none absolute inset-0 size-full opacity-0"
-              />
-            </button>
-          </Popover.Content>
-        </Popover.Portal>
+            <Pipette aria-hidden className="size-3.5 text-ink-2" />
+            {tio("customColour")}
+            <input
+              ref={custom}
+              type="color"
+              tabIndex={-1}
+              aria-hidden
+              value={colour}
+              onChange={(e) => onColour(e.target.value)}
+              className="pointer-events-none absolute inset-0 size-full opacity-0"
+            />
+          </button>
+        </PopoverContent>
       </Popover.Root>
     </div>
   );

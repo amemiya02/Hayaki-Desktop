@@ -419,8 +419,8 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.control}"
     rounded: "{rounded.sm}"
-    padding: "0 10px"
-    height: "32px"
+    padding: "0 8px"
+    height: "28px"
   dialog:
     backgroundColor: "{colors.raised}"
     rounded: "{rounded.dialog}"
@@ -432,7 +432,7 @@ components:
   command-palette-item:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.control-sm}"
+    rounded: "{rounded.control}"
     padding: "0 10px"
     height: "36px"
   shortcuts-sheet:
@@ -584,6 +584,7 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.
 - **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets. **Ring Row** (`shadow-ring-row`, 1px): the same on a row already filled as selected.
+- **Leaving:** A closing layer is gone for keys, focus and clicks at once; only its picture fades, over 140ms, or 90ms for a tooltip. It does not when another layer opens in the same frame.
 - **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs, the shortcuts sheet and the command palette, without blur.
 
 ### Named Rules
@@ -652,18 +653,18 @@ Statistics draws its own SVG. What is counted and how it is put into bars is Ank
 - **Toolbar:** 52px on `bg` with a hairline bottom: the sidebar toggle, Back (⌘[) on pages, the 15px / 600 title and an optional 12px `ink-2` subtitle, then the area's items. Decks: Sync, + Add, New ▾, the search field and Study {Deck}, the prominent item ("Nothing due" and disabled when the selection has none). Browse: its search field, Cards | Notes, the selection's actions and the inspector toggle, with the shown count as the subtitle; under 780px wide Suspend and Delete are in More ▾ only, and on Windows and Linux the dividers go too, so that every button keeps its 28px and the count is whole. Statistics: the scope pop-up and the period.
 - **Menu bar:** `shell/menubar.tsx` builds Hayaki, File, Edit, View, Study, Card, Deck, Tools, Window and Help with Tauri's menu API in Anki's own words and rebuilds them as the area, the undo step and the current Deck change; Edit ▸ Undo names the action Anki would undo. Items that do not apply stay visible and disabled. Study and Card items send the screen its own key, so each key has one handler. Windows and Linux open the same menus from the toolbar's ⋯.
 - **Native menus:** `popupMenu()` (`shell/native-menu.ts`) has the system draw context menus (the outline, the sidebar, Browse's rows) and the toolbar's New ▾ and ⋯.
-- **Page menus:** some pop-ups are still Radix menus drawn by the page: Browse's scope bar with its View, Flag ▾ and More ▾, the Statistics scope, the study strip's Flag and More, Deck Options' section list, the profile row menu. `raised`, 10px corners, 4px inset, Pop, 140ms pop-in; 32px items with `accent-soft` highlight and 12px shortcuts. A menu keeps 8px from the window's edges and scrolls when it is taller than the room. The check of a toggle has a fixed 16px place, the icon column or, beside an icon, before the shortcut, so labels and shortcuts each keep one edge.
+- **Page menus:** some pop-ups are still Radix menus drawn by the page: Browse's scope bar with its View, Flag ▾ and More ▾, the Statistics scope, the study strip's Flag and More, Deck Options' section list, the profile row menu. `raised`, 10px corners, 4px inset, Pop, a 140ms pop-in from the corner of what opened it; 28px items with 6px corners and the `highlight` fill, 12px shortcuts in `ink-3`, 1px separators 8px from each side and 11px / 600 `ink-3` labels. A menu keeps 8px from the window's edges and scrolls when it is taller than the room. The check has the first 16px of every row in a menu that has one, then the icon, as macOS draws it. Choices that can be combined keep the menu open. Popovers are the same box, with 12px inside for a form or a text and 4px for a list, whose rows are the menu's.
 
 ### Dialogs
 - **Confirmations** go through `confirm()` (`components/confirm.tsx`), which shows the system alert (the dialog plugin's `ask`): the title as the message, the message as its detail, a warning when the action destroys something, and the button named after the action ("Delete", "Discard") beside Cancel. Outside Tauri, when the caller can withdraw the question (`signal`), or when the alert fails, the page draws it as a Dialog with Cancel focused. Deleting a Deck asks nothing; its notice offers Undo, as in Anki.
-- **Page dialogs** hold text entry and forms (New Deck, Rename, Filtered Deck, Custom Study): 440px by default, 14px corners, `raised` with a hairline and Pop, a 200ms scale-in from 0.96 over the scrim; 15px / 600 title, 13px `ink-2` description, a small close button, right-aligned footer buttons with one primary. Groups inside open by height (200ms) when a Switch opens them.
+- **Page dialogs** hold text entry and forms (New Deck, Rename, Filtered Deck, Custom Study): 440px by default, 14px corners, `raised` with a hairline and Pop, a 200ms scale-in from 0.97, and a 140ms fade when it goes, over the scrim; 15px / 600 title, 13px `ink-2` description, a small close button, right-aligned footer buttons with one primary. Groups inside open by height (200ms) when a Switch opens them.
 - **Tool reports** (Check Database, Check Media, Empty Cards) show the core's words in a 12px `ink-2` box on `surface-2`. In Check Database, Close is the primary. The repair it can offer stands under the box in 13px: how many in `ink` / 500, then the reason and the cost in `ink-2`, and its button to the left of Close, so Return never starts it. While it runs the texts stay, the dialog cannot be closed, and after 500ms Close dims and a spinner shows at the leading edge of the footer. The result takes the place of the offer and the focus moves to Close; a failure adds a line in `danger` and keeps the button for another try.
 - **Progress dialogs** (`ProgressDialog`) take all input until something ends, and cannot be dismissed: another collection taking the open one's place, or a collection sync, which holds the collection so nothing would answer. 360px, an `accent` spinner beside a 14px title, a line saying Hayaki can't be used for now, a 6px bar (`accent` on `surface-3`) when the size is known, and the core's counts in 12px `ink-2`. It shows after 500ms, so quick work passes unseen, and gives the focus back. A sync leaves typing alone until then, and steps aside while the page asks something. Media sync stays in the toolbar.
 - **Initial focus:** an explicit `autoFocus` or `data-autofocus` wins, then the first field, then the footer's last (primary) button; content that is still loading holds focus on the dialog itself. Never the close button. The text of a field the dialog picks itself is selected, so typing replaces it.
 - **Focus on closing:** back to what had it, or to the button of the menu the dialog came from. A page worked by keys marks what hears them with `data-focus-home` (Browse's table, Study): focus goes there instead of to a button, which the next Space or Enter would press again. A menu that closes on such a page does the same. While another dialog is still open under the closed one, focus stays in that dialog. The page never scrolls for it.
 
 ### Command Palette (⌘K)
-Every destination, Deck, tool and setting, reachable by typing. ⇧⌘K opens it on every screen; ⌘K does too, except in Browse, where it is Anki's Toggle Mark. 600px wide, 14vh from the top, 14px corners, `raised` with Pop over the scrim. A 48px input at 15px under a search icon, a hairline, then 36px items (7px corners, 14px text, 16px `ink-2` icons, `accent-soft` when selected, shortcuts in 12px `ink-3`) grouped under 12px / 600 `ink-3` headings.
+Every destination, Deck, tool and setting, reachable by typing. ⇧⌘K opens it on every screen; ⌘K does too, except in Browse, where it is Anki's Toggle Mark. 600px wide, 14vh from the top, 14px corners, `raised` with Pop over the scrim. A 48px input at 15px under a search icon, a hairline, then 36px items (8px corners, 14px text, 16px `ink-2` icons, `highlight` when selected, shortcuts in 12px `ink-3`) grouped under 12px / 600 `ink-3` headings.
 
 With nothing typed the current Deck comes first (Study, Deck Options), then Go to, then the current screen's own commands, then the rest; one Change Theme… entry stands for the ten Themes until a Theme's name or the word itself is typed. A setting carries the label of its row and, at the right in 12px `ink-3`, the pane or page it opens. What is typed is found at the start of a name first, then at the start of a word, then inside one; every word must be found, in any order, in the interface's language or in English, and scattered letters find nothing. A chord is shown only where it runs the command on the current screen.
 
@@ -671,7 +672,7 @@ With nothing typed the current Deck comes first (Study, Deck Options), then Go t
 Also Help ▸ Keyboard Shortcuts, and where Anki's single keys are listed. 760px by up to 680px, 14px corners, a header with the 15px title and a 240px filter field, then sections in two columns: 12px / 600 `ink-2` headings over `line-soft`-divided 36px rows, the action in 13px `ink` and its keys as 20px Kbd. It claims only what is true: the keys that work everywhere lead, then those that Study and Browse refuse under a heading of their own, then the current screen's. Opened in Browse it lists only what works there; opened in Study it leaves out what Study refuses.
 
 ### Profile Chooser
-A full-window `bg` screen with a centred 440px column and no entrance motion: a 48px mark, a 22px headline, a 12px group container of 56px profiles divided by `line-soft` (the selected one `accent-soft` with its name in `accent-ink`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
+A full-window `bg` screen with a centred 440px column and no entrance motion: a 48px mark, a 22px headline, a 12px group container of 56px profiles divided by `line-soft` (the selected one on `highlight`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.
 
 ### Deck Outline and Inspector
 - **Today strip:** one 13px line, "29 Cards left · 40 studied today", over a 6px bar in rounded segments with 2px gaps, at least 3px each, and a legend of dots, words and numbers in the bar's order. The bar fills from the leading edge with what was studied; a Card that comes again today is not counted as studied there, but as Learning once it is due within Anki's learn ahead limit, and not at all until then. Studied is left out until there is one. With nothing left the line says so, without bar or legend.
