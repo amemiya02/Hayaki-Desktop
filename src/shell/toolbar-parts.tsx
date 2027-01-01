@@ -28,6 +28,7 @@ import { SyncPopoverContent } from "./SyncIndicator";
 export function ToolbarMenuButton({ label, items, children, iconOnly }: { label: string; items: () => NativeItem[]; children: ReactNode; iconOnly?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const opened = useRef(0);
   return (
     <ToolbarButton
       ref={ref}
@@ -36,8 +37,11 @@ export function ToolbarMenuButton({ label, items, children, iconOnly }: { label:
       aria-haspopup="menu"
       aria-expanded={open}
       onClick={() => {
+        const mine = ++opened.current;
         setOpen(true);
-        void popupMenu(items(), ref.current).finally(() => setOpen(false));
+        void popupMenu(items(), ref.current).finally(() => {
+          if (opened.current === mine) setOpen(false);
+        });
       }}
     >
       {children}
