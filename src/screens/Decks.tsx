@@ -9,10 +9,11 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Download, Filter, FolderPlus, PanelRight, Play, Plus, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
+import { SidePane } from "@/components/side-pane";
 import { ToolbarButton } from "@/components/toolbar";
 import { Button, cn, LateSpinner, LoadError, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
@@ -293,9 +294,9 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
   if (!node) {
     return (
-      <aside id="deck-inspector" aria-label={td("inspector")} className="flex h-full items-center justify-center border-s border-line bg-surface-2 p-6 text-center text-control text-ink-3">
+      <div className="flex h-full items-center justify-center p-6 text-center text-control text-ink-3">
         {td("nothingSelected")}
-      </aside>
+      </div>
     );
   }
 
@@ -310,7 +311,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
   ];
 
   return (
-    <aside id="deck-inspector" aria-label={td("inspector")} className="flex h-full min-h-0 flex-col overflow-y-auto border-s border-line bg-surface-2 px-4 pb-5 pt-4">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pb-5 pt-4">
       {parts.length > 1 && <p className="break-words text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
       <h2 className="mt-0.5 text-[17px] font-semibold leading-snug text-ink text-balance">{parts[parts.length - 1]}</h2>
 
@@ -370,7 +371,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
         )}
       </div>
       <DeckDescriptionDialog deckId={editing ? node.deckId : null} onClose={() => setEditing(false)} />
-    </aside>
+    </div>
   );
 }
 
@@ -464,21 +465,13 @@ function Welcome() {
 
 /* ------------------------------ Screen ------------------------------ */
 
-function Frame({ inspector, children }: { inspector: ReactNode; children: ReactNode }) {
-  return (
-    <div className={cn("grid h-full min-h-0", inspector ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-[minmax(0,1fr)]")}>
-      {children}
-      {inspector}
-    </div>
-  );
-}
-
 export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) {
   const { data: tree, isPending, error, refetch } = useDeckTree();
   const { data: current } = useCurrentDeck();
   const go = useNav((s) => s.go);
   const inspectorMode = useShell((s) => s.inspector);
-  const showInspector = inspectorVisible(inspectorMode, useWindowWidth());
+  const windowWidth = useWindowWidth();
+  const showInspector = inspectorVisible(inspectorMode, windowWidth);
   const outline = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [selectedId, setSelectedId] = useState<bigint | undefined>(initialDeckId);
@@ -687,9 +680,9 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
   }
 
   return (
-    <Frame inspector={showInspector && <Inspector node={selected} congrats={congrats} onUnbury={unbury.request} />}>
+    <div className="relative isolate flex h-full min-h-0 overflow-hidden">
       <DecksToolbar study={showInspector ? undefined : selected} inspector={showInspector} />
-      <div data-drag-scroll className="min-h-0 overflow-y-auto">
+      <div data-drag-scroll className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-6 pb-10 pt-4">
           <TodayStrip tree={tree} />
           <div
@@ -734,8 +727,11 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
           </div>
         </div>
       </div>
+      <SidePane id="deck-inspector" open={showInspector} size={300} windowWidth={windowWidth} label={td("inspector")} className="border-s border-line bg-surface-2">
+        <Inspector node={selected} congrats={congrats} onUnbury={unbury.request} />
+      </SidePane>
       {unbury.dialog}
-    </Frame>
+    </div>
   );
 }
 

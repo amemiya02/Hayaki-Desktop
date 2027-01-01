@@ -546,7 +546,7 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 
 The main window opens centred at 1280 by 820 with a minimum of 880 by 600; every window then restores its own last frame (logical pixels per window label, saved 300ms after a move or resize, ignored if it would land off every screen). The main window is a two-column grid, the sidebar and a flexible work area (`<width>px minmax(0,1fr)`), with the 52px toolbar heading the work area only.
 
-The sidebar opens at 248px and resizes from 200 to 380px by a 6px separator (arrow keys move it 8px, 32px with Shift; Enter or a double-click resets it). ⌘\ (also ⌃⌘S on macOS) or the toolbar's panel button hides it at once, with no animation; in Study the sidebar and toolbar go the same way. Its top 52px are an empty drag strip.
+The sidebar opens at 248px and resizes from 200 to 380px by an 8px separator whose line thickens under the pointer (arrow keys move it 8px, 32px with Shift; Enter or a double-click resets it). ⌘\ (also ⌃⌘S on macOS) or the toolbar's panel button slides it away in 140ms and back in 200ms while the work area takes its final width at once; in Study the sidebar and toolbar are cut. The Decks' Inspector slides the same way (`SidePane`), and is cut when a narrower window puts it away. Its top 52px are an empty drag strip.
 
 On macOS the toolbar is the title row: the title bar is an overlay with the traffic lights at 20, 26, and with the sidebar hidden the toolbar starts after the 78px `--traffic-inset`. On Windows and Linux it sits under the system caption and ends in a ⋯ menu button.
 

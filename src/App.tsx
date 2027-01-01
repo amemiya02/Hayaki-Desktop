@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentType, type CSSProper
 import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { dividerLine } from "@/components/side-pane";
 import { ToolbarButton } from "@/components/toolbar";
 import { AppToaster, cn, LateSpinner, LoadError, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
@@ -460,10 +461,12 @@ function useGlobalShortcuts() {
 /** The draggable edge between the sidebar and the work area. */
 function SidebarResizer({
   width,
+  dragging,
   onDraft,
   onCommit,
 }: {
   width: number;
+  dragging: boolean;
   onDraft: (width: number | null) => void;
   onCommit: (width: number) => void;
 }) {
@@ -516,10 +519,12 @@ function SidebarResizer({
       onPointerDown={start}
       onDoubleClick={() => onCommit(SIDEBAR_DEFAULT)}
       onKeyDown={onKeyDown}
-      className="group absolute inset-y-0 z-20 -ms-[3px] w-[6px] cursor-col-resize outline-none"
+      data-dragging={dragging || undefined}
+      className="group absolute inset-y-0 z-20 -ms-1 w-2 cursor-col-resize outline-none"
       style={{ insetInlineStart: width }}
     >
-      <span className="absolute inset-y-0 start-[3px] w-px group-focus-visible:bg-accent" />
+      {/* Over the sidebar's own line, and as far past it. */}
+      <span className={cn(dividerLine, "inset-y-0 start-[3px] w-0.5")} />
     </div>
   );
 }
@@ -561,29 +566,47 @@ function Workspace() {
   }, [runSync]);
 
   const hidden = focus || collapsed;
+  // The sidebar slides for its button and its keys alone: not in and out of Study, and not under the divider.
+  const [slide, setSlide] = useState({ collapsed, on: false });
+  if (slide.collapsed !== collapsed) setSlide({ collapsed, on: !focus });
+  else if (slide.on && (focus || draftWidth !== null)) setSlide({ collapsed, on: false });
+  const slides = slide.on && (hidden ? "duration-[var(--dur-quick)] ease-standard" : "duration-[var(--dur)] ease-out");
   // A screen holds Card and Deck ids of its own: with another collection it starts over.
   const [collection, setCollection] = useState(0);
   useEffect(() => onQueriesReset(() => setCollection((n) => n + 1)), []);
   const key = `${collection}:${routeKey(route)}`;
 
   return (
-    <div className="relative grid h-full" style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}>
-      <aside id="sidebar" aria-hidden={hidden} inert={hidden} className={cn("min-w-0 overflow-hidden border-e border-line", hidden && "invisible")}>
-        <div className="h-full" style={{ width }}>
+    <div
+      className={cn("relative grid h-full", slides && ["transition-[grid-template-columns]", slides])}
+      style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}
+      onTransitionEnd={(e) => e.target === e.currentTarget && setSlide({ collapsed, on: false })}
+    >
+      {/* As wide as ever and held at its inner edge, so that it slides out of the window rather than being covered. */}
+      <aside
+        id="sidebar"
+        aria-hidden={hidden}
+        inert={hidden}
+        className={cn("flex min-w-0 justify-end overflow-hidden border-e border-line", hidden && "invisible", slides && ["transition-[visibility]", slides])}
+      >
+        <div className="h-full shrink-0" style={{ width: width - 1 }}>
           <Sidebar />
         </div>
       </aside>
-      {!hidden && <SidebarResizer width={width} onDraft={setDraftWidth} onCommit={setSidebarWidth} />}
-      <div className="flex min-h-0 min-w-0 flex-col bg-bg">
-        {!focus && <UnifiedToolbar sidebarHidden={hidden} />}
-        <main className="min-h-0 flex-1">
-          {/* No fade between areas: a desktop window swaps its content at once. */}
-          <Suspense fallback={<Waiting />}>
-            <ErrorBoundary resetKey={key}>
-              <Screen key={key} route={route} />
-            </ErrorBoundary>
-          </Suspense>
-        </main>
+      {!hidden && <SidebarResizer width={width} dragging={draftWidth !== null} onDraft={setDraftWidth} onCommit={setSidebarWidth} />}
+      <div className="relative min-h-0 min-w-0 overflow-hidden bg-bg">
+        {/* What is in the work area has its final width at once and is held at the window's edge: it is laid out once, and nothing in it moves while the sidebar does. */}
+        <div className="absolute inset-y-0 end-0 flex flex-col" style={{ width: `calc(100vw - ${hidden ? 0 : width}px)` }}>
+          {!focus && <UnifiedToolbar sidebarHidden={hidden} />}
+          <main className="min-h-0 flex-1">
+            {/* No fade between areas: a desktop window swaps its content at once. */}
+            <Suspense fallback={<Waiting />}>
+              <ErrorBoundary resetKey={key}>
+                <Screen key={key} route={route} />
+              </ErrorBoundary>
+            </Suspense>
+          </main>
+        </div>
       </div>
       {sync.dialogs}
       <CommandPalette onSync={() => void sync.run()} />
