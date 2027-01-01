@@ -5,15 +5,20 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
-import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Dialog, SelectField } from "@/components/ui";
+import { PathText } from "@/components/path-text";
+import { SettingsRow, SettingsSection } from "@/components/settings";
+import { Button, ChoiceField, cn, Dialog, Menu, MenuCheckItem, MenuContent, MenuTrigger, Switch } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { ExportLimitSchema } from "@/lib/anki/proto/anki/import_export_pb";
+import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { refreshEverything } from "@/lib/queries";
+import { tt } from "@/lib/strings/tools";
 
 type Format = "apkg" | "colpkg" | "notes" | "cards";
 
@@ -48,12 +53,41 @@ export const useExport = create<{
 }));
 
 const exportLabel = () => tr("exporting-export").replace(/\.\.\.$|…$/, "");
+const exportActionLabel = () => `${exportLabel()}…`;
+
+/** Splits a trailing parenthetical note in an Anki option label into label + hint. */
+function splitHint(text: string): { label: string; hint?: string } {
+  const match = text.match(/^(.*?)\s*[（(]([^）)]+)[）)]$/);
+  if (!match) return { label: text };
+  return { label: match[1].trim(), hint: match[2].trim() };
+}
+
+function SwitchRow({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <SettingsRow label={label} hint={hint} htmlFor={id}>
+      <Switch id={id} label={label} checked={checked} disabled={disabled} onChange={onChange} />
+    </SettingsRow>
+  );
+}
 
 /** Exports a Deck package (merges elsewhere), the whole collection (replaces elsewhere), or notes or Cards as plain text. */
-export function ExportDialog() {
+export function ExportDialog({ initialFormat = "apkg" }: { initialFormat?: Format } = {}) {
   const { open, deckId, noteIds, hide } = useExport();
-  const [format, setFormat] = useState<Format>("apkg");
-  const [deck, setDeck] = useState<string>("all");
+  const [format, setFormat] = useState<Format>(noteIds && initialFormat === "colpkg" ? "apkg" : initialFormat);
+  const [deck, setDeck] = useState<string>(() => (noteIds ? "selected" : deckId !== null ? String(deckId) : "all"));
   const [scheduling, setScheduling] = useState(true);
   const [presets, setPresets] = useState(false);
   const [media, setMedia] = useState(true);
@@ -64,6 +98,8 @@ export function ExportDialog() {
   const [withNotetype, setWithNotetype] = useState(false);
   const [guid, setGuid] = useState(false);
   const [busy, setBusy] = useState(false);
+  const formatId = useId();
+  const deckIdAttr = useId();
   const { data: names } = useQuery({
     queryKey: ["deckNames"],
     queryFn: () => core.getDeckNames({ skipEmptyDefault: true, includeFiltered: false }),
@@ -126,7 +162,7 @@ export function ExportDialog() {
     } catch (error) {
       toast.error(tr("exporting-couldnt-save-file", { val: "" }).replace(/[:：]\s*$/, ""), {
         id,
-        description: error instanceof Error ? error.message : String(error),
+        description: errorMessage(error),
       });
     } finally {
       setBusy(false);
@@ -134,102 +170,129 @@ export function ExportDialog() {
   };
 
   const formats = noteIds ? FORMATS.filter((f) => f.format !== "colpkg") : FORMATS;
+  const formatHint = format === "apkg" ? t("export.apkgMeans") : isCollection ? t("export.colpkgMeans") : undefined;
+  const selectedDeckName = names?.entries.find((e) => String(e.id) === deck)?.name.replaceAll("\x1f", "::");
+  const legacyText = splitHint(tr("exporting-support-older-anki-versions"));
 
   return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={(o) => !o && hide()}
-        title={exportLabel()}
-        width={500}
-        footer={
-          <>
-            <Button onClick={hide}>{t("common.cancel")}</Button>
-            <Button variant="primary" disabled={busy} onClick={() => void run()}>
-              {exportLabel()}
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4 pb-1">
-          <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
-            {t("export.format")}
-            <SelectField value={format} onChange={(e) => setFormat(e.target.value as Format)}>
-              {formats.map((f) => (
-                <option key={f.format} value={f.format}>
-                  {`${tr(f.key)} (.${f.ext})`}
-                </option>
-              ))}
-            </SelectField>
-          </label>
-          {(format === "apkg" || isCollection) && (
-            <p className="text-caption leading-relaxed text-ink-2">{format === "apkg" ? t("export.apkgMeans") : t("export.colpkgMeans")}</p>
-          )}
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && hide()}
+      title={exportLabel()}
+      width={500}
+      footer={
+        <>
+          <Button onClick={hide}>{t("common.cancel")}</Button>
+          <Button variant="primary" disabled={busy} onClick={() => void run()}>
+            {exportActionLabel()}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5 pb-1">
+        <SettingsSection inDialog title={tt("exportFile")}>
+          <SettingsRow label={t("export.format")} hint={formatHint} htmlFor={formatId}>
+            <ChoiceField<Format>
+              id={formatId}
+              label={t("export.format")}
+              value={format}
+              onChange={setFormat}
+              choices={formats.map((f) => ({ value: f.format, label: `${tr(f.key)} (.${f.ext})` }))}
+            />
+          </SettingsRow>
           {!isCollection && (
-            <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
-              {tr("decks-deck")}
-              <SelectField value={deck} onChange={(e) => setDeck(e.target.value)}>
-                {noteIds ? (
-                  <option value="selected">{tr("exporting-selected-notes")}</option>
-                ) : (
-                  <>
-                    <option value="all">{tr("exporting-all-decks")}</option>
-                    {names?.entries.map((entry) => (
-                      <option key={String(entry.id)} value={String(entry.id)}>
-                        {entry.name.replaceAll("\x1f", "::")}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </SelectField>
-            </label>
+            <SettingsRow label={tr("decks-deck")} htmlFor={deckIdAttr}>
+              {noteIds ? (
+                <button
+                  id={deckIdAttr}
+                  type="button"
+                  disabled
+                  className="inline-flex h-8 w-[260px] max-w-full shrink-0 items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control font-normal text-ink opacity-45"
+                >
+                  <span className="min-w-0 truncate">{tr("exporting-selected-notes")}</span>
+                  <ChevronDown aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+                </button>
+              ) : (
+                <Menu>
+                  <MenuTrigger asChild>
+                    <button
+                      id={deckIdAttr}
+                      type="button"
+                      aria-label={tr("decks-deck")}
+                      className={cn(
+                        "inline-flex h-8 w-[260px] max-w-full shrink-0 items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control font-normal text-ink outline-none",
+                        "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong",
+                        "focus-visible:border-accent focus-visible:shadow-ring focus-visible:outline-none data-[state=open]:border-accent",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1">
+                        {deck === "all" || !selectedDeckName ? (
+                          <span className="block truncate">{tr("exporting-all-decks")}</span>
+                        ) : (
+                          <PathText name={selectedDeckName} />
+                        )}
+                      </span>
+                      <ChevronDown aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+                    </button>
+                  </MenuTrigger>
+                  <MenuContent align="end" sideOffset={4} className="w-[260px] max-w-[340px]">
+                    <MenuCheckItem choice checked={deck === "all"} onSelect={() => setDeck("all")}>
+                      {tr("exporting-all-decks")}
+                    </MenuCheckItem>
+                    {names?.entries.map((entry) => {
+                      const clean = entry.name.replaceAll("\x1f", "::");
+                      return (
+                        <MenuCheckItem key={String(entry.id)} choice checked={deck === String(entry.id)} onSelect={() => setDeck(String(entry.id))}>
+                          <PathText name={clean} />
+                        </MenuCheckItem>
+                      );
+                    })}
+                  </MenuContent>
+                </Menu>
+              )}
+            </SettingsRow>
           )}
-          <div className="flex flex-col">
-            {format === "apkg" && (
-              <>
-                <Checkbox checked={scheduling} onChange={setScheduling}>
-                  {tr("exporting-include-scheduling-information")}
-                </Checkbox>
-                <Checkbox checked={scheduling && presets} disabled={!scheduling} onChange={setPresets}>
-                  {tr("exporting-include-deck-configs")}
-                </Checkbox>
-              </>
-            )}
-            {isText && (
-              <Checkbox checked={html} onChange={setHtml}>
-                {tr("exporting-include-html-and-media-references")}
-              </Checkbox>
-            )}
-            {format === "notes" && (
-              <>
-                <Checkbox checked={tags} onChange={setTags}>
-                  {tr("exporting-include-tags")}
-                </Checkbox>
-                <Checkbox checked={withDeck} onChange={setWithDeck}>
-                  {tr("exporting-include-deck")}
-                </Checkbox>
-                <Checkbox checked={withNotetype} onChange={setWithNotetype}>
-                  {tr("exporting-include-notetype")}
-                </Checkbox>
-                <Checkbox checked={guid} onChange={setGuid}>
-                  {tr("exporting-include-guid")}
-                </Checkbox>
-              </>
-            )}
-            {!isText && (
-              <>
-                <Checkbox checked={media} onChange={setMedia}>
-                  {tr("exporting-include-media")}
-                </Checkbox>
-                <Checkbox checked={legacy} onChange={setLegacy}>
-                  {tr("exporting-support-older-anki-versions")}
-                </Checkbox>
-              </>
-            )}
-          </div>
-        </div>
-      </Dialog>
-      {/* The Deck package import dialog is mounted here so it lives once in the app shell. */}
-    </>
+        </SettingsSection>
+
+        <SettingsSection inDialog title={tt("exportInclude")}>
+          {format === "apkg" && (
+            <>
+              <SwitchRow
+                label={tr("exporting-include-scheduling-information")}
+                checked={scheduling}
+                onChange={setScheduling}
+              />
+              <SwitchRow
+                label={tr("exporting-include-deck-configs")}
+                checked={scheduling && presets}
+                disabled={!scheduling}
+                onChange={setPresets}
+              />
+            </>
+          )}
+          {isText && (
+            <SwitchRow
+              label={tr("exporting-include-html-and-media-references")}
+              checked={html}
+              onChange={setHtml}
+            />
+          )}
+          {format === "notes" && (
+            <>
+              <SwitchRow label={tr("exporting-include-tags")} checked={tags} onChange={setTags} />
+              <SwitchRow label={tr("exporting-include-deck")} checked={withDeck} onChange={setWithDeck} />
+              <SwitchRow label={tr("exporting-include-notetype")} checked={withNotetype} onChange={setWithNotetype} />
+              <SwitchRow label={tr("exporting-include-guid")} checked={guid} onChange={setGuid} />
+            </>
+          )}
+          {!isText && (
+            <>
+              <SwitchRow label={tr("exporting-include-media")} checked={media} onChange={setMedia} />
+              <SwitchRow label={legacyText.label} hint={legacyText.hint} checked={legacy} onChange={setLegacy} />
+            </>
+          )}
+        </SettingsSection>
+      </div>
+    </Dialog>
   );
 }
