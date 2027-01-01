@@ -132,7 +132,7 @@ export function BackupsSection() {
     body = (
       <ul aria-label={tl("backupsTitle")} className="max-h-[320px] divide-y divide-line overflow-y-auto">
         {data.map((backup) => (
-          <li key={backup.name} className="flex min-h-[44px] items-center gap-4 px-3 py-2">
+          <li key={backup.name} className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2">
             <div className="min-w-0 flex-1">
               <div className="tabular text-control text-ink">{dates.format(backupDate(backup.stamp))}</div>
               <div className="tabular text-caption text-ink-2">{formatSize(backup.size, languages())}</div>
@@ -151,10 +151,9 @@ export function BackupsSection() {
   }
 
   return (
-    <SettingsSection title={tl("backupsTitle")}>
-      <SettingsNote>{restored ? tr("qt-misc-automatic-syncing-and-backups-have-been") : tl("backupsHint")}</SettingsNote>
+    <SettingsSection title={tl("backupsTitle")} note={restored ? tr("qt-misc-automatic-syncing-and-backups-have-been") : tl("backupsHint")}>
       {body}
-      <div className="flex gap-2 px-3 py-2">
+      <div className="flex gap-2 px-(--row-inset) py-2">
         <Button size="sm" variant="ghost" onClick={() => void createBackupNow().finally(refresh)}>
           <Archive />
           {trLabel("qt-accel-create-backup")}

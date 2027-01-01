@@ -493,7 +493,7 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 
 ### Neutral
 - **Ground** (`bg`, `surface`, `raised`): one white for the window and its lists in Light; `bg-dark` with `raised-dark` popovers in Dark; true black in Black. Lists sit on the window without a container.
-- **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, settings groups, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
+- **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, groups of rows, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
 - **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key. **Highlight** (`highlight`): the row the pointer or the keys are on in a menu, a pop-up or a pick list, neutral in every Theme. **Hover / Press** (`hover`, `press`): see-through ink for plain controls on any ground.
 - **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits, the study progress fill and the studied part of the Today bar.
@@ -528,7 +528,7 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 ### Hierarchy
 - **Display** (600, 28px, 1.2, Display optical size): kept in the scale; no screen uses it since the Deck Overview went.
 - **Headline** (600, 22px, 1.3, Display optical size): the Finished headline, the profile chooser and welcome, the Inspector's counts.
-- **Heading** (600, 18px, 1.35): the error screen and the Plugins empty state.
+- **Heading** (600, 18px, 1.35): the error screen.
 - **Title** (15px, 1.4): dialog and sheet titles, the section headings of Deck Options and Note Types (600), the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2; the Inspector's Deck name is 17px / 600, the one size off the scale.
 - **Body** (400, 14px, 1.5): Deck names in the outline (500 at the top level), command palette items, the Finished "when" line, large buttons.
 - **Control** (500, 13px, 1.45): buttons, toolbar items, menu items, fields, Segmented options, counts, the study strip; sidebar rows and Settings labels at 400, Settings group headings at 600.
@@ -617,11 +617,15 @@ Quiet and compact, native in proportion.
 - **Chips:** 24px, fully round, a hairline on `bg`, 12px `ink-2`: the Undo chip and the Auto Advance badge. Hover `selected-idle`, press `selected`.
 
 ### Cards / Containers
-- **Corner Style:** lists (the outline, the Browse table) take no container; grouped containers on pages and Statistics panels take 12px; settings groups in the Settings window and dialogs take 10px.
-- **Background:** `surface` with a `line` border on pages; settings groups are `surface-2`.
+- **Corner Style:** lists (the outline, the Browse table) take no container; groups on pages and in the Settings window and Statistics panels take 12px, groups in dialogs 10px.
+- **Background:** `group` with a `line` border everywhere (`surface-2`; in a dialog in Dark `surface`, as the dialog is raised); Statistics panels `surface`.
 - **Shadow Strategy:** none.
 - **Border:** 1px `line`; rows inside divided by `line` (settings, pages) or `line-soft` (profiles, the shortcuts sheet).
-- **Internal Padding:** Settings rows 12px sideways and at least 44px tall, a 13px label with a 12px `ink-2` hint under it and the control at the end; Deck Options rows 16px sideways and at least 44px tall, their help behind a 24px button by the label, a 6px accent dot before the label while a change is not saved; dialog rows 14px; Statistics panels 20px. Group headings sit outside the container: 15px / 600 `ink` on pages, 13px / 600 `ink` in the Settings window, 12px / 600 `ink-2` in dialogs.
+- **Internal Padding:** rows at least 44px, 16px sideways (12px in dialogs), a 13px label with a 12px `ink-2` hint under it and the control at the end; Statistics panels 20px. Headings sit 8px above the group, 15px / 600 on pages, 13px / 600 in Settings and dialogs, in line with the row labels (in a dialog with the dialog's own edge). What explains a whole group is a 12px `ink-2` note 8px under it, at most 560px wide. Deck Options rows keep their help behind a 24px button by the label, and a 6px accent dot before the label while a change is not saved.
+- **Rows that open something:** the whole row is the button; it takes `hover` and `press` and ends in a 14px `ink-3` chevron.
+
+### Empty States
+Where there is nothing to show, a centred column of at most 360px stands at 44% of the height: a 24px `ink-3` icon, 12px, a title at 15px / 600, 6px, a balanced 13px `ink-2` text on 20px lines, 16px, and its actions side by side, 8px apart, secondary unless the screen has no other purpose. No tile, no card, no fill. In panes and popovers it is one balanced 13px `ink-3` line of at most 24em, without an icon. `EmptyState` in `components/empty-state.tsx` draws both.
 
 ### Inputs / Fields
 - **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar's search is a 28px, 220px field on `surface-2` with a ⌘F key hint, and opens Browse with the query; Browse's own is 28px and 240px, down to 140px in a narrow window.
@@ -712,7 +716,7 @@ CodeMirror in the Card Template editor, themed entirely from app tokens: `surfac
 - **Do** make lists select, and act on the selection; put every command in the menu bar, leaving items that do not apply visible and disabled; draw context menus with `popupMenu()` and confirmations with `confirm()`.
 - **Do** draw today as studied in `ink-3`, then new, learning, due in blue, red, green, at most 520px wide, and Card states in Statistics as new, learning, relearning, young, mature, then suspended and buried.
 - **Do** use `--dur-fast` (90ms) for hover and press, `--dur-quick` (140ms) for menus and tooltips, `--dur` (200ms) for dialogs, `--dur-slow` (320ms) for Statistics bars, with `--ease-out` and `--ease-standard`, and let reduced motion make every motion instant.
-- **Do** use the shared controls in `components/ui.tsx` and the `SettingsSection` and `SettingsRow` of `components/settings.tsx`.
+- **Do** use the shared controls in `components/ui.tsx` and the `SettingsSection`, `SettingsRow` and `SettingsOpenRow` of `components/settings.tsx`.
 - **Do** open dialogs on their first control, and mark the safe choice with `data-autofocus` in page confirmations.
 - **Do** keep base element rules (html, body, selection, focus ring, caret, scrollbars) inside `@layer base` so Tailwind utilities override them.
 - **Do** show every action's Anki shortcut, in tooltips, menus, Kbd keys and the shortcuts sheet.

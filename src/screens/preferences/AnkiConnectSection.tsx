@@ -47,7 +47,7 @@ function Origins({ origins, onChange }: { origins: string[]; onChange: (next: st
     setProblem(null);
   };
   return (
-    <div className="px-3 py-2.5">
+    <div className="px-(--row-inset) py-2.5">
       <label htmlFor="ankiconnect-origin" className="text-control text-ink">
         {tac("origins")}
       </label>

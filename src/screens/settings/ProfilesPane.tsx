@@ -14,7 +14,7 @@ import { toast } from "sonner";
 
 import { Avatar, chooseAvatar } from "@/components/Avatar";
 import { confirm } from "@/components/confirm";
-import { SettingsNote, SettingsSection } from "@/components/settings";
+import { SettingsSection } from "@/components/settings";
 import { Button, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PromptDialog } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
@@ -69,7 +69,7 @@ function ProfileRow({ profile, open, onRename }: { profile: ProfileMeta; open: b
   };
 
   return (
-    <li className="flex min-h-[48px] items-center gap-3 px-3 py-2">
+    <li className="flex min-h-[48px] items-center gap-3 px-(--row-inset) py-2">
       <Avatar name={profile.name} src={profile.avatar} className="size-7 text-caption" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-control text-ink">{profile.name}</div>
@@ -145,14 +145,13 @@ export function ProfilesPane() {
 
   return (
     <>
-      <SettingsSection title={t("settings.profiles")}>
-        <SettingsNote>{t("settings.profileHint")}</SettingsNote>
+      <SettingsSection title={t("settings.profiles")} note={t("settings.profileHint")}>
         <ul aria-label={t("settings.profiles")} className="divide-y divide-line">
           {profiles.map((profile) => (
             <ProfileRow key={profile.id} profile={profile} open={profile.id === current} onRename={() => setNaming({ kind: "rename", profile })} />
           ))}
         </ul>
-        <div className="flex items-center gap-2 px-3 py-2">
+        <div className="flex items-center gap-2 px-(--row-inset) py-2">
           <Button size="sm" variant="ghost" onClick={() => setNaming({ kind: "new" })}>
             <Plus />
             {t("profile.new")}

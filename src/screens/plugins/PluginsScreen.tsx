@@ -12,7 +12,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Dialog, IconButton, LoadError, Spinner, Switch } from "@/components/ui";
+import { EmptyState } from "@/components/empty-state";
+import { groupBox } from "@/components/settings";
+import { Button, cn, Dialog, IconButton, LoadError, Spinner, Switch } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { cancelPlugin, commitPlugin, stagePlugin } from "@/lib/plugins/api";
@@ -50,7 +52,7 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
   };
 
   return (
-    <li className="flex gap-3.5 px-4 py-3.5">
+    <li className="flex gap-3.5 px-(--row-inset) py-3.5">
       <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[8px] bg-accent-soft text-accent-ink">
         <Puzzle className="size-[18px]" />
       </span>
@@ -191,7 +193,7 @@ export function PluginsScreen() {
   };
 
   const installButtons = (
-    <div className="flex flex-wrap gap-2">
+    <>
       <Button onClick={() => void choose("folder")} disabled={choosing}>
         <FolderOpen />
         {tp("installFolder")}
@@ -200,8 +202,19 @@ export function PluginsScreen() {
         <FileArchive />
         {tp("installZip")}
       </Button>
-    </div>
+    </>
   );
+
+  const dialog = <InstallDialog staged={staged} onDone={() => setStaged(null)} />;
+
+  if (status === "ready" && installed.length === 0) {
+    return (
+      <div className="h-full overflow-y-auto">
+        <EmptyState icon={Puzzle} title={tp("emptyTitle")} text={tp("emptyLead")} actions={installButtons} />
+        {dialog}
+      </div>
+    );
+  }
 
   let body;
   if (status === "idle" || status === "loading") {
@@ -214,20 +227,9 @@ export function PluginsScreen() {
     body = (
       <LoadError className="rounded-[12px] border border-line bg-surface" title={tp("loadError")} error={error} onRetry={() => void refreshPlugins()} />
     );
-  } else if (installed.length === 0) {
-    body = (
-      <div className="flex flex-col items-center rounded-[12px] border border-line bg-surface px-8 py-10 text-center">
-        <span aria-hidden className="grid size-12 place-items-center rounded-[12px] bg-accent-soft text-accent-ink">
-          <Puzzle className="size-6" />
-        </span>
-        <h2 className="mt-4 text-heading font-semibold text-ink">{tp("emptyTitle")}</h2>
-        <p className="mt-1.5 max-w-[440px] text-control text-ink-2">{tp("emptyLead")}</p>
-        <div className="mt-5">{installButtons}</div>
-      </div>
-    );
   } else {
     body = (
-      <ul className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">
+      <ul className={cn(groupBox, "divide-y divide-line")}>
         {installed.map((p) => (
           <PluginRow key={p.id} plugin={p} />
         ))}
@@ -240,7 +242,7 @@ export function PluginsScreen() {
       <div className="mx-auto max-w-[720px] px-8 pb-16 pt-8">
         <div className="mb-6 flex flex-wrap items-end gap-4">
           <p className="min-w-[260px] flex-1 text-control text-ink-2">{tp("lead")}</p>
-          {installed.length > 0 && installButtons}
+          {installed.length > 0 && <div className="flex flex-wrap gap-2">{installButtons}</div>}
         </div>
         {paused && (
           <p role="status" className="mb-4 rounded-[10px] border border-line bg-surface px-4 py-3 text-control text-ink-2">
@@ -249,7 +251,7 @@ export function PluginsScreen() {
         )}
         {body}
       </div>
-      <InstallDialog staged={staged} onDone={() => setStaged(null)} />
+      {dialog}
     </div>
   );
 }

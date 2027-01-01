@@ -5,6 +5,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { SettingsSection } from "@/components/settings";
 import { Button, cn, Dialog, LoadError, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { FilteredDeckForUpdate } from "@/lib/anki/proto/anki/decks_pb";
@@ -41,23 +42,13 @@ export function InlineError({ text }: { text: string | null }) {
   );
 }
 
-/** A section label over an inset group of rows, as in Preferences and Settings. */
-function Group({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <section>
-      {title && <h3 className="mb-1.5 px-1 text-caption font-semibold text-ink-2">{title}</h3>}
-      <div className="divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-2">{children}</div>
-    </section>
-  );
-}
-
 function GroupRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("px-3.5 py-2.5", className)}>{children}</div>;
+  return <div className={cn("px-(--row-inset) py-2.5", className)}>{children}</div>;
 }
 
 function SwitchRow({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2">
+    <div className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2">
       <label htmlFor={id} className="min-w-0 flex-1 text-control text-ink">
         {label}
       </label>
@@ -130,13 +121,13 @@ function FilterFields({
         />
         <InlineError text={error} />
       </GroupRow>
-      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-control text-ink">
+      <div className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2 text-control text-ink">
         <label htmlFor={`filter-limit-${n}`} className="min-w-0 flex-1">
           {tr("decks-limit-to")}
         </label>
         <NumberField id={`filter-limit-${n}`} label={tf("limit")} value={limit} min={1} max={DYN_MAX_SIZE} onChange={onLimit} />
       </div>
-      <div className="flex min-h-[44px] items-center gap-4 px-3.5 py-2 text-control text-ink">
+      <div className="flex min-h-[44px] items-center gap-4 px-(--row-inset) py-2 text-control text-ink">
         <label htmlFor={`filter-order-${n}`} className="min-w-0 flex-1">
           {tf("order")}
         </label>
@@ -277,7 +268,7 @@ export function FilteredDeckDialog({
             <TextField data-submit="" value={form.name} placeholder={loaded.deck.name} onChange={(e) => patch({ name: e.target.value })} />
           </label>
 
-          <Group title={tr("actions-filter")}>
+          <SettingsSection inDialog title={tr("actions-filter")}>
             <FilterFields
               n={1}
               autoFocus={search2 === undefined}
@@ -292,10 +283,10 @@ export function FilteredDeckDialog({
               onOrder={(v) => patch({ order: v })}
               onValidate={() => void validate(1)}
             />
-          </Group>
+          </SettingsSection>
 
           {/* The switch row names this group; a heading above it would repeat it. */}
-          <Group>
+          <SettingsSection inDialog>
             <div>
               <SwitchRow id="filter-second" label={tr("decks-enable-second-filter")} checked={form.secondFilter} onChange={(v) => patch({ secondFilter: v })} />
               <Expand open={form.secondFilter}>
@@ -315,9 +306,9 @@ export function FilteredDeckDialog({
                 />
               </Expand>
             </div>
-          </Group>
+          </SettingsSection>
 
-          <Group title={tr("actions-options")}>
+          <SettingsSection inDialog title={tr("actions-options")}>
             <div>
               <SwitchRow id="filter-resched" label={tr("decks-reschedule-cards-based-on-my-answers")} checked={form.reschedule} onChange={(v) => patch({ reschedule: v })} />
               <Expand open={!form.reschedule}>
@@ -342,7 +333,7 @@ export function FilteredDeckDialog({
               </Expand>
             </div>
             <SwitchRow id="filter-empty" label={tr("decks_create_even_if_empty")} checked={form.allowEmpty} onChange={(v) => patch({ allowEmpty: v })} />
-          </Group>
+          </SettingsSection>
 
           <InlineError text={errors.save} />
         </div>

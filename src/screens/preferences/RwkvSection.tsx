@@ -50,7 +50,7 @@ const MODEL_OPTIONS = [
 
 function ModelPicker({ value, onChange }: { value: RwkvModel; onChange: (model: RwkvModel) => void }) {
   return (
-    <div className="px-3 py-2">
+    <div className="px-(--row-inset) py-2">
       <div id="rwkv-model-title" className="text-control text-ink">
         {trw("modelTitle")}
       </div>
@@ -141,7 +141,7 @@ export function RwkvSection() {
       <SettingsRow label={trw("enable")} hint={trw("enableHint")}>
         <Switch label={trw("enable")} checked={status.enabled} onChange={(on) => run(setRwkvEnabled(on))} />
       </SettingsRow>
-      <div className="px-3 pb-2.5">
+      <div className="px-(--row-inset) pb-2.5">
         <StatusLine status={status} onRetry={() => run(prepareRwkv())} />
       </div>
       <ModelPicker value={status.model} onChange={(model) => model !== status.model && run(setRwkvModel(model), "modelSaveError")} />

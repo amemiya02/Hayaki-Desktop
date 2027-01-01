@@ -10,7 +10,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { SettingsLoadError, SettingsNote, SettingsRow, SettingsSection } from "@/components/settings";
+import { SettingsLoadError, SettingsRow, SettingsSection } from "@/components/settings";
 import { ChoiceField, NumberField, Spinner, Switch, TextField } from "@/components/ui";
 import type { Preferences } from "@/lib/anki/proto/anki/config_pb";
 import { isComposing } from "@/lib/dom";
@@ -236,8 +236,7 @@ export function BackupPreferencesSection() {
 
   return (
     <>
-      <SettingsSection title={tr("preferences-backups")}>
-        <SettingsNote>{tr("preferences-backup-explanation").replace(/\s*\n\s*/g, " ")}</SettingsNote>
+      <SettingsSection title={tr("preferences-backups")} note={tr("preferences-backup-explanation").replace(/\s*\n\s*/g, " ")}>
         <SettingsRow label={stripColon(tr("preferences-minutes-between-backups"))} htmlFor="pref-backup-mins">
           <NumberField
             id="pref-backup-mins"

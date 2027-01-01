@@ -22,7 +22,7 @@ export const tp = makeStrings({
     zoomHint: "缩放主窗口，包括卡片内容。",
     syncNow: "立即同步",
     syncNowHint: "在主窗口中同步，进度显示在主窗口的工具栏中。",
-    mainWindowHint: "以下各项都会在主窗口中打开。",
+    mainWindowHint: "这些项目都会在主窗口中打开。",
   },
   ja: {
     loadError: "コレクションの設定を読み込めませんでした。",
@@ -31,6 +31,6 @@ export const tp = makeStrings({
     zoomHint: "カードの内容を含め、メインウィンドウを拡大縮小します。",
     syncNow: "今すぐ同期",
     syncNowHint: "メインウィンドウで同期します。進行状況はそのツールバーに表示されます。",
-    mainWindowHint: "以下はいずれもメインウィンドウで開きます。",
+    mainWindowHint: "これらはいずれもメインウィンドウで開きます。",
   },
 });

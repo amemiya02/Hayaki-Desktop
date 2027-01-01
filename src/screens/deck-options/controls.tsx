@@ -6,6 +6,7 @@ import { AlertTriangle, Globe, Info, RotateCcw } from "lucide-react";
 import { Popover } from "radix-ui";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import { groupBox, groupTitle } from "@/components/settings";
 import { cn, IconButton, PopoverContent, Segmented, TextField, Tooltip } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
@@ -26,11 +27,11 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   return (
     // Gone with its last option. The scroll margin keeps a jump to it clear of the bar over a narrow page.
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 @min-[960px]:scroll-mt-8 [&:not(:has([data-option]:not([hidden])))]:hidden">
-      <h2 id={`${id}-title`} tabIndex={-1} className="mb-2 px-1 text-title font-semibold text-ink">
+      <h2 id={`${id}-title`} tabIndex={-1} className={groupTitle}>
         {title}
       </h2>
       {/* The line belongs to the row under it, so a hidden row takes its own along. */}
-      <div className="overflow-hidden rounded-[12px] border border-line bg-surface [&>*]:border-line [&>:not([hidden])~*]:border-t">
+      <div className={cn(groupBox, "[&>*]:border-line [&>:not([hidden])~*]:border-t")}>
         <SectionTitle.Provider value={title}>{children}</SectionTitle.Provider>
       </div>
     </section>

@@ -112,7 +112,7 @@ function AppearanceRows() {
       <SettingsRow label={t("settings.mode")} hint={t("settings.appearanceHint")}>
         <Segmented label={t("settings.mode")} value={appearance} options={options} onChange={setAppearance} />
       </SettingsRow>
-      <div className="space-y-2.5 px-3 pb-3 pt-2.5">
+      <div className="space-y-2.5 px-(--row-inset) pb-3 pt-2.5">
         <div className="text-control text-ink">{t("settings.theme")}</div>
         <ThemeSwatches />
       </div>
@@ -233,7 +233,7 @@ function UpdateRows() {
         </div>
       </SettingsRow>
       {notesOpen && update?.notes && (
-        <div className="selectable max-h-60 overflow-y-auto whitespace-pre-wrap px-3 py-2.5 text-caption leading-relaxed text-ink-2">{update.notes}</div>
+        <div className="selectable max-h-60 overflow-y-auto whitespace-pre-wrap px-(--row-inset) py-2.5 text-caption leading-relaxed text-ink-2">{update.notes}</div>
       )}
       <SettingsRow label={t("settings.updatesAuto")}>
         <Switch label={t("settings.updatesAuto")} checked={autoCheck} onChange={(v) => setPref("autoCheckUpdates", v)} />

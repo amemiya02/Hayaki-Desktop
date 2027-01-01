@@ -273,6 +273,11 @@
   --stat-filtered: #7d8285;
 }
 
+/* A dialog is raised, so a group of rows in it is set into it. */
+:root.dark :is([role="dialog"], [role="alertdialog"]) {
+  --group: var(--surface);
+}
+
 /* An OS backdrop shows through the sidebar only; the work area stays opaque.
    The sidebar is the icon's mist (Light) or a slate (Dark) over the backdrop,
    never the Theme's hue: the accent marks actions and selection only. The

@@ -12,6 +12,7 @@ import { Check, ChevronRight, Download, Filter, FolderPlus, PanelRight, Play, Pl
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/empty-state";
 import { Keys } from "@/components/keys";
 import { SidePane } from "@/components/side-pane";
 import { ToolbarButton } from "@/components/toolbar";
@@ -292,13 +293,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
     enabled: deckId !== undefined,
   });
 
-  if (!node) {
-    return (
-      <div className="flex h-full items-center justify-center p-6 text-center text-control text-ink-3">
-        {td("nothingSelected")}
-      </div>
-    );
-  }
+  if (!node) return <EmptyState small title={td("nothingSelected")} />;
 
   const parts = node.name.split("::");
   const due = dueOf(node);
