@@ -12,6 +12,7 @@ import { Popover } from "radix-ui";
 import type { ReactNode } from "react";
 
 import type { ChooserItem } from "@/components/editor/Chooser";
+import { PathText } from "@/components/path-text";
 import { PopUpButton } from "@/components/toolbar";
 import { cn, menuRowClass, menuSeparatorClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
 import { ariaChord } from "@/lib/chord";
@@ -31,18 +32,6 @@ export function WindowToolbar({ children }: { children: ReactNode }) {
 /** The flexible space between the leading and trailing items; it moves the window too. */
 export function ToolbarSpace() {
   return <div data-tauri-drag-region className="h-full min-w-2 flex-1" />;
-}
-
-function ItemName({ name, hierarchical }: { name: string; hierarchical?: boolean }) {
-  if (!hierarchical || !name.includes("::")) return <span className="truncate">{name}</span>;
-  const parts = name.split("::");
-  const leaf = parts.pop();
-  return (
-    <span className="truncate">
-      <span className="text-ink-3">{parts.join(" :: ")} :: </span>
-      {leaf}
-    </span>
-  );
 }
 
 export interface ChooserAction {
@@ -89,7 +78,7 @@ export function ToolbarChooser({
         <Popover.Trigger asChild>
           <PopUpButton
             label={label}
-            value={current ? <ItemName name={current.name} hierarchical={hierarchical} /> : "—"}
+            value={!current ? "—" : hierarchical ? <PathText name={current.name} title="" /> : current.name}
             aria-keyshortcuts={ariaChord(keys)}
             aria-label={current ? `${label}: ${current.name}` : label}
             className={cn("shrink", className)}
@@ -128,7 +117,7 @@ export function ToolbarChooser({
                 className={cn(menuRowClass, "data-[selected=true]:bg-highlight")}
               >
                 {item.id === value && <MenuTick />}
-                <ItemName name={item.name} hierarchical={hierarchical} />
+                {hierarchical ? <PathText name={item.name} /> : <span className="truncate">{item.name}</span>}
               </Command.Item>
             ))}
             {actions && actions.length > 0 && (

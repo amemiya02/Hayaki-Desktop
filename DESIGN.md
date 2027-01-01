@@ -542,6 +542,8 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 
 **The Tabular Figures Rule.** Every count, interval, date and version number uses tabular figures, so columns of numbers never jitter.
 
+**The Path Rule.** A nested name is written with Anki's `::`, its parents in `ink-3` (`ink-2` on a highlighted row); when it is too long the parents give way, never the last name. `PathText` in `components/path-text.tsx` draws it.
+
 ## Layout
 
 The main window opens centred at 1280 by 820 with a minimum of 880 by 600; every window then restores its own last frame (logical pixels per window label, saved 300ms after a move or resize, ignored if it would land off every screen). The main window is a two-column grid, the sidebar and a flexible work area (`<width>px minmax(0,1fr)`), with the 52px toolbar heading the work area only.
@@ -692,7 +694,7 @@ After each Rating: "↶ Good · 3d", the Rating word at 600 in its signal colour
 
 ### Answer Area
 - **Show Answer:** a 44px bar across the band, 10px corners, `surface-2` with a hairline, 15px / 500 `ink` with a Space Kbd; hover `selected-idle`, press `selected`. It does not dim between Cards.
-- **Answer buttons:** four equal 56px buttons, 8px apart, 10px corners, each on its answer fill; hover adds 6% of the signal, press 11% (7% and 14% in Dark). The interval in 12px / 500 `ink-2` on top, the label in 15px / 600 in the signal colour, the key digit in 11px / 500 `ink-3` at the trailing top corner, `ink-2` while the button is hovered or pressed. Good carries a 1.5px inset border in its colour. Nothing scales.
+- **Answer buttons:** four equal 56px buttons, 8px apart, 10px corners, each on its answer fill; hover adds 6% of the signal and a 1px line at 40%, press 11% and a line at 55% (7% and 14% in Dark). The interval in 12px / 500 `ink-2` on top, the label in 15px / 600 in the signal colour, the key digit in 11px / 500 `ink-3` at the trailing top corner, `ink-2` while the button is hovered or pressed. Good carries a 1.5px inset border in its colour in every state. `AnswerButton` in `components/answer-button.tsx` draws them wherever Cards are graded. Nothing scales.
 
 ### Finished
 Under the study strip, a centred 420px column: a 40px round `surface-2` check, the 22px headline ("{Deck} is done for today", or "You're caught up"), a 14px `ink-2` line of when the next Card or the next day comes, and a 12px session line. Then one large primary, **Continue with {Deck} · n** when another Deck has Cards, otherwise **Back to Decks**, with its Return key (ignored for the first 500ms), and plain actions with their key: Custom Study… C, Unbury U, Options… O. The button is as wide as the column; a long Deck name is cut, never the words around it or the count. The Undo chip stays in the strip, so the last answer can be taken back, except when the session ended on an error. When a learning Card of the finished Deck comes due while the screen is open, the headline says how many Cards are left and Continue returns to that Deck. Esc returns to Decks.

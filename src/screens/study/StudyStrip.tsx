@@ -11,6 +11,7 @@
 import { FastForward, Flag, Star, Undo2, Volume2, X } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
+import { RATINGS } from "@/components/answer-button";
 import { cn, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
 import { QueuedCards_Queue } from "@/lib/anki/proto/anki/scheduler_pb";
 import { t, tr } from "@/lib/i18n";
@@ -21,7 +22,6 @@ import { SyncIndicator } from "@/shell/SyncIndicator";
 
 import { AnswerTimer } from "./AnswerTimer";
 import { STUDY_KEYS, type StudyCommand } from "./keys";
-import { RATINGS } from "./ratings";
 import { flagColors, flagNames, StudyMenu } from "./StudyMenu";
 
 /** "New 8 · Learning 1 · Due 12": a number in its signal colour, the active queue's underlined. */
