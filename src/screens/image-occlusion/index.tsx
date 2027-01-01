@@ -209,6 +209,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
   const [loadingImage, setLoadingImage] = useState(false);
   const [tab, setTab] = useState<"mask" | "note">("mask");
   const [wide, setWide] = useState(true);
+  const [typing, setTyping] = useState(false);
   const fit = useRef(1);
   const root = useRef<HTMLDivElement>(null);
   const baseline = useRef("");
@@ -279,7 +280,8 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
   const occlusions = history.present;
   const dirty =
     phase === "ready" &&
-    (history.past.length > 0 ||
+    (typing ||
+      history.past.length > 0 ||
       JSON.stringify([header, backExtra, tags]) !== baseline.current ||
       (mode.kind === "add" && !!image && occlusions.length > 0));
 
@@ -489,6 +491,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
       onRedo={() => setHistory(redo)}
       active={wide || tab === "mask"}
       onFit={(f) => (fit.current = f)}
+      onTyping={setTyping}
       toolbarEnd={
         mode.kind === "add" ? (
           <Button size="sm" variant="ghost" aria-label={tio("changeImage")} title={tio("changeImage")} onClick={() => void pickFile()} disabled={loadingImage}>

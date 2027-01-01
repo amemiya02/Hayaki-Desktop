@@ -159,7 +159,8 @@ type Target =
 interface TextEdit {
   shapeId: string;
   draft: string;
-  selectAll: boolean;
+  /** A box just placed. It joins the picture when it is left with text in it; upstream puts the word "text" there at once. */
+  placed?: TextShape;
 }
 
 export interface MaskEditorProps {
@@ -175,6 +176,8 @@ export interface MaskEditorProps {
   active: boolean;
   /** Pixels of the image per pixel of the editor at fit size, for upstream's minimum sizes. */
   onFit?: (fit: number) => void;
+  /** Whether a text box holds text that is not in `value` yet. */
+  onTyping?: (typing: boolean) => void;
   /** Controls placed at the end of the command bar. */
   toolbarEnd?: ReactNode;
   className?: string;
@@ -313,7 +316,7 @@ function BarDivider() {
 
 /* ------------------------------ Editor ------------------------------ */
 
-export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, onUndo, onRedo, active, onFit, toolbarEnd, className }: MaskEditorProps) {
+export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, onUndo, onRedo, active, onFit, onTyping, toolbarEnd, className }: MaskEditorProps) {
   const [tool, setToolState] = useState<Tool>("rect");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<Occlusion[] | null>(null);
@@ -453,10 +456,10 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
     onChange(value.map((o) => (selectedIds.has(o.id) ? translateOcclusion(o, dx, dy) : o)));
   };
 
-  const startTextEdit = (shapeId: string, selectAll: boolean) => {
+  const startTextEdit = (shapeId: string) => {
     const found = findShape(value, shapeId);
     if (!found || found.shape.kind !== "text") return;
-    setTextEdit({ shapeId, draft: found.shape.text, selectAll });
+    setTextEdit({ shapeId, draft: found.shape.text });
   };
 
   // Committing blurs the text area, which commits again; the ref makes the second call a no-op.
@@ -467,6 +470,15 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
     if (!edit) return;
     textEditRef.current = null;
     setTextEdit(null);
+    // When the box has lost the focus already, what took it keeps it.
+    if (document.activeElement === textArea.current) box.current?.focus({ preventScroll: true });
+    if (edit.placed) {
+      if (!edit.draft.trim()) return;
+      const occlusion: Occlusion = { id: newId("o"), shapes: [{ ...edit.placed, text: edit.draft }] };
+      onChange([...value, occlusion]);
+      setSelected(new Set([occlusion.id]));
+      return;
+    }
     const found = findShape(value, edit.shapeId);
     if (!found || found.shape.kind !== "text") return;
     if (!edit.draft.trim()) {
@@ -477,7 +489,6 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
       return;
     }
     if (edit.draft !== found.shape.text) onChange(replaceShape(value, { ...found.shape, text: edit.draft }));
-    box.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -485,7 +496,6 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
     const el = textArea.current;
     if (!el || document.activeElement === el) return;
     el.focus({ preventScroll: true });
-    if (textEdit.selectAll) el.select();
   }, [textEdit]);
 
   /* ---------- Keyboard ---------- */
@@ -524,7 +534,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
         if (selection.length) return setSelected(new Set()), true;
         return false;
       case "Enter":
-        if (single?.kind === "text") return startTextEdit(single.id, false), true;
+        if (single?.kind === "text") return startTextEdit(single.id), true;
         return false;
       case "[":
         return zoomAt(1 / 1.25), true;
@@ -693,7 +703,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
       const text = hit?.shapes.find((s) => s.kind === "text" && shapeContains(s, p, measureText, slop));
       if (text) {
         setSelected(new Set([hit!.id]));
-        startTextEdit(text.id, false);
+        startTextEdit(text.id);
         return;
       }
       const shape: TextShape = {
@@ -703,14 +713,12 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
         fill: TEXT_COLOR,
         left: p.x,
         top: p.y,
-        text: "text",
+        text: "",
         scale: 1,
         fontSize: TEXT_FONT_SIZE / fit,
       };
-      const occlusion: Occlusion = { id: newId("o"), shapes: [shape] };
-      onChange([...value, occlusion]);
-      setSelected(new Set([occlusion.id]));
-      setTextEdit({ shapeId: shape.id, draft: shape.text, selectAll: true });
+      setSelected(new Set());
+      setTextEdit({ shapeId: shape.id, draft: "", placed: shape });
       return;
     }
 
@@ -756,6 +764,11 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
     const before = e.shiftKey || e.ctrlKey || e.metaKey ? new Set(selectedIds) : new Set<string>();
     setSelected(before);
     setDrag({ type: "marquee", start: p, current: p, before });
+  };
+
+  // Comes after `pointerdown`, and would take the focus from the text box opened there, which closes it.
+  const onMouseDown = (e: ReactMouseEvent<SVGSVGElement>) => {
+    if (textEdit) e.preventDefault();
   };
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -847,7 +860,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
     const p = toWorld(e.clientX, e.clientY);
     const hit = hitOcclusion(value, p, measureText, 3 / scale);
     const text = hit?.shapes.find((s) => s.kind === "text" && shapeContains(s, p, measureText, 3 / scale));
-    if (text) startTextEdit(text.id, false);
+    if (text) startTextEdit(text.id);
   };
 
   const drawnShape = (d: Extract<Drag, { type: "draw" }>): Shape => {
@@ -871,8 +884,10 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
   const drawing = drag?.type === "draw" ? drawnShape(drag) : null;
   const shownSelection = shown.filter((o) => selectedIds.has(o.id));
   const shownSingle = shownSelection.length === 1 && shownSelection[0].shapes.length === 1 ? shownSelection[0].shapes[0] : null;
-  const editing = textEdit ? findShape(shown, textEdit.shapeId) : null;
-  const editingShape = editing?.shape.kind === "text" ? editing.shape : null;
+  const edited = textEdit && (textEdit.placed ?? findShape(shown, textEdit.shapeId)?.shape);
+  const editingShape = edited?.kind === "text" ? edited : null;
+  const typing = !!editingShape && textEdit?.draft !== editingShape.text;
+  useEffect(() => onTyping?.(typing), [typing, onTyping]);
 
   const outlines: string[] = [];
   for (const o of shownSelection) {
@@ -1015,6 +1030,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
             className="absolute inset-0 size-full touch-none select-none"
             style={{ cursor }}
             onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
@@ -1126,7 +1142,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
               shape={{ ...editingShape, text: textEdit.draft }}
               scale={scale}
               view={view}
-              onChange={(draft) => setTextEdit({ ...textEdit, draft, selectAll: false })}
+              onChange={(draft) => setTextEdit({ ...textEdit, draft })}
               onDone={commitText}
             />
           )}
