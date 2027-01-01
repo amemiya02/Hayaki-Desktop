@@ -16,6 +16,7 @@
 //        {"fail": ["deckTree"]} makes those core calls fail and
 //        {"hold": ["deckTree"]} leaves them unanswered, from now on and after
 //        an "open", to look at error and loading states; [] ends it.
+//        Both take the shell's shared_guids_count and shared_guids_repair too.
 //
 // With PREVIEW_CDP=http://127.0.0.1:9222 the same steps drive the running app
 // on Windows instead; start it with
@@ -60,7 +61,7 @@ if (!attached) await serveApp();
 /** Answers the built interface's requests, and stands in for the shell around it. */
 async function serveApp() {
   // The interface comes from the preview server's own origin, so the browser lets it call the core.
-  await page.route((url) => url.origin === server && !url.pathname.startsWith("/core/"), (route) => {
+  await page.route((url) => url.origin === server && !/^\/(core|shell)\//.test(url.pathname), (route) => {
     const path = normalize(decodeURIComponent(new URL(route.request().url()).pathname));
     const file = path === "/" ? "/index.html" : path;
     try {
@@ -102,17 +103,24 @@ function shell({ langs }) {
     unregisterCallback() {},
     convertFileSrc: (path, protocol = "asset") => `http://${protocol}.localhost/${encodeURIComponent(path)}`,
     async invoke(command, args, options) {
-      if (command === "core_call") {
-        const call = { method: `${options.headers["x-service"]}/${options.headers["x-method"]}`, at: performance.now(), ms: null };
+      // These work on the collection as core calls do, and the preview server answers them as well.
+      const shellWork = command.startsWith("shared_guids_");
+      if (command === "core_call" || shellWork) {
+        const call = { method: shellWork ? command : `${options.headers["x-service"]}/${options.headers["x-method"]}`, at: performance.now(), ms: null };
         calls.push(call);
         const { fail = [], hold = [] } = JSON.parse(sessionStorage.getItem("preview") ?? "{}");
         if (hold.includes(call.method)) return new Promise(() => undefined);
         // A status byte for "failed", then a BackendError holding only its message.
         const message = new TextEncoder().encode("The collection could not be read.");
-        if (fail.includes(call.method)) return new Uint8Array([1, 0x0a, message.length, ...message]).buffer;
-        const reply = await (await fetch(`/core/${call.method}`, { method: "POST", body: args })).arrayBuffer();
+        if (fail.includes(call.method)) {
+          if (shellWork) throw "The collection could not be read.";
+          return new Uint8Array([1, 0x0a, message.length, ...message]).buffer;
+        }
+        const reply = await fetch(shellWork ? `/shell/${command}` : `/core/${call.method}`, { method: "POST", body: shellWork ? JSON.stringify(args ?? {}) : args });
+        if (!reply.ok) throw await reply.text();
+        const answer = await (command === "shared_guids_count" ? reply.json() : reply.arrayBuffer());
         call.ms = performance.now() - call.at;
-        return reply;
+        return answer;
       }
       if (command in answers) return structuredClone(answers[command]);
       if (command.startsWith("plugin:event|listen")) return nextId++;
@@ -129,7 +137,7 @@ async function reportCalls(label) {
   console.log(`calls ${label}: ${made.length} (${list.join(", ")})`);
 }
 
-const methods = Object.fromEntries(Object.entries(names).map(([method, name]) => [name, method]));
+const methods = Object.fromEntries([...Object.entries(names), ...["shared_guids_count", "shared_guids_repair"].map((name) => [name, name])].map(([method, name]) => [name, method]));
 /** Kept in the page's session, so it lasts through a reload. */
 async function disturb(change) {
   await page.evaluate((next) => {

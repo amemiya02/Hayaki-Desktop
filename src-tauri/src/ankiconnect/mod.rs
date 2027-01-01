@@ -15,7 +15,7 @@
 
 mod access;
 mod actions;
-mod calls;
+pub(crate) mod calls;
 mod config;
 mod media;
 mod prompts;

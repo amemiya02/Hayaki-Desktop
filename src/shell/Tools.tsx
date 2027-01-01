@@ -3,38 +3,80 @@
 
 /** Anki's Tools: Check Database, Check Media, Empty Cards and backups. */
 import { invoke } from "@tauri-apps/api/core";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Dialog, Spinner } from "@/components/ui";
+import { Button, Checkbox, Dialog, LateSpinner, Spinner } from "@/components/ui";
 import { confirm } from "@/components/confirm";
 import * as core from "@/lib/anki/generated/core";
 import type { CheckMediaResponse } from "@/lib/anki/proto/anki/media_pb";
 import type { EmptyCardsReport } from "@/lib/anki/proto/anki/card_rendering_pb";
 import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
+import { countSharedGuids, giveOwnGuids } from "@/lib/shared-guids";
+import { tsg } from "@/lib/strings/shared-guids";
+import { InlineError } from "@/screens/filtered/FilteredDeckDialog";
+
+interface DatabaseReport {
+  kind: "database";
+  busy: boolean;
+  problems: string[] | null;
+  /** How many Notes share a GUID; 0 when none does, which the dialog then does not mention. */
+  shared: number;
+  repair: { state: "offered" | "running" } | { state: "failed"; message: string } | { state: "done"; count: number };
+}
 
 type Report =
-  | { kind: "database"; busy: boolean; problems: string[] | null }
+  | DatabaseReport
   | { kind: "media"; busy: boolean; result: CheckMediaResponse | null }
   | { kind: "empty"; busy: boolean; result: EmptyCardsReport | null };
 
 const useTools = create<{ report: Report | null }>(() => ({ report: null }));
 
+/**
+ * Opens a tool's dialog, except while a repair runs: the Mac's menu bar works
+ * beside a dialog, and what comes of the repair must still be told.
+ */
+function start(report: Report): boolean {
+  const { report: shown } = useTools.getState();
+  if (shown?.kind === "database" && shown.repair.state === "running") return false;
+  useTools.setState({ report });
+  return true;
+}
+
 export async function checkDatabase(): Promise<void> {
-  useTools.setState({ report: { kind: "database", busy: true, problems: null } });
+  const report: DatabaseReport = { kind: "database", busy: true, problems: null, shared: 0, repair: { state: "offered" } };
+  const fail = (error: unknown) => toast.error(tr("database-check-title"), { description: errorMessage(error) });
+  if (!start(report)) return;
   try {
-    const result = await core.checkDatabase();
-    useTools.setState({ report: { kind: "database", busy: false, problems: result.problems } });
+    const { problems } = await core.checkDatabase();
+    // What the core found and fixed is told even when this cannot be.
+    const shared = await countSharedGuids().catch((error: unknown) => {
+      fail(error);
+      return 0;
+    });
+    useTools.setState({ report: { ...report, busy: false, problems, shared } });
   } catch (error) {
     useTools.setState({ report: null });
-    toast.error(tr("database-check-title"), { description: errorMessage(error) });
+    fail(error);
+  }
+}
+
+/** Gives the Notes that share a GUID their own. The dialog stays open until it can say what came of it. */
+async function repairSharedGuids(report: DatabaseReport): Promise<void> {
+  if (report.repair.state === "running") return;
+  const show = (repair: DatabaseReport["repair"]) => useTools.setState({ report: { ...report, repair } });
+  show({ state: "running" });
+  try {
+    show({ state: "done", count: await giveOwnGuids() });
+  } catch (error) {
+    show({ state: "failed", message: errorMessage(error) });
   }
 }
 
 export async function checkMedia(): Promise<void> {
-  useTools.setState({ report: { kind: "media", busy: true, result: null } });
+  if (!start({ kind: "media", busy: true, result: null })) return;
   try {
     const result = await core.checkMedia();
     useTools.setState({ report: { kind: "media", busy: false, result } });
@@ -45,7 +87,7 @@ export async function checkMedia(): Promise<void> {
 }
 
 export async function emptyCards(): Promise<void> {
-  useTools.setState({ report: { kind: "empty", busy: true, result: null } });
+  if (!start({ kind: "empty", busy: true, result: null })) return;
   try {
     const result = await core.getEmptyCards();
     useTools.setState({ report: { kind: "empty", busy: false, result } });
@@ -70,6 +112,66 @@ function Pre({ text }: { text: string }) {
     <pre className="selectable max-h-[46vh] overflow-auto whitespace-pre-wrap rounded-[8px] border border-line bg-surface-2 p-3 font-sans text-caption leading-relaxed text-ink-2">
       {text}
     </pre>
+  );
+}
+
+/** What Check Database found, with the offer to repair Notes that share a GUID. Nothing changes without the click. */
+function DatabaseDialog({ report, busy, onClose }: { report: DatabaseReport; busy: ReactNode; onClose: () => void }) {
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const { problems, shared, repair } = report;
+  const running = repair.state === "running";
+  const done = repair.state === "done";
+  // The button that was pressed is gone then, and the focus with it.
+  useLayoutEffect(() => {
+    if (done) closeButton.current?.focus();
+  }, [done]);
+  const close = () => !running && onClose();
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && close()}
+      title={tr("database-check-title")}
+      width={520}
+      footer={
+        <>
+          <LateSpinner active={running} className="me-auto self-center" />
+          {shared > 0 && !done && (
+            // Busy rather than disabled: a disabled button would drop the focus.
+            <Button aria-busy={running} onClick={() => void repairSharedGuids(report)}>
+              {tsg("give")}
+            </Button>
+          )}
+          {/* Dims with the spinner: most repairs are over before. */}
+          <Button ref={closeButton} variant="primary" aria-disabled={running} className="aria-disabled:opacity-45 aria-disabled:delay-500" onClick={close}>
+            {t("common.close")}
+          </Button>
+        </>
+      }
+    >
+      {busy || <Pre text={problems?.length ? problems.join("\n") : tr("database-check-rebuilt")} />}
+      {/* Always there, so a screen reader says what appears in it. */}
+      <div role="status">
+        {shared > 0 && (
+          <div className="mt-4 flex flex-col gap-1.5 text-control text-ink-2 text-pretty">
+            {done ? (
+              <p className="text-ink">{tsg("given", { count: repair.count })}</p>
+            ) : (
+              <>
+                <p className="font-medium text-ink">{tsg("shared", { count: shared })}</p>
+                <p>{tsg("why")}</p>
+                <p>{tsg("cost")}</p>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {repair.state === "failed" && (
+        <div className="mt-3">
+          <InlineError text={`${tsg("failed")} ${repair.message}`} />
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -100,19 +202,7 @@ export function ToolsHost() {
     </div>
   );
 
-  if (report.kind === "database") {
-    return (
-      <Dialog
-        open
-        onOpenChange={(o) => !o && close()}
-        title={tr("database-check-title")}
-        width={520}
-        footer={<Button variant="primary" onClick={close}>{t("common.close")}</Button>}
-      >
-        {busy || <Pre text={report.problems?.length ? report.problems.join("\n") : tr("database-check-rebuilt")} />}
-      </Dialog>
-    );
-  }
+  if (report.kind === "database") return <DatabaseDialog report={report} busy={busy} onClose={close} />;
 
   if (report.kind === "media") {
     const result = report.result;

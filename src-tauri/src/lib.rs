@@ -12,6 +12,8 @@ mod opened;
 mod plugins;
 mod updater;
 mod profiles;
+// The preview example answers its commands as well.
+pub mod shared_guids;
 
 use serde::Serialize;
 use tauri::Manager;
@@ -166,6 +168,8 @@ pub fn run() {
             profiles::collection_export_colpkg,
             profiles::collection_import_colpkg,
             profiles::collection_backup,
+            shared_guids::shared_guids_count,
+            shared_guids::shared_guids_repair,
             profiles::sync_prefs_get,
             profiles::sync_prefs_set,
             lifecycle::backups_list,

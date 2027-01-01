@@ -615,7 +615,7 @@ pub fn change_langs(core: &Core, session: &Session, langs: Vec<String>) -> Resul
 
 /// Runs `work` with the core and the session off the async runtime: the
 /// collection operations wait for each other and can take minutes.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     app: AppHandle,
     work: impl FnOnce(&Core, &Session) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {

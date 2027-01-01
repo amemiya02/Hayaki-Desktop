@@ -55,6 +55,8 @@ macro_rules! methods {
 }
 
 methods! {
+    ADD_CUSTOM_UNDO_ENTRY = "AddCustomUndoEntry" (3, 10): generic::String => generic::UInt32, "anki.generic.String" => "anki.generic.UInt32";
+    MERGE_UNDO_ENTRIES = "MergeUndoEntries" (3, 11): generic::UInt32 => OpChanges, "anki.generic.UInt32" => "anki.collection.OpChanges";
     GET_CARD = "GetCard" (5, 0): cards::CardId => cards::Card, "anki.cards.CardId" => "anki.cards.Card";
     GET_DECK_ID_BY_NAME = "GetDeckIdByName" (7, 7): generic::String => decks::DeckId, "anki.generic.String" => "anki.decks.DeckId";
     GET_DECK = "GetDeck" (7, 8): decks::DeckId => decks::Deck, "anki.decks.DeckId" => "anki.decks.Deck";

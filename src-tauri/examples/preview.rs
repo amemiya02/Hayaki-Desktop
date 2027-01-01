@@ -48,6 +48,22 @@ async fn core(State(preview): State<Arc<Preview>>, Path((service, method)): Path
     .expect("the core panicked")
 }
 
+/// The shell's commands for Notes that share a GUID, which are the core's work too.
+async fn shared_guids(State(preview): State<Arc<Preview>>, Path(command): Path<String>, body: Bytes) -> impl IntoResponse {
+    let work = move || match command.as_str() {
+        "shared_guids_count" => hayaki_lib::shared_guids::count(&preview.backend).map(|count| count.to_string().into_bytes()),
+        "shared_guids_repair" => {
+            let args: serde_json::Value = serde_json::from_slice(&body).map_err(|err| err.to_string())?;
+            hayaki_lib::shared_guids::repair(&preview.backend, args["step"].as_str().unwrap_or_default()).map(|done| done.encode_to_vec())
+        }
+        _ => Err(format!("no such command: {command}")),
+    };
+    match tokio::task::spawn_blocking(work).await.expect("the core panicked") {
+        Ok(bytes) => bytes.into_response(),
+        Err(message) => (StatusCode::INTERNAL_SERVER_ERROR, message).into_response(),
+    }
+}
+
 /// The card page's own files, and the collection's media.
 async fn media(State(preview): State<Arc<Preview>>, Path(path): Path<String>) -> impl IntoResponse {
     let file = match path.strip_prefix("_hayaki/") {
@@ -88,6 +104,7 @@ fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .route("/core/{service}/{method}", post(core))
+        .route("/shell/{command}", post(shared_guids))
         .route("/media/{*path}", get(media))
         .with_state(Arc::new(Preview { backend, media: media_folder }));
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
