@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, SubMenu } from "@/components/ui";
+import { IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, SubMenu } from "@/components/ui";
 import { t, tr } from "@/lib/i18n";
 import { useSession } from "@/lib/study/session";
 
@@ -71,30 +71,42 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
       </MenuTrigger>
       <MenuContent sideOffset={8}>
         {item({ id: "edit" }, tr("studying-edit"), <Pencil />, STUDY_KEYS.edit)}
-        <SubMenu label={tr("studying-flag-card")} icon={<Flag />}>
+        <MenuSeparator />
+        <MenuLabel>{tr("browsing-card")}</MenuLabel>
+        <SubMenu label={tr("studying-flag-card")} icon={<Flag />} disabled={!hasCard}>
           {flagNames()
             .slice(1)
             .map((name, i) => (
-              <MenuItem key={i} shortcut={`Ctrl+${i + 1}`} disabled={!hasCard} onSelect={() => run({ id: "flag", flag: i + 1 })}>
-                <Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />
+              <MenuCheckItem
+                key={i}
+                checked={flag === i + 1}
+                choice
+                icon={<Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />}
+                shortcut={`Ctrl+${i + 1}`}
+                onSelect={() => run({ id: "flag", flag: i + 1 })}
+              >
                 {name}
-              </MenuItem>
+              </MenuCheckItem>
             ))}
         </SubMenu>
         {item({ id: "bury", scope: "card" }, tr("studying-bury-card"), <BookmarkMinus />, "-")}
+        {item({ id: "suspend", scope: "card" }, tr("actions-suspend-card"), <PauseCircle />, "@")}
         {item({ id: "forget" }, ellipsis("actions-forget-card"), <ListRestart />, STUDY_KEYS.forget)}
         {item({ id: "setDue" }, ellipsis("actions-set-due-date"), <CalendarClock />, STUDY_KEYS.setDue)}
-        {item({ id: "suspend", scope: "card" }, tr("actions-suspend-card"), <PauseCircle />, "@")}
-        {item({ id: "options" }, tr("actions-options"), <Settings2 />, STUDY_KEYS.options)}
         {item({ id: "cardInfo" }, tr("actions-card-info"), <Info />, STUDY_KEYS.cardInfo)}
         {item({ id: "previousCardInfo" }, tr("actions-previous-card-info"), <History />, STUDY_KEYS.previousCardInfo, { disabled: !hasPrevious })}
         <MenuSeparator />
-        {item({ id: "mark" }, tr("studying-mark-note"), <Star />, "*")}
+        <MenuLabel>{tr("browsing-note")}</MenuLabel>
         {item({ id: "bury", scope: "note" }, tr("studying-bury-note"), <BookmarkMinus />, "=")}
         {item({ id: "suspend", scope: "note" }, tr("studying-suspend-note"), <Ban />, "!")}
+        {item({ id: "mark" }, tr("studying-mark-note"), <Star />, "*")}
         {item({ id: "createCopy" }, ellipsis("actions-create-copy"), <Copy />, STUDY_KEYS.createCopy)}
         {item({ id: "deleteNote" }, tr("studying-delete-note"), <Trash2 />, "Ctrl+Del", { danger: true })}
         <MenuSeparator />
+        {item({ id: "options" }, tr("actions-options"), <Settings2 />, STUDY_KEYS.options)}
+        <MenuCheckItem checked={autoAdvance} icon={<FastForward />} shortcut={STUDY_KEYS.toggleAutoAdvance} onSelect={() => run({ id: "toggleAutoAdvance" })}>
+          {tr("actions-auto-advance")}
+        </MenuCheckItem>
         <SubMenu label={tr("deck-config-audio-title")} icon={<Volume2 />}>
           {item({ id: "replay" }, tr("actions-replay-audio"), <Volume2 />, "R")}
           {item({ id: "pauseAudio" }, tr("studying-pause-audio"), <Pause />, STUDY_KEYS.pauseAudio, { disabled: false })}
@@ -103,9 +115,6 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
           {item({ id: "recordVoice" }, tr("studying-record-own-voice"), <Mic />, STUDY_KEYS.recordVoice, { disabled: false })}
           {item({ id: "replayVoice" }, tr("studying-replay-own-voice"), <AudioLines />, STUDY_KEYS.replayVoice, { disabled: false })}
         </SubMenu>
-        <MenuCheckItem checked={autoAdvance} icon={<FastForward />} shortcut={STUDY_KEYS.toggleAutoAdvance} onSelect={() => run({ id: "toggleAutoAdvance" })}>
-          {tr("actions-auto-advance")}
-        </MenuCheckItem>
       </MenuContent>
     </Menu>
   );

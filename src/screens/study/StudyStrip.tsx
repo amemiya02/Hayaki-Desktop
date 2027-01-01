@@ -9,10 +9,11 @@
  * macOS it sits under the traffic lights and leaves them room.
  */
 import { FastForward, Flag, Star, Undo2, Volume2, X } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { RATINGS } from "@/components/answer-button";
-import { cn, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
+import { PathText } from "@/components/path-text";
+import { cn, IconButton, Menu, MenuCheckItem, MenuContent, MenuTrigger, Tooltip } from "@/components/ui";
 import { QueuedCards_Queue } from "@/lib/anki/proto/anki/scheduler_pb";
 import { t, tr } from "@/lib/i18n";
 import { tstudy } from "@/lib/strings/study";
@@ -191,10 +192,16 @@ function FlagButton({ run }: { run: (command: StudyCommand) => void }) {
       </MenuTrigger>
       <MenuContent sideOffset={8}>
         {names.slice(1).map((name, i) => (
-          <MenuItem key={i} shortcut={`Ctrl+${i + 1}`} onSelect={() => run({ id: "flag", flag: i + 1 })}>
-            <Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />
+          <MenuCheckItem
+            key={i}
+            checked={flag === i + 1}
+            choice
+            icon={<Flag style={{ color: flagColors[i + 1], fill: flag === i + 1 ? flagColors[i + 1] : "none" }} />}
+            shortcut={`Ctrl+${i + 1}`}
+            onSelect={() => run({ id: "flag", flag: i + 1 })}
+          >
             {name}
-          </MenuItem>
+          </MenuCheckItem>
         ))}
       </MenuContent>
     </Menu>
@@ -226,6 +233,11 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
   const remaining = counts ? counts.newCount + counts.learningCount + counts.reviewCount : 0;
   // Fills from the leading edge as Cards are answered; the Finished screen shows it full.
   const progress = !studying && !failed ? 1 : answered + remaining > 0 ? answered / (answered + remaining) : 0;
+  const previousProgress = useRef(progress);
+  const shrinking = progress < previousProgress.current;
+  useEffect(() => {
+    previousProgress.current = progress;
+  }, [progress]);
   const command = (c: StudyCommand) => run?.(c);
 
   let trailing: ReactNode = null;
@@ -235,7 +247,7 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
         {onUndo && <UndoChip onUndo={onUndo} />}
         <AutoAdvanceBadge onTurnOff={() => command({ id: "toggleAutoAdvance" })} />
         <AnswerTimer />
-        <SyncIndicator closedClassName="-ms-0.5" />
+        <SyncIndicator closedClassName="-ms-1" />
         {/* Never dimmed between Cards: the commands wait for a Card themselves, and nothing flickers. */}
         <FlagButton run={command} />
         <IconButton
@@ -257,7 +269,7 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
     trailing = (
       <>
         {onUndo && <UndoChip onUndo={onUndo} />}
-        <SyncIndicator closedClassName="-ms-0.5" />
+        <SyncIndicator closedClassName="-ms-1" />
       </>
     );
   }
@@ -275,14 +287,18 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
         <IconButton size="sm" label={t("study.back")} keys="Esc" onClick={onClose}>
           <X />
         </IconButton>
-        <span className="min-w-0 truncate text-control text-ink-2" title={deckName}>
-          {deckName.split("::").join(" :: ")}
-        </span>
+        <PathText name={deckName} className="text-control text-ink-2" />
       </div>
       <div className="justify-self-center">{studying && showRemaining && <QueueCounts />}</div>
-      <div className="flex items-center justify-end gap-0.5">{trailing}</div>
+      <div className="flex items-center justify-end gap-1">{trailing}</div>
       <div className="absolute inset-x-0 -bottom-px h-[2px] bg-line" aria-hidden="true">
-        <div className="h-full bg-ink-3" style={{ width: `${Math.round(progress * 1000) / 10}%` }} />
+        <div
+          className={cn(
+            "h-full w-full origin-left bg-ink-3 transition-transform rtl:origin-right",
+            shrinking ? "duration-[var(--dur-quick)] ease-standard" : "duration-[var(--dur)] ease-out",
+          )}
+          style={{ transform: `scaleX(${progress})` }}
+        />
       </div>
     </header>
   );
