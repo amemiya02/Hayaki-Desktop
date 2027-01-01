@@ -4,7 +4,7 @@
 /** `?` or F1: every shortcut, per screen, with a filter. */
 import { BookOpen, Search, X } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { Keys } from "@/components/keys";
@@ -53,7 +53,7 @@ export function ShortcutsSheet() {
       <RadixDialog.Portal>
         <Scrim />
         <ModalContent className={cn(dialogSurface, "flex h-[min(680px,86vh)] w-[760px] flex-col overflow-hidden")}>
-          <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3.5">
+          <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-6">
             <RadixDialog.Title className="text-title font-semibold text-ink">{ts("shortcuts")}</RadixDialog.Title>
             <RadixDialog.Description className="sr-only">{ts("shortcutsFilter")}</RadixDialog.Description>
             <div className="relative ms-auto w-[240px]">
@@ -72,7 +72,7 @@ export function ShortcutsSheet() {
               </IconButton>
             </RadixDialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-2">
             {sections.length === 0 ? (
               <p className="py-12 text-center text-control text-ink-3">{ts("shortcutsNone")}</p>
             ) : (
@@ -80,13 +80,22 @@ export function ShortcutsSheet() {
                 {sections.map((section) => (
                   // Browse's keys are most of what is listed there: kept in one column, they would leave the other empty.
                   <section key={section.id} className={cn("pt-4", route !== "browse" && "break-inside-avoid")}>
-                    <h3 className="mb-1 break-after-avoid px-1 text-caption font-semibold text-ink-2">{section.title}</h3>
-                    <dl className="divide-y divide-line-soft">
+                    <h3 className="mb-1 break-after-avoid text-control font-semibold text-ink">{section.title}</h3>
+                    <dl>
                       {section.items.map((item, i) => (
-                        <div key={i} className="flex min-h-9 break-inside-avoid items-center gap-4 px-1 py-1">
-                          <dt className="min-w-0 flex-1 text-control text-ink">{item.label}</dt>
-                          <dd className="flex shrink-0">
-                            <Keys keys={item.keys} />
+                        <div key={i} className="flex min-h-7 break-inside-avoid items-center gap-4 py-0.5">
+                          <dt className="min-w-0 flex-1 text-control font-normal text-ink">{item.label}</dt>
+                          <dd className="flex shrink-0 items-center gap-1.5">
+                            {item.keys.map((chord, j) => (
+                              <Fragment key={chord}>
+                                {j > 0 && (
+                                  <span aria-hidden className="text-caption text-ink-3">
+                                    /
+                                  </span>
+                                )}
+                                <Keys keys={chord} />
+                              </Fragment>
+                            ))}
                           </dd>
                         </div>
                       ))}
@@ -96,7 +105,7 @@ export function ShortcutsSheet() {
               </div>
             )}
           </div>
-          <div className="flex shrink-0 justify-end border-t border-line px-5 py-2.5">
+          <div className="flex shrink-0 justify-end border-t border-line px-6 py-2.5">
             <Button size="sm" variant="ghost" onClick={() => void openManual()}>
               <BookOpen />
               {ts("manual")}

@@ -44,6 +44,7 @@ import { toast } from "sonner";
 import { focusOwner, returnFocus } from "@/components/dialog-focus";
 import { Layer } from "@/components/exit-ghost";
 import { Keys } from "@/components/keys";
+import { PathText } from "@/components/path-text";
 import { cn, dialogSurface, Scrim } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { firstLanguage, t, tr, trLabel } from "@/lib/i18n";
@@ -63,6 +64,7 @@ import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import { openManual } from "./help";
 import { studyHasCard } from "./menubar";
 import { DECK_OPTIONS, PANE_LABELS, rank, search, SETTINGS, usePalette, type Findable, type Group } from "./palette";
+import { useScrollFade } from "./scroll-fade";
 import { openStudyDeck } from "./StudyDeck";
 import { pressChord } from "./synthetic-keys";
 import { redoLabel, runRedo, runUndo, undoLabel, useUndoStatus } from "./undo";
@@ -95,6 +97,8 @@ interface Entry extends Findable {
   keys?: readonly string[];
   /** Where it leads, for a setting. */
   place?: string;
+  /** Custom display for nested Deck names (`PathText`). */
+  render?: () => ReactNode;
   run?: () => unknown;
   /** Types this into the palette instead of running something. */
   types?: string;
@@ -108,7 +112,7 @@ function Item({ entry, onSelect }: { entry: Entry; onSelect: () => void }) {
       className="flex h-9 cursor-default items-center gap-3 rounded-[8px] px-2.5 text-body text-ink data-[selected=true]:bg-highlight [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2"
     >
       {entry.icon}
-      <span className="min-w-0 flex-1 truncate">{entry.label()}</span>
+      {entry.render ? <span className="min-w-0 flex-1">{entry.render()}</span> : <span className="min-w-0 flex-1 truncate">{entry.label()}</span>}
       {entry.place && <span className="shrink-0 text-caption text-ink-3">{entry.place}</span>}
       {entry.keys && entry.keys.length > 0 && <Keys keys={entry.keys} />}
     </Command.Item>
@@ -161,7 +165,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
   const themeLabel = (id: ThemeId) => (lang.startsWith("zh") ? themeNames[id].zh : lang.startsWith("ja") ? themeNames[id].ja : themeNames[id].en);
   const themeWords = [t("settings.theme"), "theme"];
   const on = (chords: readonly string[]) => chordsOn(route.name, chords);
-  const deckName = (name: string) => name.replaceAll("::", " › ");
+  const deckName = (name: string) => name.replaceAll("::", " :: ");
   const decks = flatten(tree);
   const { data: current } = useCurrentDeck();
   const deck = decks.find((d) => d.deckId === current?.id);
@@ -236,6 +240,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
         id: `study:${d.deckId}`,
         icon: <Play />,
         label: () => deckName(d.name),
+        render: () => <PathText name={d.name} />,
         names: [d.name],
         keywords: [tr("decks-study"), "study"],
         only: d === deck ? "searching" : undefined,
@@ -308,6 +313,8 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
     },
   ];
   const results = search(groups, query);
+  const listRef = useRef<HTMLDivElement>(null);
+  const fadeStyle = useScrollFade(listRef, `${query}:${results.length}`);
 
   return (
     <RadixDialog.Root open onOpenChange={(next) => !next && onClose()}>
@@ -324,20 +331,20 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
             <RadixDialog.Description className="sr-only">{t("palette.placeholder")}</RadixDialog.Description>
             {/* A click leaves the focus in the field, which cmdk's list and frame would take: an entry may only type into it. */}
             <Command loop shouldFilter={false} label={t("palette.title")} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
-              <div className="flex items-center gap-2.5 border-b border-line px-4">
-                <Search className="size-4 text-ink-3" />
+              <div className="flex items-center gap-3 border-b border-line px-4">
+                <Search className="size-4 shrink-0 text-ink-3" />
                 <Command.Input
                   autoFocus
                   value={query}
                   onValueChange={setQuery}
                   placeholder={t("palette.placeholder")}
-                  className="h-12 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
+                  className="h-12 flex-1 bg-transparent text-title font-normal text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
                 />
                 <Keys keys="Esc" />
               </div>
-              <Command.List className="max-h-[56vh] overflow-y-auto p-1.5">
+              <Command.List ref={listRef} style={fadeStyle} className="max-h-[min(56vh,436px)] overflow-y-auto scroll-py-2 p-1.5">
                 {results.length === 0 && (
-                  <div role="presentation" className="px-3 py-6 text-center text-control text-ink-3">
+                  <div role="presentation" className="flex h-[72px] items-center justify-center px-3 text-center text-control text-ink-3">
                     {t("palette.empty")}
                   </div>
                 )}
@@ -345,7 +352,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                   <Command.Group
                     key={id}
                     heading={heading}
-                    className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-3"
+                    className="[&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-center [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-3"
                   >
                     {entries.map((entry) => (
                       <Item key={entry.id} entry={entry} onSelect={() => choose(entry)} />
