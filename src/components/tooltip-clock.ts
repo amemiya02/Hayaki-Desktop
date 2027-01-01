@@ -56,9 +56,15 @@ export const tooltipClock = {
     show(tip, "at once");
   },
 
-  /** The pointer has left the control, or pressed it, before its tooltip was there. */
+  /** The pointer has left the control before its tooltip was there. */
   pointerWent(tip: Tip): void {
     if (waiting?.tip === tip) stopWaiting();
+  },
+
+  /** The control was pressed. Radix closes the tooltip itself, but not where the press opens a menu. */
+  pressed(tip: Tip): void {
+    tooltipClock.pointerWent(tip);
+    tooltipClock.close(tip);
   },
 
   /** An open tooltip is to close: the pointer or the focus has moved on. */

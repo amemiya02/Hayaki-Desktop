@@ -124,7 +124,7 @@ export function Tooltip({ content, keys, children, side = "bottom" }: { content:
       <RadixTooltip.Trigger
         asChild
         onPointerLeave={() => tooltipClock.pointerWent(setShown)}
-        onPointerDown={() => tooltipClock.pointerWent(setShown)}
+        onPointerDown={() => tooltipClock.pressed(setShown)}
         onFocus={(e) => {
           // Radix would open at any focus. A control that is given it back, as by a dialog closed with the mouse, has nothing to say.
           e.preventDefault();
