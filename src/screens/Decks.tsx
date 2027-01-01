@@ -342,23 +342,40 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
         ))}
       </dl>
 
-      <Button variant="primary" className="mt-4 w-full" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
-        <Play />
-        {due > 0 ? tr("studying-study-now") : td("nothingDue")}
-        {due > 0 && <Keys keys="S" onAccent />}
-      </Button>
-      {due === 0 && (
-        <p className="mt-2 text-caption text-ink-2">{congrats && congrats.learnRemaining > 0 ? td("learnBackToday") : td("comeBackTomorrow")}</p>
+      {due > 0 ? (
+        <Button variant="primary" className="mt-4 w-full" onClick={() => go({ name: "study", deckId: node.deckId })}>
+          <Play />
+          {tr("studying-study-now")}
+          <Keys keys="S" onAccent />
+        </Button>
+      ) : (
+        <>
+          <p className="mt-4 flex items-start gap-2 text-control leading-5 text-ink-2">
+            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-2" />
+            <span>{congrats && congrats.learnRemaining > 0 ? td("learnBackToday") : td("comeBackTomorrow")}</span>
+          </p>
+          {node.filtered ? (
+            <Button className="mt-3 w-full" onClick={() => void rebuildFilteredDeck(node.deckId).catch(fail)}>
+              {tr("actions-rebuild")}
+              <Keys keys="R" />
+            </Button>
+          ) : (
+            <Button className="mt-3 w-full" onClick={() => openCustomStudy(node.deckId)}>
+              {`${tr("actions-custom-study")}…`}
+              <Keys keys="C" />
+            </Button>
+          )}
+        </>
       )}
 
       <div className="-mx-2.5 mt-3 flex flex-col gap-px">
         {node.filtered ? (
           <>
-            <InspectorAction label={tr("actions-rebuild")} keyHint="R" onClick={() => void rebuildFilteredDeck(node.deckId).catch(fail)} />
+            {due > 0 && <InspectorAction label={tr("actions-rebuild")} keyHint="R" onClick={() => void rebuildFilteredDeck(node.deckId).catch(fail)} />}
             <InspectorAction label={tr("studying-empty")} keyHint="E" onClick={() => void emptyFilteredDeck(node.deckId).catch(fail)} />
           </>
         ) : (
-          <InspectorAction label={`${tr("actions-custom-study")}…`} keyHint="C" onClick={() => openCustomStudy(node.deckId)} />
+          due > 0 && <InspectorAction label={`${tr("actions-custom-study")}…`} keyHint="C" onClick={() => openCustomStudy(node.deckId)} />
         )}
         <InspectorAction
           label={`${tr("actions-options")}…`}
@@ -417,12 +434,11 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
         {ts("newMenu")}
       </ToolbarMenuButton>
       <ToolbarSearch folds />
-      {study && (
+      {study && due > 0 && (
         <ToolbarButton
           prominent
-          disabled={due === 0}
-          label={due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : undefined}
-          keys={due > 0 ? "S" : undefined}
+          label={ts("studyDeck", { deck: leafName(study.name) })}
+          keys="S"
           onClick={() => go({ name: "study", deckId: study.deckId })}
           className="min-w-0 max-w-[264px] @min-[620px]/toolbar:shrink"
         >
@@ -430,7 +446,7 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
           {/* A narrower toolbar has no room for a name that would tell Decks apart: the button says what it does, whole. */}
           <span className="@min-[620px]/toolbar:hidden">{tr("studying-study-now")}</span>
           <span className="flex min-w-0 @max-[620px]/toolbar:hidden">
-            {due > 0 ? <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} /> : <span className="truncate">{ts("nothingDue")}</span>}
+            <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} />
           </span>
         </ToolbarButton>
       )}
@@ -680,12 +696,22 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
     return () => window.removeEventListener("keydown", listener);
   }, [selected, go, unbury]);
 
-  if (error) return <LoadError error={error} onRetry={() => void refetch()} />;
+  if (error) {
+    return (
+      <>
+        <DecksToolbar inspector={showInspector} />
+        <LoadError error={error} onRetry={() => void refetch()} />
+      </>
+    );
+  }
   if (isPending || !tree) {
     return (
-      <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
-        <LateSpinner className="size-5" />
-      </div>
+      <>
+        <DecksToolbar inspector={showInspector} />
+        <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+          <LateSpinner className="size-5" />
+        </div>
+      </>
     );
   }
   if (isEmpty) {

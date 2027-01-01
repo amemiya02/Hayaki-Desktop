@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { useSync } from "@/lib/sync";
-import { syncPill, syncToast } from "./sync-pill";
+import { syncPill, syncRows, syncToast } from "./sync-pill";
 
 const pillNow = () => {
   const { phase, progress } = useSync.getState();
@@ -40,6 +40,16 @@ describe("the sync pill follows the sync store", () => {
   it("cannot abort the collection sync", () => {
     useSync.setState({ phase: "syncing", progress: ["Uploading"] });
     expect(pillNow()?.abortable).toBe(false);
+  });
+
+  it("splits progress parts into label/state rows and omits empty parts", () => {
+    expect(syncRows(["Added: 0↑ 1,100↓", "Checked: 40"])).toEqual([
+      { label: "Added", value: "0↑ 1,100↓" },
+      { label: "Checked", value: "40" },
+    ]);
+    expect(syncRows(["已新增：0↑ 16175↓"])).toEqual([{ label: "已新增", value: "0↑ 16175↓" }]);
+    expect(syncRows(["Uploading"])).toEqual([{ label: "Uploading", value: "" }]);
+    expect(syncRows(["", "  "])).toEqual([]);
   });
 });
 

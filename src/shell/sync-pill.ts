@@ -59,6 +59,22 @@ export function syncPill(phase: "idle" | "syncing" | "media", progress: string[]
   };
 }
 
+export interface SyncRow {
+  label: string;
+  value: string;
+}
+
+/** Splits Anki's progress parts ("Added: 1,100↑ 0↓" / "已新增：1,100↑ 0↓") into label and state rows. */
+export function syncRows(parts: string[]): SyncRow[] {
+  return parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const match = /^([^:：]+)[:：]\s*(.+)$/.exec(part);
+      return match ? { label: match[1].trim(), value: match[2].trim() } : { label: part, value: "" };
+    });
+}
+
 export interface SyncToast {
   level: "success" | "warning" | "error";
   title: string;

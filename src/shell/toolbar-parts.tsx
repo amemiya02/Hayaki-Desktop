@@ -7,11 +7,12 @@
  * system's. The buttons themselves are in `components/toolbar.tsx`.
  */
 import { ChevronDown, ChevronLeft, RefreshCw, Search } from "lucide-react";
+import { Popover } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Keys } from "@/components/keys";
 import { ToolbarButton } from "@/components/toolbar";
-import { cn, TextField } from "@/components/ui";
+import { cn, Spinner, TextField } from "@/components/ui";
 import { isTyping } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -20,7 +21,8 @@ import { useSync } from "@/lib/sync";
 
 import { popupMenu, type NativeItem } from "./native-menu";
 import { useShell } from "./shell-state";
-import { SyncIndicator } from "./SyncIndicator";
+import { syncPill } from "./sync-pill";
+import { SyncPopoverContent } from "./SyncIndicator";
 
 /** A toolbar pull-down button whose menu is the system's. */
 export function ToolbarMenuButton({ label, items, children, iconOnly }: { label: string; items: () => NativeItem[]; children: ReactNode; iconOnly?: boolean }) {
@@ -44,15 +46,90 @@ export function ToolbarMenuButton({ label, items, children, iconOnly }: { label:
   );
 }
 
-/** Sync: a quiet icon while idle (Y), the progress pill while it runs. */
+/**
+ * Sync: always a 32×28px icon button whose icon gives way to a 16px spinner
+ * in place while syncing. From 1000px window width the status text expands
+ * beside it (with 3px room so no focus halo is cut) and leaves first when the
+ * sync ends; under 1000px it stays in the tooltip.
+ */
 export function SyncButton() {
-  const syncing = useSync((s) => s.phase !== "idle");
+  const phase = useSync((s) => s.phase);
+  const progress = useSync((s) => s.progress);
   const run = useShell((s) => s.sync);
-  if (syncing) return <SyncIndicator />;
+  const live = syncPill(phase, progress);
+  const [open, setOpen] = useState(false);
+  const last = useRef(live);
+  if (live) last.current = live;
+  const pill = live ?? last.current;
+  const [spinning, setSpinning] = useState(!!live);
+
+  useEffect(() => {
+    if (live) {
+      setSpinning(true);
+      return;
+    }
+    setOpen(false);
+    // The words leave first over --dur-quick before the spinner hands back to RefreshCw.
+    const timer = window.setTimeout(() => setSpinning(false), 140);
+    return () => window.clearTimeout(timer);
+  }, [!!live]);
+
   return (
-    <ToolbarButton iconOnly label={tr("qt-misc-sync")} keys="Y" onClick={() => run?.()}>
-      <RefreshCw />
-    </ToolbarButton>
+    <Popover.Root open={open && !!live} onOpenChange={setOpen}>
+      <div className="inline-flex shrink-0 items-center">
+        <Popover.Anchor asChild>
+          <ToolbarButton
+            iconOnly
+            label={live ? live.full : tr("qt-misc-sync")}
+            keys={live ? undefined : "Y"}
+            aria-haspopup={live ? "dialog" : undefined}
+            aria-expanded={live ? open : undefined}
+            className="@max-[700px]/toolbar:w-8"
+            onClick={() => (live ? setOpen((o) => !o) : run?.())}
+          >
+            <span className="grid place-items-center">
+              <RefreshCw
+                aria-hidden
+                className={cn(
+                  "col-start-1 row-start-1 transition-opacity duration-[var(--dur-fast)] ease-standard",
+                  spinning ? "opacity-0" : "opacity-100",
+                )}
+              />
+              <Spinner
+                className={cn(
+                  "col-start-1 row-start-1 transition-opacity duration-[var(--dur-fast)] ease-standard",
+                  spinning ? "opacity-100" : "opacity-0",
+                )}
+              />
+            </span>
+          </ToolbarButton>
+        </Popover.Anchor>
+        {pill && (
+          <div
+            inert={!live}
+            aria-hidden={!live}
+            className={cn(
+              "-m-[3px] hidden min-[1000px]:grid transition-[grid-template-columns,opacity]",
+              live
+                ? "grid-cols-[1fr] opacity-100 duration-[var(--dur)] ease-out starting:grid-cols-[0fr] starting:opacity-0"
+                : "grid-cols-[0fr] opacity-0 duration-[var(--dur-quick)] ease-standard",
+            )}
+          >
+            <div className="overflow-hidden p-[3px]">
+              <button
+                type="button"
+                tabIndex={live ? 0 : -1}
+                onClick={() => setOpen((o) => !o)}
+                className="ms-1 flex h-7 max-w-40 items-center whitespace-nowrap rounded-[7px] px-1.5 text-caption tabular-nums text-ink-2 transition-colors duration-[var(--dur-fast)] ease-standard hover:bg-hover hover:text-ink active:bg-press active:duration-0"
+              >
+                <span className="truncate">{pill.short}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      {pill && <SyncPopoverContent pill={pill} />}
+    </Popover.Root>
   );
 }
 
