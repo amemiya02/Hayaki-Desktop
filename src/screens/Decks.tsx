@@ -222,7 +222,7 @@ function OutlineRow({
         COLS,
         "relative rounded-[8px] px-3",
         depth === 0 ? "h-9" : "h-8",
-        selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-selected-idle/60",
+        selected ? (focused ? "bg-selected inactive:bg-selected-idle" : "bg-selected-idle") : "hover:bg-selected-idle",
         // Keyboard focus is on the outline, and shows on the row its keys act on.
         selected && "group-focus-visible/outline:shadow-ring-row",
         drop.isSource && "opacity-45",
@@ -239,9 +239,9 @@ function OutlineRow({
             tabIndex={-1}
             aria-label={node.collapsed ? ts("expand") : ts("collapse")}
             onClick={onToggle}
-            className="grid size-5 shrink-0 place-items-center rounded-[5px] text-ink-3 hover:text-ink"
+            className="grid size-5 shrink-0 place-items-center rounded-[5px] text-ink-3 transition-colors duration-[var(--dur-fast)] hover:text-ink"
           >
-            <ChevronRight className={cn("size-3.5 rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")} />
+            <ChevronRight className={cn("size-3.5 transition-transform duration-[var(--dur-fast)] ease-standard rtl:rotate-180", !node.collapsed && "rotate-90 rtl:rotate-90")} />
           </button>
         ) : (
           <span className="size-5 shrink-0" />
@@ -252,7 +252,7 @@ function OutlineRow({
         </span>
       </span>
       {done ? (
-        <span role="gridcell" className="col-span-3 flex items-center justify-end pe-[22px] text-ink-3" title={td("done")}>
+        <span role="gridcell" className="col-span-3 flex items-center justify-end text-ink-3" title={td("done")}>
           <Check aria-hidden className="size-4" />
           <span className="sr-only">{td("done")}</span>
         </span>
@@ -703,7 +703,7 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
     <div className="relative isolate flex h-full min-h-0 overflow-hidden">
       <DecksToolbar study={showInspector ? undefined : selected} inspector={showInspector} />
       <div data-drag-scroll className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[960px] flex-col gap-3 px-6 pb-10 pt-4">
+        <div className="flex max-w-[1120px] flex-col gap-3 px-6 pb-10 pt-4">
           <TodayHead tree={tree} />
           <div
             ref={outline}
