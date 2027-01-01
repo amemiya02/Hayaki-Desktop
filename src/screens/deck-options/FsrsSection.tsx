@@ -95,7 +95,7 @@ function RowProgress({ progress }: { progress?: ComputeParamsProgress }) {
 
 /** One FSRS action row: 28px secondary button, result/progress as hint, 3px bar at the bottom while running. */
 function ActionRow({
-  label,
+  title,
   buttonLabel,
   hint,
   running,
@@ -104,7 +104,7 @@ function ActionRow({
   messages,
   onClick,
 }: {
-  label: string;
+  title: string;
   buttonLabel: string;
   hint?: string;
   running: boolean;
@@ -116,8 +116,8 @@ function ActionRow({
   return (
     <div className="relative">
       <Row
-        label={label}
-        name={label}
+        label={title}
+        name={title}
         hint={
           hint ? (
             <span className="selectable tabular" aria-live="polite">
@@ -318,7 +318,7 @@ function OptimizerRows({ state, update, notify, onOptimized, optimizingAll, allP
   return (
     <>
       <ActionRow
-        label={tr("deck-config-optimize-button")}
+        title={tr("deck-config-optimize-button")}
         buttonLabel={td("optimize")}
         hint={running === "optimize" ? progressText(progress) || tr("actions-processing") : optimizeHint || undefined}
         running={running === "optimize"}
@@ -328,7 +328,7 @@ function OptimizerRows({ state, update, notify, onOptimized, optimizingAll, allP
       />
       {state.legacyEvaluate && (
         <ActionRow
-          label={tr("deck-config-evaluate-button")}
+          title={tr("deck-config-evaluate-button")}
           buttonLabel={tr("deck-config-evaluate-button")}
           hint={running === "evaluate" ? progressText(progress) || tr("actions-processing") : evaluateHint || undefined}
           running={running === "evaluate"}
@@ -338,7 +338,7 @@ function OptimizerRows({ state, update, notify, onOptimized, optimizingAll, allP
         />
       )}
       <ActionRow
-        label={tr("deck-config-save-and-optimize")}
+        title={tr("deck-config-save-and-optimize")}
         buttonLabel={td("optimize")}
         hint={optimizingAll ? progressText(allProgress) || td("optimizingAll") : undefined}
         running={!!optimizingAll}
