@@ -1047,6 +1047,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
               onSort={onSort}
               onToggleColumn={(key) => void onToggleColumn(key)}
               rowMenu={rowMenu}
+              flagLabels={flagLabels}
               onRowMenu={nativeMenus ? showRowMenu : undefined}
               onEnter={focusEditor}
               empty={unknown ? null : empty}

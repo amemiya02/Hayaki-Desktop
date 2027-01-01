@@ -7,7 +7,7 @@
  * menu, and Finder-style multi-selection from the pointer and the keyboard.
  */
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { BookmarkMinus, ChevronDown, ChevronUp, CirclePause, Flag, Star } from "lucide-react";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { cn, LateSpinner } from "@/components/ui";
@@ -20,7 +20,7 @@ import {
 import { direction, tr } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
-import type { Mode, Sort } from "./config";
+import { FLAG_KEYS, type Mode, type Sort } from "./config";
 import { CtxCheck, CtxContent, CtxLabel, CtxRoot, CtxTrigger } from "./menus";
 import { useRow } from "./rows";
 import { clickRow, contextRow, moveCursor, selectAll, type Selection } from "./selection";
@@ -43,22 +43,63 @@ const FLAG_TINTS: Partial<Record<BrowserRow_Color, number>> = {
   [BrowserRow_Color.FLAG_PURPLE]: 7,
 };
 
-/** A subtle background for Anki's row colours, from the theme's tokens. */
-function rowTint(color: BrowserRow_Color | undefined): { background?: string; stripe?: string } {
-  if (color === undefined || color === BrowserRow_Color.DEFAULT) return {};
+export interface RowMarker {
+  kind: "flag" | "marked" | "suspended" | "buried";
+  flag?: number;
+  stripe: string;
+  tint: string;
+  name: string;
+}
+
+/** A row's marker (stripe, tint and accessible name), in Anki's precedence order. */
+export function rowMarker(color: BrowserRow_Color | undefined, flagLabels?: string[]): RowMarker | null {
+  if (color === undefined || color === BrowserRow_Color.DEFAULT) return null;
   const flag = FLAG_TINTS[color];
   if (flag) {
-    return { background: `color-mix(in oklab, var(--flag-${flag}) var(--tint-row), transparent)`, stripe: `var(--flag-${flag})` };
+    return {
+      kind: "flag",
+      flag,
+      stripe: `var(--flag-${flag})`,
+      tint: `color-mix(in oklab, var(--flag-${flag}) var(--tint-row), var(--bg))`,
+      name: flagLabels?.[flag - 1] ?? tr(FLAG_KEYS[flag - 1]),
+    };
   }
   switch (color) {
     case BrowserRow_Color.MARKED:
-      return { background: "color-mix(in oklab, var(--marked) var(--tint-mark), transparent)" };
+      return { kind: "marked", stripe: "var(--marked)", tint: "color-mix(in oklab, var(--marked) var(--tint-mark), var(--bg))", name: tb("rowMarked") };
     case BrowserRow_Color.SUSPENDED:
-      return { background: "color-mix(in oklab, var(--suspended) var(--tint-mark), transparent)" };
+      return { kind: "suspended", stripe: "var(--suspended)", tint: "color-mix(in oklab, var(--suspended) var(--tint-mark), var(--bg))", name: tr("browsing-suspended") };
     case BrowserRow_Color.BURIED:
-      return { background: "color-mix(in oklab, var(--buried) var(--tint-mark), transparent)" };
+      return { kind: "buried", stripe: "var(--buried)", tint: "color-mix(in oklab, var(--buried) var(--tint-mark), var(--bg))", name: tr("browsing-buried") };
     default:
-      return {};
+      return null;
+  }
+}
+
+/** A tinted row's ground at rest, on hover, selected and selected idle (DESIGN.md › Colors). */
+export function rowBackground(tint: string, state: "plain" | "hover" | "selected" | "selected-idle"): string {
+  switch (state) {
+    case "plain":
+      return tint;
+    case "hover":
+      return `color-mix(in oklab, var(--selected-idle) 50%, ${tint})`;
+    case "selected":
+      return `color-mix(in oklab, var(--selected) 75%, ${tint})`;
+    case "selected-idle":
+      return `color-mix(in oklab, var(--selected-idle) 75%, ${tint})`;
+  }
+}
+
+function MarkerGlyph({ marker }: { marker: RowMarker }) {
+  switch (marker.kind) {
+    case "flag":
+      return <Flag aria-hidden data-row-marker="flag" className="size-3.5 shrink-0" style={{ color: marker.stripe, fill: marker.stripe }} />;
+    case "marked":
+      return <Star aria-hidden data-row-marker="marked" className="size-3.5 shrink-0 fill-marked text-marked" />;
+    case "suspended":
+      return <CirclePause aria-hidden data-row-marker="suspended" className="size-3.5 shrink-0 text-ink-2" />;
+    case "buried":
+      return <BookmarkMinus aria-hidden data-row-marker="buried" className="size-3.5 shrink-0 text-ink-2" />;
   }
 }
 
@@ -86,6 +127,8 @@ interface Props {
   onToggleColumn: (column: string) => void;
   /** The page-drawn row menu. */
   rowMenu: ReactNode;
+  /** Custom flag labels from the collection, for row marker announcements. */
+  flagLabels?: string[];
   /**
    * Shows the system's menu for a right-clicked row instead; resolves false
    * when it could not, and the page-drawn menu opens in its place.
@@ -96,11 +139,12 @@ interface Props {
 }
 
 export const Table = forwardRef<TableHandle, Props>(function Table(
-  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, onRowMenu, onEnter, empty },
+  { mode, columns, allColumns, ids, generation, ready, selection, onSelection, sort, onSort, onToggleColumn, rowMenu, flagLabels, onRowMenu, onEnter, empty },
   ref,
 ) {
   const scroller = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
+  const [usedKeys, setUsedKeys] = useState(false);
   const storedWidths = useBrowseLayout((s) => s.widths[mode]);
   const setWidth = useBrowseLayout((s) => s.setWidth);
   const zoom = useBrowseLayout((s) => s.zoom);
@@ -122,6 +166,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     count: list.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => rowHeight,
+    initialRect: { width: 800, height: 400 },
     overscan: 10,
     // The sticky header sits above the first row.
     paddingStart: rowHeight,
@@ -139,6 +184,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     () => ({
       focus: () => scroller.current?.focus(),
       scrollToId: (id) => {
+        setUsedKeys(true);
         const index = idIndex.get(id) ?? -1;
         if (index >= 0) scrollToIndex(index);
       },
@@ -153,6 +199,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     (index: number, e: ReactMouseEvent) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      setUsedKeys(false);
       scroller.current?.focus({ preventScroll: true });
       onSelection(clickRow(selectionRef.current, list, index, { shift: e.shiftKey, toggle: e.ctrlKey || e.metaKey }, idIndex));
     },
@@ -161,6 +208,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
 
   const onRowContext = useCallback(
     (index: number) => {
+      setUsedKeys(false);
       scroller.current?.focus({ preventScroll: true });
       onSelection(contextRow(selectionRef.current, list, index));
     },
@@ -251,6 +299,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     }
     if (mod) return;
     e.preventDefault();
+    setUsedKeys(true);
     const next = moveCursor(selection, list, delta, e.shiftKey, idIndex);
     onSelection(next);
     if (next.current !== null) {
@@ -378,11 +427,18 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
         role="grid"
         tabIndex={0}
         data-focus-home
+        data-focused={focused ? "" : undefined}
+        data-keys={focused && usedKeys ? "" : undefined}
         aria-multiselectable
         aria-rowcount={list.length + 1}
         aria-activedescendant={selection.current !== null && ids ? `browse-row-${selection.current}` : undefined}
         onKeyDown={onKeyDown}
-        onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
+        onPointerDown={() => setUsedKeys(false)}
+        onFocus={(e) => {
+          if (e.target !== e.currentTarget) return;
+          setFocused(true);
+          if (e.currentTarget.matches?.(":focus-visible")) setUsedKeys(true);
+        }}
         onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
         className="group/table tabular @container relative h-full overflow-auto outline-none [contain:strict]"
         style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
@@ -410,9 +466,11 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                         template={template}
                         columns={columns}
                         byKey={byKey}
+                        flagLabels={flagLabels}
                         generation={generation}
                         ready={ready}
                         selected={selection.selected.has(id)}
+                        multi={selection.selected.size > 1}
                         current={selection.current === id}
                         focused={focused}
                         onPointer={onRowPointer}
@@ -449,9 +507,11 @@ const Row = memo(function Row({
   template,
   columns,
   byKey,
+  flagLabels,
   generation,
   ready,
   selected,
+  multi,
   current,
   focused,
   onPointer,
@@ -463,17 +523,29 @@ const Row = memo(function Row({
   template: string;
   columns: string[];
   byKey: Map<string, BrowserColumns_Column>;
+  flagLabels?: string[];
   generation: number;
   ready: boolean;
   selected: boolean;
+  multi: boolean;
   current: boolean;
   focused: boolean;
   onPointer: (index: number, e: ReactMouseEvent) => void;
   onContext: (index: number) => void;
 }) {
   const { data, isError, isPending } = useRow(generation, id, ready);
-  const tint = rowTint(data?.color);
+  const marker = rowMarker(data?.color, flagLabels);
   const font = data?.fontName || undefined;
+  const rowLabel = marker && data ? [...data.cells.map((cell) => cell.text).filter(Boolean), marker.name].join(", ") : undefined;
+  const style: CSSProperties & Record<`--${string}`, string | undefined> = {
+    gridTemplateColumns: template,
+    transform: `translateY(${start}px)`,
+    ...(marker && {
+      "--row-bg": selected ? rowBackground(marker.tint, focused ? "selected" : "selected-idle") : rowBackground(marker.tint, "plain"),
+      "--row-bg-inactive": selected ? rowBackground(marker.tint, "selected-idle") : undefined,
+      "--row-hover": !selected ? rowBackground(marker.tint, "hover") : undefined,
+    }),
+  };
 
   return (
     <div
@@ -482,22 +554,27 @@ const Row = memo(function Row({
       role="row"
       aria-rowindex={index + 2}
       aria-selected={selected}
+      aria-label={rowLabel}
       onMouseDown={(e) => onPointer(index, e)}
       onContextMenu={() => onContext(index)}
       className={cn(
         "group absolute inset-x-0 top-0 grid h-[var(--row-h)] items-center text-[length:var(--cell-font)] leading-[1.45] text-ink",
         "border-b border-line-soft",
-        // A neutral fill, quieter while the table is not focused (DESIGN.md › Colors).
-        selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-surface-2",
-        current && "group-focus-visible/table:shadow-ring-inset",
+        // A neutral fill that preserves the row's marker tint under selection and hover (DESIGN.md › Colors).
+        marker
+          ? selected
+            ? "bg-(--row-bg) inactive:bg-(--row-bg-inactive)"
+            : "bg-(--row-bg) hover:bg-(--row-hover)"
+          : selected
+            ? focused
+              ? "bg-selected inactive:bg-selected-idle"
+              : "bg-selected-idle"
+            : "hover:bg-[color-mix(in_oklab,var(--selected-idle)_50%,var(--bg))]",
+        current && (multi || !selected ? "group-data-focused/table:shadow-[inset_0_0_0_1px_var(--accent)]" : "group-data-keys/table:shadow-ring-row"),
       )}
-      style={{
-        gridTemplateColumns: template,
-        transform: `translateY(${start}px)`,
-        backgroundColor: !selected && tint.background ? tint.background : undefined,
-      }}
+      style={style}
     >
-      {tint.stripe && <span aria-hidden className="absolute inset-y-0 start-0 w-[3px]" style={{ background: tint.stripe }} />}
+      {marker && <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 z-[1] w-[3px]" style={{ background: marker.stripe }} />}
       {isError ? (
         <div role="gridcell" className="col-span-full truncate px-3 text-ink-3">
           {tr("browsing-row-deleted")}
@@ -510,16 +587,28 @@ const Row = memo(function Row({
           const cell = data.cells[i];
           const c = byKey.get(key);
           const text = cell?.text ?? "";
+          const center = c?.alignment === BrowserColumns_Alignment.CENTER;
           return (
             <div
               key={key}
               role="gridcell"
               title={text || undefined}
               dir={cell?.isRtl ? "rtl" : undefined}
-              className={cn("min-w-0 truncate px-3", c?.alignment === BrowserColumns_Alignment.CENTER && "text-center")}
+              className={cn(
+                "min-w-0 px-3",
+                i === 0 ? "flex items-center gap-2" : "truncate",
+                center && (i === 0 ? "justify-center" : "text-center"),
+              )}
               style={c?.usesCellFont && font ? { fontFamily: font } : undefined}
             >
-              {text}
+              {i === 0 ? (
+                <>
+                  <span className={cn("min-w-0 flex-1 truncate", center && "text-center")}>{text}</span>
+                  {marker && <MarkerGlyph marker={marker} />}
+                </>
+              ) : (
+                text
+              )}
             </div>
           );
         })
