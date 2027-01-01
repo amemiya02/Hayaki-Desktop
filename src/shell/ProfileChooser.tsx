@@ -50,7 +50,7 @@ function Welcome() {
     >
       <img src="/hayaki-mark.svg" alt="" className="mb-6 size-16" />
       <h1 className="text-headline font-semibold text-ink text-balance">{ts("welcomeTitle")}</h1>
-      <p className="mt-2.5 max-w-[46ch] text-body text-ink-2">{ts("welcomeLead")}</p>
+      <p className="mt-2.5 max-w-[380px] text-balance text-control leading-5 text-ink-2">{ts("welcomeLead")}</p>
       <label className="mt-8 flex w-full flex-col items-start gap-1.5 text-start">
         <span className="text-caption font-medium text-ink-2">{ts("profileName")}</span>
         <TextField autoFocus value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} className="h-10 text-body" />
@@ -185,8 +185,8 @@ function Chooser() {
     <div className="flex w-full max-w-[440px] flex-col">
       <div className="flex flex-col items-center text-center">
         <img src="/hayaki-mark.svg" alt="" className="mb-5 size-12" />
-        <h1 className="text-headline font-semibold text-ink">{t("profile.choose")}</h1>
-        <p className="mt-2 text-body text-ink-2">{ts("chooseLead")}</p>
+        <h1 className="text-headline font-semibold text-ink text-balance">{t("profile.choose")}</h1>
+        <p className="mt-2 max-w-[380px] text-balance text-control leading-5 text-ink-2">{ts("chooseLead")}</p>
       </div>
 
       <ul
@@ -194,7 +194,7 @@ function Chooser() {
         role="listbox"
         aria-label={tr("profiles-profiles")}
         onKeyDown={onKeyDown}
-        className="mt-7 max-h-[min(360px,50vh)] divide-y divide-line-soft overflow-y-auto rounded-[12px] border border-line bg-surface [--row-corner:11px]"
+        className="mt-7 flex max-h-[min(360px,50vh)] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-line bg-surface p-1"
       >
         {profiles.map((profile, index) => {
           const isSelected = index === selected;
@@ -209,10 +209,9 @@ function Chooser() {
               onDoubleClick={() => void openProfile(profile)}
               onKeyDown={(e) => e.key === "Enter" && void openProfile(profile)}
               className={cn(
-                "group flex h-14 items-center gap-3 px-3.5 outline-none transition-colors duration-[var(--dur-fast)]",
-                isSelected ? "bg-highlight" : "hover:bg-hover",
-                // The ring follows the corners of the list instead of ending at them.
-                "focus-visible:shadow-ring-inset first:rounded-t-(--row-corner) last:rounded-b-(--row-corner)",
+                "group flex h-[52px] shrink-0 items-center gap-3 rounded-[8px] px-3 outline-none transition-colors duration-[var(--dur-fast)]",
+                isSelected ? "bg-highlight" : "hover:bg-highlight",
+                "focus-visible:shadow-ring-row",
               )}
             >
               <Avatar name={profile.name} src={profile.avatar} />

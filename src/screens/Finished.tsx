@@ -51,10 +51,10 @@ function whenLine(info: CongratsInfoResponse, waitedSecs: number, rolloverHour: 
   return info.newRemaining ? tstudy("newCardsTomorrow", { time }) : tstudy("newDayAt", { time });
 }
 
-/** A plain button with its key at the trailing edge. */
+/** A plain button with its key at the trailing edge, matching the Inspector's action rows. */
 function PlainAction({ label, shortcut, onClick }: { label: string; shortcut: string; onClick: () => void }) {
   return (
-    <Button variant="ghost" onClick={onClick} aria-keyshortcuts={shortcut} className="text-ink hover:bg-selected-idle hover:text-ink active:bg-selected">
+    <Button variant="ghost" onClick={onClick} aria-keyshortcuts={shortcut} className="font-normal text-ink hover:text-ink active:text-ink">
       {label}
       <Keys aria-hidden keys={shortcut} form="text" />
     </Button>
@@ -204,11 +204,11 @@ export function Finished() {
           <Check className="size-5" />
         </span>
         <h1 className="mt-4 text-headline font-semibold text-ink text-balance">{headline}</h1>
-        {when && <p className="mt-2 text-body text-ink-2">{when}</p>}
+        {when && <p className="mt-2 text-body text-ink-2 text-balance">{when}</p>}
         {info?.reviewRemaining && (
-          <p className="mt-1.5 text-caption text-ink-2">{tr("scheduling-today-review-limit-reached")}</p>
+          <p className="mt-1.5 text-caption text-ink-2 text-balance">{tr("scheduling-today-review-limit-reached")}</p>
         )}
-        {session && <p className="tabular mt-1.5 text-caption text-ink-2">{session}</p>}
+        {session && <p className="tabular mt-1.5 text-caption text-ink-2 text-balance">{session}</p>}
 
         <div className="mt-7 flex w-full flex-col items-stretch gap-2">
           <Button variant="primary" size="lg" className="w-full" onClick={primary} title={next?.fullName} aria-keyshortcuts="Enter">
