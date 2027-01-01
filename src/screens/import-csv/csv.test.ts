@@ -12,6 +12,7 @@ import {
   forImport,
   needsRefetch,
   previewRows,
+  shortFolder,
   sourceColumns,
   withDeck,
   withDeckColumn,
@@ -117,5 +118,19 @@ describe("import log", () => {
 
   it("searches notes by id", () => {
     expect(notesSearch([note(1n), note(22n)])).toBe("nid:1,22");
+  });
+
+  it("cuts the start of a long folder path first so the containing folders stay visible", () => {
+    expect(shortFolder("plain.csv")).toBe("");
+    expect(shortFolder("/Users/me/vocab.csv")).toBe("/Users/me");
+    const long = "/Users/xuzichuan/Documents/Studies/Japanese/JLPT-N2/vocab.csv";
+    const cut = shortFolder(long, 32);
+    expect(cut.startsWith("…")).toBe(true);
+    expect(cut.endsWith("JLPT-N2")).toBe(true);
+    expect(cut.length).toBeLessThanOrEqual(32);
+    const win = "C:\\Users\\xuzichuan\\Documents\\Studies\\Japanese\\vocab.csv";
+    const winCut = shortFolder(win, 28);
+    expect(winCut.startsWith("…")).toBe(true);
+    expect(winCut.endsWith("Japanese")).toBe(true);
   });
 });

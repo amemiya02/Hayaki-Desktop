@@ -5,13 +5,13 @@
  * Importing a CSV or text file with field mapping (upstream
  * ts/routes/import-csv), then the import log (ts/routes/import-page).
  */
-import { AlertTriangle, FileText, Info } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TagEditor } from "@/components/editor/TagEditor";
-import { Keys } from "@/components/keys";
-import { Button, cn, LoadError, Spinner } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { SettingsNote, SettingsSection } from "@/components/settings";
+import { ToolbarButton } from "@/components/toolbar";
+import { cn, LateSpinner, LoadError, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckNameId } from "@/lib/anki/proto/anki/decks_pb";
 import {
@@ -25,10 +25,11 @@ import {
 import type { NotetypeNameId } from "@/lib/anki/proto/anki/notetypes_pb";
 import { CoreError } from "@/lib/anki/transport";
 import { errorMessage } from "@/lib/dom";
-import { tr } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ti } from "@/lib/strings/import";
 import { HelpButton, SelectField, Switch, type Choice } from "@/screens/deck-options/controls";
+import { ToolbarItems, usePageTitle } from "@/shell/toolbar-slot";
 
 import {
   carryOver,
@@ -41,6 +42,7 @@ import {
   needsRefetch,
   notetypeColumn,
   previewRows,
+  shortFolder,
   sourceColumns,
   withDeck,
   withDeckColumn,
@@ -80,41 +82,35 @@ function choicesOf<T extends number>(list: [T, string][]): Choice<T>[] {
 
 /* ------------------------------ Layout ------------------------------ */
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-title`} className="pt-8 first:pt-0">
-      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
-        {title}
-      </h2>
-      <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface">{children}</div>
-    </section>
-  );
-}
-
 function Row({ label, help, htmlFor, children, below }: { label: string; help?: string; htmlFor?: string; children?: ReactNode; below?: ReactNode }) {
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
     <div>
-      <div className="flex min-h-[52px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
-        <div className="flex min-w-[180px] flex-1 items-center gap-1.5">
-          <label htmlFor={htmlFor} className="text-control text-ink">
+      <div className="group/row flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-(--row-inset) py-1.5">
+        <div className="flex min-w-[160px] flex-1 items-center gap-1">
+          <label
+            htmlFor={help ? undefined : htmlFor}
+            onPointerDown={help ? (e) => { if (helpOpen) e.preventDefault(); } : undefined}
+            onClick={help ? () => setHelpOpen((o) => !o) : undefined}
+            className="text-control font-normal text-ink"
+          >
             {label}
           </label>
-          {help && <HelpButton title={label} text={help} />}
+          {help && <HelpButton title={label} text={help} open={helpOpen} onOpenChange={setHelpOpen} />}
         </div>
         {children && <div className="ms-auto flex items-center gap-1.5">{children}</div>}
       </div>
-      {below && <div className="px-4 pb-3">{below}</div>}
+      {below && <div className="px-(--row-inset) pb-3">{below}</div>}
     </div>
   );
 }
 
-function Notice({ text, tone = "info" }: { text: string; tone?: "info" | "warning" }) {
-  const Icon = tone === "info" ? Info : AlertTriangle;
+function WarningNote({ text }: { text: string }) {
   return (
-    <p className={cn("flex items-start gap-2 px-4 py-2.5 text-caption leading-snug", tone === "info" ? "text-ink-2" : "text-danger")}>
-      <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+    <div role="status" className="flex items-start gap-2 text-danger">
+      <AlertTriangle aria-hidden className="mt-px size-3.5 shrink-0" />
       <span className="selectable">{text}</span>
-    </p>
+    </div>
   );
 }
 
@@ -255,99 +251,96 @@ export function ImportCsvScreen({ path }: { path: string }) {
 
   const browse = (notes: ImportResponse_Note[]) => go({ name: "browse", search: notesSearch(notes) });
 
-  const header = (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-3">
-      <FileText className="size-5 shrink-0 text-ink-3" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-title font-semibold text-ink" title={path}>
-          {fileName(path)}
-        </h1>
-        <p className="selectable truncate text-caption text-ink-3" title={path}>
-          {path}
-        </p>
-      </div>
-      {phase.name === "options" && (
-        <Button variant="primary" disabled={refreshing || !meta} onClick={() => void run()} title={withChord(tr("actions-import"), "Ctrl+Enter")}>
+  const folder = shortFolder(path);
+  usePageTitle({
+    title: fileName(path),
+    subtitle: phase.name === "importing" ? phase.progress : folder || null,
+  });
+
+  const toolbar = (
+    <ToolbarItems>
+      {phase.name === "importing" ? (
+        <ToolbarButton onClick={() => void core.setWantsAbort()}>{tr("actions-cancel")}</ToolbarButton>
+      ) : phase.name === "done" ? (
+        <ToolbarButton onClick={back}>{tr("actions-close")}</ToolbarButton>
+      ) : (
+        <ToolbarButton
+          prominent
+          label={tr("actions-import")}
+          keys="Ctrl+Enter"
+          disabled={phase.name !== "options" || refreshing || !meta}
+          onClick={() => void run()}
+        >
           {tr("actions-import")}
-          <Keys keys="Ctrl+Enter" onAccent />
-        </Button>
+        </ToolbarButton>
       )}
-      {phase.name === "done" && (
-        <Button variant="primary" onClick={back}>
-          {tr("actions-close")}
-        </Button>
-      )}
-    </header>
+    </ToolbarItems>
   );
 
   if (phase.name === "loading") {
     return (
-      <div className="flex h-full flex-col">
-        {header}
-        <div className="grid flex-1 place-items-center" aria-busy="true">
-          <Spinner className="size-5" />
+      <>
+        {toolbar}
+        <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+          <LateSpinner className="size-5" />
         </div>
-      </div>
+      </>
     );
   }
 
   if (phase.name === "load-error" || phase.name === "failed") {
     return (
-      <div className="flex h-full flex-col">
-        {header}
+      <>
+        {toolbar}
         <LoadError
-          className="min-h-0 flex-1"
           title={phase.name === "failed" ? ti("failed") : ti("loadError")}
           error={phase.message}
           onClose={back}
           onRetry={() => (phase.name === "failed" ? setPhase({ name: "options" }) : setAttempt((a) => a + 1))}
         />
-      </div>
+      </>
     );
   }
 
   if (phase.name === "importing") {
     return (
-      <div className="flex h-full flex-col">
-        {header}
-        <div className="grid flex-1 place-items-center px-8" aria-busy="true">
-          <div className="flex w-[360px] flex-col items-center gap-4 text-center">
-            <Spinner className="size-6" />
+      <>
+        {toolbar}
+        <div className="grid h-full place-items-center px-6" aria-busy="true">
+          <div className="flex max-w-[360px] flex-col items-center gap-3 text-center">
+            <Spinner className="size-5" />
             <p className="tabular min-h-[20px] text-control text-ink-2" aria-live="polite">
               {phase.progress}
             </p>
-            <Button size="sm" onClick={() => void core.setWantsAbort()}>
-              {ti("abort")}
-            </Button>
           </div>
         </div>
-      </div>
+      </>
     );
   }
 
   if (phase.name === "done") {
     return (
-      <div className="flex h-full flex-col">
-        {header}
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[820px] px-8 pb-16 pt-8">
+      <>
+        {toolbar}
+        <div className="h-full overflow-y-auto">
+          <div className="max-w-[808px] px-6 pb-16 pt-6">
             <ImportLog response={phase.response} onBrowse={browse} maxTableHeight={560} />
           </div>
         </div>
-      </div>
+      </>
     );
   }
 
-  if (!meta || !sources) return null;
+  if (!meta || !sources) return toolbar;
   return (
-    <div className="flex h-full flex-col">
-      {header}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[820px] px-8 pb-16 pt-8">
+    <>
+      {toolbar}
+      <div className="h-full overflow-y-auto">
+        <div className="max-w-[808px] px-6 pb-16 pt-6">
           <CsvOptions meta={meta} sources={sources} fieldNames={fieldNames} refreshing={refreshing} refreshError={refreshError} onChange={update} />
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -397,9 +390,26 @@ function CsvOptions({
   const { rows, truncated } = previewRows(meta, MAX_PREVIEW_COLUMNS);
   const fieldColumns = meta.notetype.case === "globalNotetype" ? meta.notetype.value.fieldColumns : [];
 
+  const fileWarnings = [
+    truncated ? tr("importing-preview-truncated", { count: MAX_PREVIEW_COLUMNS }) : null,
+    refreshError,
+  ].filter((msg): msg is string => !!msg);
+
   return (
     <div aria-busy={refreshing}>
-      <Section id="csv-file" title={tr("importing-file")}>
+      <SettingsSection
+        onPage
+        title={tr("importing-file")}
+        note={
+          fileWarnings.length > 0 && (
+            <div className="space-y-1.5">
+              {fileWarnings.map((text) => (
+                <WarningNote key={text} text={text} />
+              ))}
+            </div>
+          )
+        }
+      >
         <Row
           label={meta.forceDelimiter ? tr("importing-field-separator") : tr("importing-field-separator-guessed")}
           help={tr("importing-field-separator-help")}
@@ -418,45 +428,44 @@ function CsvOptions({
             <Switch label={tr("importing-allow-html-in-fields")} checked={meta.isHtml} onChange={(isHtml) => !meta.forceIsHtml && onChange({ ...meta, isHtml })} />
           </span>
         </Row>
-        <div className="px-4 py-3">
-          <div className="mb-2 flex items-center gap-2 text-caption font-medium text-ink-2">
-            {ti("preview")}
-            {refreshing && <Spinner className="size-3.5" />}
-          </div>
-          {rows.length === 0 ? (
-            <p className="text-caption text-ink-3">{ti("noPreview")}</p>
-          ) : (
-            <div className={cn("max-h-[260px] overflow-auto rounded-[8px] border border-line transition-opacity", refreshing && "opacity-60")}>
-              <table className="min-w-full border-collapse text-caption">
-                <thead className="sticky top-0 bg-surface-2">
-                  <tr>
-                    {options.slice(1, MAX_PREVIEW_COLUMNS + 1).map((o) => (
-                      <th key={o.value} scope="col" className="max-w-[220px] truncate border-b border-line px-2.5 py-1.5 text-start font-medium text-ink-2">
-                        {o.shortLabel ?? o.label}
-                      </th>
+      </SettingsSection>
+
+      <SettingsSection onPage title={ti("preview")}>
+        {rows.length === 0 ? (
+          <SettingsNote>{ti("noPreview")}</SettingsNote>
+        ) : (
+          <div className={cn("max-h-[260px] overflow-auto bg-surface transition-opacity duration-[var(--dur-fast)]", refreshing && "opacity-60")}>
+            <table className="min-w-full border-collapse">
+              <thead className="sticky top-0 bg-surface-2">
+                <tr className="h-7 border-b border-line text-micro font-semibold text-ink-3">
+                  {options.slice(1, MAX_PREVIEW_COLUMNS + 1).map((o) => (
+                    <th key={o.value} scope="col" className="max-w-[220px] truncate px-3 text-start">
+                      {o.shortLabel ?? o.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, r) => (
+                  <tr key={r} className="h-8 border-b border-line-soft last:border-b-0">
+                    {row.map((cell, c) => (
+                      <td key={c} title={cell} className="selectable max-w-[220px] truncate px-3 text-control text-ink">
+                        {cell}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, r) => (
-                    <tr key={r} className="border-b border-line last:border-b-0">
-                      {row.map((cell, c) => (
-                        <td key={c} title={cell} className="selectable max-w-[220px] truncate px-2.5 py-1.5 text-ink">
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-        {truncated && <Notice tone="warning" text={tr("importing-preview-truncated", { count: MAX_PREVIEW_COLUMNS })} />}
-        {refreshError && <Notice tone="warning" text={refreshError} />}
-      </Section>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SettingsSection>
 
-      <Section id="csv-import" title={tr("importing-import-options")}>
+      <SettingsSection
+        onPage
+        title={tr("importing-import-options")}
+        note={meta.deck.case === "deckName" ? tr("importing-new-deck-will-be-created", { name: meta.deck.value }) : undefined}
+      >
         <Row label={tr("notetypes-notetype")} help={tr("importing-notetype-help")} htmlFor="csv-notetype">
           <SelectField
             id="csv-notetype"
@@ -477,7 +486,6 @@ function CsvOptions({
             }
           />
         </Row>
-        {meta.deck.case === "deckName" && <Notice text={tr("importing-new-deck-will-be-created", { name: meta.deck.value })} />}
         <Row label={tr("importing-existing-notes")} help={tr("importing-existing-notes-help")} htmlFor="csv-dupes">
           <SelectField
             id="csv-dupes"
@@ -506,12 +514,19 @@ function CsvOptions({
           help={tr("importing-tag-updated-notes-help")}
           below={<TagEditor tags={meta.updatedTags} onChange={(updatedTags) => onChange({ ...meta, updatedTags })} />}
         />
-      </Section>
+      </SettingsSection>
 
-      <Section id="csv-mapping" title={tr("importing-field-mapping")}>
+      <SettingsSection onPage title={tr("importing-field-mapping")}>
+        <div className="grid h-7 grid-cols-[minmax(0,1fr)_260px] items-center gap-4 px-(--row-inset) text-micro font-semibold text-ink-3">
+          <span>{tr("editing-fields")}</span>
+          <span>{ti("column")}</span>
+        </div>
         {meta.notetype.case === "globalNotetype" &&
           fieldNames.map((name, index) => (
-            <Row key={`${index}-${name}`} label={name} htmlFor={`csv-field-${index}`}>
+            <div key={`${index}-${name}`} className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_260px] items-center gap-4 px-(--row-inset) py-1.5">
+              <label htmlFor={`csv-field-${index}`} className="truncate text-control font-normal text-ink" title={name}>
+                {name}
+              </label>
               <SelectField
                 id={`csv-field-${index}`}
                 label={name}
@@ -520,9 +535,12 @@ function CsvOptions({
                 choices={(index === 0 ? options.slice(1) : options).map((o) => ({ value: o.value, label: o.label, disabled: o.disabled }))}
                 onChange={(column) => onChange(withFieldColumn(meta, index, column))}
               />
-            </Row>
+            </div>
           ))}
-        <Row label={tr("editing-tags")} htmlFor="csv-tags-column">
+        <div className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_260px] items-center gap-4 px-(--row-inset) py-1.5">
+          <label htmlFor="csv-tags-column" className="truncate text-control font-normal text-ink">
+            {tr("editing-tags")}
+          </label>
           <SelectField
             id="csv-tags-column"
             label={tr("editing-tags")}
@@ -530,8 +548,8 @@ function CsvOptions({
             choices={options.map((o) => ({ value: o.value, label: o.label, disabled: o.disabled }))}
             onChange={(tagsColumn) => onChange({ ...meta, tagsColumn })}
           />
-        </Row>
-      </Section>
+        </div>
+      </SettingsSection>
     </div>
   );
 }

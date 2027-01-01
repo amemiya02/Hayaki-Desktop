@@ -7,14 +7,16 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Button, Dialog, Spinner } from "@/components/ui";
+import { SettingsSection } from "@/components/settings";
+import { Button, Dialog, Radio, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ImportAnkiPackageUpdateCondition as Update, type ImportAnkiPackageOptions, type ImportResponse, type ImportResponse_Note } from "@/lib/anki/proto/anki/import_export_pb";
 import { CoreError } from "@/lib/anki/transport";
+import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ti } from "@/lib/strings/import";
-import { HelpButton, SelectField, Switch } from "@/screens/deck-options/controls";
+import { HelpButton, Switch } from "@/screens/deck-options/controls";
 
 import { fileName } from "./csv";
 import { ImportLog } from "./ImportLog";
@@ -29,16 +31,60 @@ const UPDATE_CHOICES: [Update, string][] = [
 
 type Phase = { name: "options" } | { name: "importing"; progress: string } | { name: "done"; response: ImportResponse } | { name: "failed"; message: string };
 
-function Row({ label, help, htmlFor, children }: { label: string; help: string; htmlFor?: string; children: ReactNode }) {
+function SwitchRow({ label, help, children }: { label: string; help: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex min-h-[48px] items-center gap-4 px-3.5 py-2">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <label htmlFor={htmlFor} className="text-control text-ink">
+    <div className="group/row flex min-h-[44px] items-center gap-4 px-(--row-inset) py-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        <span
+          onPointerDown={(e) => {
+            if (open) e.preventDefault();
+          }}
+          onClick={() => setOpen((o) => !o)}
+          className="text-control font-normal text-ink"
+        >
           {label}
-        </label>
-        <HelpButton title={label} text={help} />
+        </span>
+        <HelpButton title={label} text={help} open={open} onOpenChange={setOpen} />
       </div>
       {children}
+    </div>
+  );
+}
+
+function RadioRow({
+  label,
+  help,
+  value,
+  onChange,
+}: {
+  label: string;
+  help: string;
+  value: Update;
+  onChange: (value: Update) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="group/row px-(--row-inset) py-2.5">
+      <div className="mb-1.5 flex items-center gap-1">
+        <span
+          onPointerDown={(e) => {
+            if (open) e.preventDefault();
+          }}
+          onClick={() => setOpen((o) => !o)}
+          className="text-control font-normal text-ink"
+        >
+          {label}
+        </span>
+        <HelpButton title={label} text={help} open={open} onOpenChange={setOpen} />
+      </div>
+      <Radio
+        label={label}
+        value={value}
+        options={UPDATE_CHOICES.map(([choice, key]) => ({ value: choice, label: tr(key) }))}
+        onChange={onChange}
+        className="-mx-2"
+      />
     </div>
   );
 }
@@ -54,7 +100,7 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
     core
       .getImportAnkiPackagePresets()
       .then((presets) => live && setOptions(presets))
-      .catch((e: unknown) => live && setLoadError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => live && setLoadError(errorMessage(e)));
     return () => {
       live = false;
     };
@@ -73,7 +119,7 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
       setPhase({ name: "done", response });
     } catch (error) {
       if (error instanceof CoreError && error.isInterrupted) setPhase({ name: "options" });
-      else setPhase({ name: "failed", message: error instanceof Error ? error.message : String(error) });
+      else setPhase({ name: "failed", message: errorMessage(error) });
     }
   };
 
@@ -92,11 +138,9 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
         </Button>
       </>
     ) : importing ? (
-      <Button onClick={() => void core.setWantsAbort()}>{ti("abort")}</Button>
+      <Button onClick={() => void core.setWantsAbort()}>{tr("actions-cancel")}</Button>
     ) : (
-      <Button variant="primary" onClick={onClose}>
-        {tr("actions-close")}
-      </Button>
+      <Button onClick={onClose}>{tr("actions-close")}</Button>
     );
 
   return (
@@ -105,18 +149,18 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
       // An import in progress cannot be dismissed; it can be stopped.
       onOpenChange={(o) => !o && !importing && onClose()}
       title={phase.name === "done" ? tr("importing-import-log") : ti("packageTitle", { name: fileName(path) })}
-      width={phase.name === "done" ? 680 : 560}
+      width={phase.name === "done" ? 680 : 520}
       footer={footer}
     >
       {phase.name === "importing" ? (
         <div className="flex h-[160px] flex-col items-center justify-center gap-4" aria-busy="true">
-          <Spinner className="size-6" />
+          <Spinner className="size-5" />
           <p className="tabular text-control text-ink-2" aria-live="polite">
             {phase.progress}
           </p>
         </div>
       ) : phase.name === "done" ? (
-        <ImportLog response={phase.response} onBrowse={browse} maxTableHeight={300} />
+        <ImportLog response={phase.response} onBrowse={browse} maxTableHeight={300} inDialog />
       ) : phase.name === "failed" ? (
         <div className="flex flex-col gap-2 py-2">
           <p className="text-control font-semibold text-ink">{t("import.failed")}</p>
@@ -130,40 +174,31 @@ export function PackageImportDialog({ path, onClose }: { path: string; onClose: 
         </div>
       ) : (
         <div className="flex flex-col gap-4 pb-1">
-          <div className="divide-y divide-line rounded-[10px] border border-line">
-            <Row label={tr("importing-also-import-progress")} help={tr("importing-include-reviews-help")}>
+          <SettingsSection inDialog>
+            <SwitchRow label={tr("importing-also-import-progress")} help={tr("importing-include-reviews-help")}>
               <Switch label={tr("importing-also-import-progress")} checked={options.withScheduling} onChange={(withScheduling) => patch({ withScheduling })} />
-            </Row>
-            <Row label={tr("importing-with-deck-configs")} help={tr("importing-with-deck-configs-help")}>
+            </SwitchRow>
+            <SwitchRow label={tr("importing-with-deck-configs")} help={tr("importing-with-deck-configs-help")}>
               <Switch label={tr("importing-with-deck-configs")} checked={options.withDeckConfigs} onChange={(withDeckConfigs) => patch({ withDeckConfigs })} />
-            </Row>
-          </div>
-          <div>
-            <h3 className="mb-2 px-1 text-caption font-semibold text-ink-2">{tr("importing-updates")}</h3>
-            <div className="divide-y divide-line rounded-[10px] border border-line">
-              <Row label={tr("importing-merge-notetypes")} help={tr("importing-merge-notetypes-help")}>
-                <Switch label={tr("importing-merge-notetypes")} checked={options.mergeNotetypes} onChange={(mergeNotetypes) => patch({ mergeNotetypes })} />
-              </Row>
-              <Row label={tr("importing-update-notes")} help={tr("importing-update-notes-help")} htmlFor="apkg-update-notes">
-                <SelectField
-                  id="apkg-update-notes"
-                  label={tr("importing-update-notes")}
-                  value={options.updateNotes}
-                  choices={UPDATE_CHOICES.map(([value, key]) => ({ value, label: tr(key) }))}
-                  onChange={(updateNotes) => patch({ updateNotes })}
-                />
-              </Row>
-              <Row label={tr("importing-update-notetypes")} help={tr("importing-update-notetypes-help")} htmlFor="apkg-update-notetypes">
-                <SelectField
-                  id="apkg-update-notetypes"
-                  label={tr("importing-update-notetypes")}
-                  value={options.updateNotetypes}
-                  choices={UPDATE_CHOICES.map(([value, key]) => ({ value, label: tr(key) }))}
-                  onChange={(updateNotetypes) => patch({ updateNotetypes })}
-                />
-              </Row>
-            </div>
-          </div>
+            </SwitchRow>
+          </SettingsSection>
+          <SettingsSection inDialog title={tr("importing-updates")}>
+            <SwitchRow label={tr("importing-merge-notetypes")} help={tr("importing-merge-notetypes-help")}>
+              <Switch label={tr("importing-merge-notetypes")} checked={options.mergeNotetypes} onChange={(mergeNotetypes) => patch({ mergeNotetypes })} />
+            </SwitchRow>
+            <RadioRow
+              label={tr("importing-update-notes")}
+              help={tr("importing-update-notes-help")}
+              value={options.updateNotes}
+              onChange={(updateNotes) => patch({ updateNotes })}
+            />
+            <RadioRow
+              label={tr("importing-update-notetypes")}
+              help={tr("importing-update-notetypes-help")}
+              value={options.updateNotetypes}
+              onChange={(updateNotetypes) => patch({ updateNotetypes })}
+            />
+          </SettingsSection>
         </div>
       )}
     </Dialog>

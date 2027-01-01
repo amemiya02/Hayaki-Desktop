@@ -9,7 +9,7 @@ import type { Route } from "@/lib/nav";
  * once it has loaded, so the toolbar never shows one set of items and then
  * another.
  */
-const OWN_ITEMS: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "change-notetype", "deck-options"]);
+const OWN_ITEMS: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "change-notetype", "deck-options", "import-csv"]);
 
 /** Those of them with a search of their own for ⌘F. On the others it opens Browse, at its search field. */
 const OWN_SEARCH: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "deck-options"]);

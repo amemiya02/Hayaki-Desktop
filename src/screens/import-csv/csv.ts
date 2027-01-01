@@ -158,3 +158,20 @@ export function forImport(meta: CsvMetadata): CsvMetadata {
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
+
+/** The folder holding `path`, cut from the start first when long so its containing folders stay visible. */
+export function shortFolder(path: string, maxLen = 56): string {
+  const sep = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  if (sep <= 0) return "";
+  const folder = path.slice(0, sep);
+  if (folder.length <= maxLen) return folder;
+  const slash = folder.includes("\\") && !folder.includes("/") ? "\\" : "/";
+  const parts = folder.split(/[\\/]/).filter(Boolean);
+  let tail = "";
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const candidate = tail ? `${parts[i]}${slash}${tail}` : parts[i];
+    if (`…${slash}${candidate}`.length > maxLen) break;
+    tail = candidate;
+  }
+  return tail ? `…${slash}${tail}` : `…${folder.slice(-(maxLen - 1))}`;
+}
