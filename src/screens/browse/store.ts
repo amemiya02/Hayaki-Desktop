@@ -5,10 +5,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { tr } from "@/lib/i18n";
-
 import type { Mode } from "./config";
 import { clampZoom, type LayoutMode } from "./layout";
+
+export { gridTemplate } from "./layout";
 
 /** The editor pane never narrows below this. */
 export const EDITOR_MIN = 260;
@@ -27,7 +27,7 @@ interface BrowseLayout {
   layout: LayoutMode;
   /** Table zoom, 1 being normal. */
   zoom: number;
-  /** Column widths in pixels, per mode and column key. */
+  /** Column widths a person dragged, in pixels, per mode and column key. */
   widths: Record<Mode, Record<string, number>>;
   setInspectorOpen(open: boolean): void;
   setInspectorWidth(width: number): void;
@@ -35,15 +35,8 @@ interface BrowseLayout {
   setLayout(layout: LayoutMode): void;
   setZoom(zoom: number): void;
   setWidth(mode: Mode, key: string, width: number): void;
+  resetWidth(mode: Mode, key: string): void;
 }
-
-/** The longest texts of the columns that show a date. A new Card's Due is its position; brackets mean suspended or buried. */
-const DATED: Record<string, () => string[]> = {
-  cardDue: () => ["(0000-00-00)", `(${tr("statistics-due-for-new-card", { number: "00000" })})`, tr("browsing-filtered")],
-  cardMod: () => ["0000-00-00 @ 00:00"],
-  noteCrt: () => ["0000-00-00 @ 00:00"],
-  noteMod: () => ["0000-00-00 @ 00:00"],
-};
 
 export const useBrowseLayout = create<BrowseLayout>()(
   persist(
@@ -61,6 +54,12 @@ export const useBrowseLayout = create<BrowseLayout>()(
       setZoom: (zoom) => set({ zoom: clampZoom(zoom) }),
       setWidth: (mode, key, width) =>
         set((s) => ({ widths: { ...s.widths, [mode]: { ...s.widths[mode], [key]: Math.round(width) } } })),
+      resetWidth: (mode, key) =>
+        set((s) => {
+          const next = { ...s.widths[mode] };
+          delete next[key];
+          return { widths: { ...s.widths, [mode]: next } };
+        }),
     }),
     {
       name: "hayaki.browse",
@@ -90,46 +89,6 @@ export const useBrowseLayout = create<BrowseLayout>()(
     },
   ),
 );
-
-const WIDE = new Set(["noteFld", "question", "answer"]);
-const NARROW = new Set(["cardEase", "cardReps", "cardLapses", "cardIvl", "originalPosition", "difficulty", "stability", "retrievability"]);
-
-const measured = new Map<string, number>();
-
-/** A date column's width: its longest text in the cells' type, whatever the language and the font, and their padding. */
-function datedWidth(key: string): number {
-  let width = measured.get(key);
-  if (width === undefined) {
-    const type = document.createElement("canvas").getContext("2d")!;
-    type.font = `13px ${getComputedStyle(document.body).fontFamily}`;
-    width = Math.ceil(Math.max(...DATED[key]().map((text) => type.measureText(text).width))) + 24;
-    measured.set(key, width);
-  }
-  return width;
-}
-
-export function defaultWidth(key: string): number {
-  if (key in DATED) return datedWidth(key);
-  if (WIDE.has(key)) return 180;
-  if (NARROW.has(key)) return 92;
-  if (key === "deck" || key === "noteTags") return 160;
-  if (key === "template" || key === "note") return 104;
-  return 100;
-}
-
-export const MIN_WIDTH = 56;
-
-/**
- * Column tracks. Only the sort-field column (Anki's `noteFld`, or the
- * question when it is hidden) takes the spare width, so Deck, due and the
- * other fixed columns keep their size at every window width.
- */
-export function gridTemplate(columns: string[], widths: number[]): string {
-  let flex = columns.indexOf("noteFld");
-  if (flex < 0) flex = columns.indexOf("question");
-  if (flex < 0) flex = columns.length - 1;
-  return widths.map((w, i) => (i === flex ? `minmax(${w}px,1fr)` : `${w}px`)).join(" ");
-}
 
 /**
  * The inspector's width in pixels. It keeps the chosen width while the table

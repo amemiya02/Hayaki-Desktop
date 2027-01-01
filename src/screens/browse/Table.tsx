@@ -12,7 +12,6 @@ import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, use
 
 import { cn, LateSpinner } from "@/components/ui";
 import {
-  BrowserColumns_Alignment,
   BrowserColumns_Sorting,
   BrowserRow_Color,
   type BrowserColumns_Column,
@@ -21,10 +20,11 @@ import { direction, tr } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import { FLAG_KEYS, type Mode, type Sort } from "./config";
+import { columnAlignment, columnWidths, defaultWidth, gridTemplate, MIN_WIDTH } from "./layout";
 import { CtxCheck, CtxContent, CtxLabel, CtxRoot, CtxTrigger } from "./menus";
 import { useRow } from "./rows";
 import { clickRow, contextRow, moveCursor, selectAll, type Selection } from "./selection";
-import { defaultWidth, MIN_WIDTH, useBrowseLayout, gridTemplate } from "./store";
+import { useBrowseLayout } from "./store";
 
 export const ROW_HEIGHT = 32;
 
@@ -147,14 +147,21 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
   const [usedKeys, setUsedKeys] = useState(false);
   const storedWidths = useBrowseLayout((s) => s.widths[mode]);
   const setWidth = useBrowseLayout((s) => s.setWidth);
+  const resetWidth = useBrowseLayout((s) => s.resetWidth);
   const zoom = useBrowseLayout((s) => s.zoom);
   const rowHeight = rowHeightAt(zoom);
   const [drag, setDrag] = useState<{ key: string; width: number } | null>(null);
+  const [available, setAvailable] = useState(0);
 
   const byKey = useMemo(() => new Map(allColumns.map((c) => [c.key, c])), [allColumns]);
-  const widths = columns.map((key) => (drag?.key === key ? drag.width : (storedWidths[key] ?? defaultWidth(key))));
+  const draggedWidths = useMemo(
+    () => (drag ? { ...storedWidths, [drag.key]: drag.width } : storedWidths),
+    [storedWidths, drag],
+  );
+  const baseWidth = useCallback((key: string) => defaultWidth(key, zoom), [zoom]);
+  const widths = useMemo(() => columnWidths(columns, draggedWidths, available, baseWidth), [columns, draggedWidths, available, baseWidth]);
   const total = widths.reduce((a, b) => a + b, 0);
-  const template = gridTemplate(columns, widths);
+  const template = useMemo(() => gridTemplate(columns, draggedWidths, available, baseWidth), [columns, draggedWidths, available, baseWidth]);
 
   const list = ids ?? [];
   const idIndex = useMemo(() => {
@@ -244,6 +251,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     const el = scroller.current!;
     const look = () => {
       const before = Math.abs(el.scrollLeft);
+      setAvailable((prev) => (prev === el.clientWidth ? prev : el.clientWidth));
       setMoreBefore(before > 1);
       setMoreAfter(el.scrollWidth - el.clientWidth - before > 1);
       setScrollBar(el.offsetWidth - el.clientWidth);
@@ -364,7 +372,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
             const c = byKey.get(key);
             const sorted = sort.column === key;
             const sortable = sortingOf(c) !== BrowserColumns_Sorting.NONE;
-            const center = c?.alignment === BrowserColumns_Alignment.CENTER;
+            const end = columnAlignment(key, mode) === "end";
             const last = i === columns.length - 1;
             return (
               <div
@@ -378,8 +386,9 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                   onClick={() => onSort(key)}
                   title={tooltip(c) || label(c, key)}
                   className={cn(
-                    "flex h-full w-full min-w-0 items-center gap-1 px-3 outline-none transition-colors duration-[var(--dur-fast)]",
-                    center ? "justify-center" : "justify-start",
+                    "flex h-full w-full min-w-0 items-center gap-1 outline-none transition-colors duration-[var(--dur-fast)]",
+                    i === 0 ? "ps-4 pe-3" : "px-3",
+                    end ? "justify-end" : "justify-start",
                     sortable ? "hover:bg-selected-idle hover:text-ink" : "cursor-default",
                     sorted && "text-ink",
                   )}
@@ -387,9 +396,9 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                   <span className="truncate">{label(c, key)}</span>
                   {sorted &&
                     (sort.reverse ? (
-                      <ChevronDown aria-label={tb("sortDescending")} className="size-3.5 shrink-0 text-ink-2" />
+                      <ChevronDown aria-label={tb("sortDescending")} className="size-3 shrink-0 text-ink-2" />
                     ) : (
-                      <ChevronUp aria-label={tb("sortAscending")} className="size-3.5 shrink-0 text-ink-2" />
+                      <ChevronUp aria-label={tb("sortAscending")} className="size-3 shrink-0 text-ink-2" />
                     ))}
                 </button>
                 {!last && <span aria-hidden className="pointer-events-none absolute end-0 top-2 h-4 w-px bg-line" />}
@@ -398,7 +407,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                   aria-orientation="vertical"
                   aria-label={tb("resizeColumn")}
                   onPointerDown={startResize(key, widths[i])}
-                  onDoubleClick={() => setWidth(mode, key, defaultWidth(key))}
+                  onDoubleClick={() => resetWidth(mode, key)}
                   // The inspector's own handle covers the table's last 4px. Past the edge, a table that fits would scroll sideways.
                   className={cn("absolute top-0 z-10 h-full w-2 cursor-col-resize", last ? "end-1" : "-end-1")}
                 />
@@ -463,6 +472,7 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
                         id={id}
                         index={item.index}
                         start={item.start}
+                        mode={mode}
                         template={template}
                         columns={columns}
                         byKey={byKey}
@@ -504,6 +514,7 @@ const Row = memo(function Row({
   id,
   index,
   start,
+  mode,
   template,
   columns,
   byKey,
@@ -520,6 +531,7 @@ const Row = memo(function Row({
   id: bigint;
   index: number;
   start: number;
+  mode: Mode;
   template: string;
   columns: string[];
   byKey: Map<string, BrowserColumns_Column>;
@@ -576,18 +588,18 @@ const Row = memo(function Row({
     >
       {marker && <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 z-[1] w-[3px]" style={{ background: marker.stripe }} />}
       {isError ? (
-        <div role="gridcell" className="col-span-full truncate px-3 text-ink-3">
+        <div role="gridcell" className="col-span-full truncate ps-4 pe-3 text-ink-3">
           {tr("browsing-row-deleted")}
         </div>
       ) : isPending || !data ? (
         // A row arrives in milliseconds: it stays blank until then.
-        columns.map((key) => <div key={key} role="gridcell" className="px-3" />)
+        columns.map((key, i) => <div key={key} role="gridcell" className={i === 0 ? "ps-4 pe-3" : "px-3"} />)
       ) : (
         columns.map((key, i) => {
           const cell = data.cells[i];
           const c = byKey.get(key);
           const text = cell?.text ?? "";
-          const center = c?.alignment === BrowserColumns_Alignment.CENTER;
+          const end = columnAlignment(key, mode) === "end";
           return (
             <div
               key={key}
@@ -595,15 +607,15 @@ const Row = memo(function Row({
               title={text || undefined}
               dir={cell?.isRtl ? "rtl" : undefined}
               className={cn(
-                "min-w-0 px-3",
-                i === 0 ? "flex items-center gap-2" : "truncate",
-                center && (i === 0 ? "justify-center" : "text-center"),
+                "min-w-0",
+                i === 0 ? "flex items-center gap-2 ps-4 pe-3 text-ink" : "truncate px-3 text-ink-2",
+                end && (i === 0 ? "justify-end" : "text-end"),
               )}
               style={c?.usesCellFont && font ? { fontFamily: font } : undefined}
             >
               {i === 0 ? (
                 <>
-                  <span className={cn("min-w-0 flex-1 truncate", center && "text-center")}>{text}</span>
+                  <span className={cn("min-w-0 flex-1 truncate", end && "text-end")}>{text}</span>
                   {marker && <MarkerGlyph marker={marker} />}
                 </>
               ) : (

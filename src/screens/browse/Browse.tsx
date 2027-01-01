@@ -99,13 +99,13 @@ import { CaretRequest } from "./inspector";
 import { accelerator, actionForKey, SHORTCUTS, type ActionId } from "./keys";
 import { CtxCheck, CtxItem, CtxSeparator, CtxSub } from "./menus";
 import { NoteInspector } from "./NoteInspector";
-import { editorBelow, stepZoom } from "./layout";
+import { defaultWidth, editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
 import { withClause, type ClauseKind } from "./scope";
 import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
-import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
+import { EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
