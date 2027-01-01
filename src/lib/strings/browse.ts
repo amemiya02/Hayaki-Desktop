@@ -7,7 +7,6 @@ import { makeStrings } from "../i18n";
 export const tb = makeStrings({
   en: {
     selected: "{count} selected",
-    selectedLead: "Actions apply to every selected row. Choose one row to edit its Note.",
     columns: "Columns",
     cardsShown: "{count} Cards",
     cardsShownOne: "1 Card",
@@ -55,7 +54,6 @@ export const tb = makeStrings({
   },
   zh: {
     selected: "已选择 {count} 项",
-    selectedLead: "操作会作用于所有选中的行。只选一行即可编辑它的笔记。",
     columns: "列",
     cardsShown: "{count} 张卡片",
     cardsShownOne: "1 张卡片",
@@ -103,7 +101,6 @@ export const tb = makeStrings({
   },
   ja: {
     selected: "{count} 件を選択中",
-    selectedLead: "操作は選択したすべての行に適用されます。1 行だけ選ぶとノートを編集できます。",
     columns: "列",
     cardsShown: "カード {count} 枚",
     cardsShownOne: "カード 1 枚",

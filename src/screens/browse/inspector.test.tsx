@@ -15,8 +15,10 @@ import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { NotetypeSchema } from "@/lib/anki/proto/anki/notetypes_pb";
 import { closeDrafts, reopenDrafts, saveDrafts } from "@/lib/note-draft";
 
-import { CaretRequest, NoteReader, RUN, type Shown } from "./inspector";
-import { InspectorView } from "./NoteInspector";
+import { CaretRequest, MULTI_INSPECTOR_GROUPS, NoteReader, RUN, type Shown } from "./inspector";
+import { InspectorView, MultiSelectionPanel } from "./NoteInspector";
+import type { ActionId } from "./keys";
+import browseSource from "./Browse.tsx?raw";
 
 const A = 1n;
 const B = 2n;
@@ -289,4 +291,77 @@ it("forgets an Enter once another row is selected or the inspector is hidden", (
   request.drop();
   note(true);
   expect(at()).toBe("table");
+});
+
+it("lists every multi-selection inspector action from Browse's row menu and calls the same action id", () => {
+  const menuGroupsMatch = /const groups: ActionId\[\]\[\] = \[([\s\S]*?)\n {2}\];/.exec(browseSource)!;
+  const menuIds = new Set([...menuGroupsMatch[1].matchAll(/"(\w+)"/g)].map(([, id]) => id));
+  const multiIds = MULTI_INSPECTOR_GROUPS.flat();
+  expect(multiIds).toEqual([
+    "toggleMark",
+    "toggleSuspend",
+    "toggleBury",
+    "changeDeck",
+    "changeNotetype",
+    "setDue",
+    "forget",
+    "gradeNow",
+    "reposition",
+    "addTags",
+    "removeTags",
+    "findReplace",
+    "exportNotes",
+    "delete",
+  ]);
+  for (const id of multiIds) {
+    expect(menuIds.has(id), `${id} must exist in the row menu`).toBe(true);
+  }
+
+  const called: ActionId[] = [];
+  const flags = ([1, 2, 3, 4, 5, 6, 7] as const).map((n) => ({
+    id: `flag${n}` as ActionId,
+    n,
+    label: `Flag ${n}`,
+    shortcut: `Ctrl+${n}`,
+    checked: n === 2,
+  }));
+  const groups = MULTI_INSPECTOR_GROUPS.map((group) =>
+    group.map((id) => ({
+      id,
+      label: id,
+      icon: null,
+      shortcut: id === "delete" ? "Ctrl+Del" : undefined,
+      danger: id === "delete",
+    })),
+  );
+
+  const sideHtml = renderToString(
+    <TooltipProvider>
+      <MultiSelectionPanel title="4 Cards selected" flags={flags} groups={groups} below={false} onAction={(id) => called.push(id)} />
+    </TooltipProvider>,
+  );
+  expect(sideHtml).toContain("4 Cards selected");
+  expect(sideHtml).toContain("bg-surface-2");
+  for (const f of flags) expect(sideHtml).toContain(`data-action="${f.id}"`);
+  for (const id of multiIds) expect(sideHtml).toContain(`data-action="${id}"`);
+  expect(sideHtml).toContain("text-danger");
+
+  const belowHtml = renderToString(
+    <TooltipProvider>
+      <MultiSelectionPanel title="4 Cards selected" flags={flags} groups={groups} below onAction={(id) => called.push(id)} />
+    </TooltipProvider>,
+  );
+  expect(belowHtml).toContain("grid-cols-[repeat(auto-fit,minmax(216px,1fr))]");
+
+  // Invoke every action button's onClick directly from the element tree to prove each calls its exact ActionId.
+  const collect = (node: unknown): { "data-action"?: ActionId; onClick?: () => void }[] => {
+    if (!node || typeof node !== "object") return [];
+    if (Array.isArray(node)) return node.flatMap(collect);
+    const el = node as { props?: Record<string, unknown> };
+    const own = el.props?.["data-action"] ? [el.props as { "data-action"?: ActionId; onClick?: () => void }] : [];
+    return [...own, ...collect(el.props?.children)];
+  };
+  const buttons = collect(MultiSelectionPanel({ title: "4 Cards selected", flags, groups, below: false, onAction: (id) => called.push(id) }));
+  for (const button of buttons) button.onClick?.();
+  expect(called).toEqual([...flags.map((f) => f.id), ...multiIds]);
 });

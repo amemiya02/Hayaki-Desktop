@@ -45,9 +45,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/empty-state";
+import { dividerLine, SidePane } from "@/components/side-pane";
 import { ToolbarButton, ToolbarDivider, ToolbarGroup } from "@/components/toolbar";
 import {
   Button,
@@ -93,10 +95,10 @@ import {
   type Sort,
 } from "./config";
 import { SaveSearchDialog } from "./dialogs";
-import { CaretRequest } from "./inspector";
+import { CaretRequest, MULTI_INSPECTOR_GROUPS } from "./inspector";
 import { accelerator, actionForKey, SHORTCUTS, type ActionId } from "./keys";
 import { CtxCheck, CtxItem, CtxSeparator, CtxSub } from "./menus";
-import { NoteInspector } from "./NoteInspector";
+import { MultiSelectionPanel, NoteInspector } from "./NoteInspector";
 import { defaultWidth, editorBelow, stepZoom } from "./layout";
 import { saveSearch } from "./saved-searches";
 import { ScopeBar } from "./ScopeBar";
@@ -105,7 +107,7 @@ import { BrowseSearch } from "./SearchField";
 import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "./search";
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
-import { Table, type TableHandle } from "./Table";
+import { rowHeightAt, Table, type TableHandle } from "./Table";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
 
@@ -869,27 +871,68 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
 
   /* ------------------------------ Layout ------------------------------ */
 
+  const [draggingDivider, setDraggingDivider] = useState(false);
+
   const startEditorResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const target = e.currentTarget;
     const box = body.current?.getBoundingClientRect();
     if (!box) return;
     target.setPointerCapture(e.pointerId);
+    setDraggingDivider(true);
     const move = (ev: PointerEvent) =>
       below ? setEditorFractionBelow((box.bottom - ev.clientY) / box.height) : setInspectorWidth(box.right - ev.clientX);
     const up = () => {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", up);
+      target.removeEventListener("pointercancel", up);
+      setDraggingDivider(false);
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", up);
+    target.addEventListener("pointercancel", up);
   };
 
+  const resetEditorSize = () => (below ? setEditorFractionBelow(0.5) : setInspectorWidth(INSPECTOR_DEFAULT));
+  const onDividerKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      resetEditorSize();
+    } else if (!below && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      setInspectorWidth(inspectorWidth + (e.key === "ArrowLeft" ? 16 : -16));
+    } else if (below && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      setEditorFractionBelow(editorFractionBelow + (e.key === "ArrowUp" ? 0.04 : -0.04));
+    }
+  };
+
+  const zoom = useBrowseLayout((s) => s.zoom);
   const storedWidths = useBrowseLayout((s) => (mode ? s.widths[mode] : undefined));
-  const tableNeed = columns.reduce((sum, key) => sum + (storedWidths?.[key] ?? defaultWidth(key)), 0);
-  const editorStyle = below
-    ? { height: bodySize.height > 0 ? Math.round(bodySize.height * editorFractionBelow) : `${editorFractionBelow * 100}%`, minHeight: 160 }
-    : { width: bodyWidth > 0 ? inspectorWidthFor(bodyWidth, inspectorWidth, tableNeed) : inspectorWidth, minWidth: EDITOR_MIN };
+  const tableNeed = columns.reduce((sum, key) => sum + (storedWidths?.[key] ?? defaultWidth(key, zoom)), 0);
+  const editorSize = below
+    ? Math.max(160, bodySize.height > 0 ? Math.round(bodySize.height * editorFractionBelow) : 260)
+    : Math.max(EDITOR_MIN, bodyWidth > 0 ? inspectorWidthFor(bodyWidth, inspectorWidth, tableNeed) : inspectorWidth);
+
+  const multiFlagItems = flagIds.map((n) => ({
+    id: `flag${n}` as ActionId,
+    n,
+    label: flagName(n),
+    shortcut: keyLabel(`flag${n}`),
+    checked: flag === n,
+  }));
+  const multiActionGroups = MULTI_INSPECTOR_GROUPS.map((group) =>
+    group.map((id) => ({
+      id,
+      label: actionLabel(id),
+      icon: icons[id],
+      shortcut: keyLabel(id),
+      checked: id in checks ? !!checks[id] : undefined,
+      danger: id === "delete",
+      disabled: !hasSelection,
+    })),
+  );
+  const multiTitle = tb(mode === "notes" ? "notesSelected" : "cardsSelected", { count: selection.selected.size });
 
   const single = selection.selected.size === 1 ? [...selection.selected][0] : null;
   const { data: singleCard, isError: unreadable } = useCurrentState("cards", mode === "cards" ? single : null);
@@ -1028,7 +1071,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
         view={viewMenu}
       />
 
-      <div ref={body} className={cn("flex min-h-0 flex-1", below && "flex-col")}>
+      <div ref={body} className={cn("relative isolate flex min-h-0 flex-1 overflow-hidden", below && "flex-col")}>
         <section className="min-h-0 min-w-0 flex-1" aria-label={mode === "notes" ? tr("browsing-notes") : tr("browsing-cards")}>
           {mode && allColumns ? (
             <Table
@@ -1070,42 +1113,54 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
         </section>
 
         {inspectorOpen && (
-          <>
-            <div
-              role="separator"
-              aria-orientation={below ? "horizontal" : "vertical"}
-              aria-label={tb("resizePane")}
-              onPointerDown={startEditorResize}
-              onDoubleClick={() => (below ? setEditorFractionBelow(0.5) : setInspectorWidth(INSPECTOR_DEFAULT))}
-              className={cn("group relative shrink-0 bg-line", below ? "h-px cursor-row-resize" : "w-px cursor-col-resize")}
-            >
-              <span
-                className={cn(
-                  "absolute transition-colors duration-[var(--dur-fast)] group-hover:bg-line-strong",
-                  below ? "inset-x-0 -inset-y-1" : "-inset-x-1 inset-y-0",
-                )}
-              />
-            </div>
-
-            <aside ref={editorPane} id="browse-inspector" aria-label={trLabel("qt-accel-note")} className="shrink-0 overflow-hidden bg-bg" style={editorStyle}>
-              <NoteInspector
-                row={single}
-                noteId={editorNoteId}
-                onReady={(ready) => caret.onReady(ready, state.current.selection)}
-                empty={
-                  <div className="grid h-full place-items-center px-8 text-center">
-                    <div>
-                      <p className="tabular text-body font-medium text-ink">
-                        {selection.selected.size > 1 ? tb("selected", { count: selection.selected.size }) : tb("nothingSelected")}
-                      </p>
-                      {selection.selected.size > 1 && <p className="mt-1.5 text-caption leading-relaxed text-ink-3">{tb("selectedLead")}</p>}
-                    </div>
-                  </div>
-                }
-              />
-            </aside>
-          </>
+          <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation={below ? "horizontal" : "vertical"}
+            aria-label={tb("resizePane")}
+            onPointerDown={startEditorResize}
+            onDoubleClick={resetEditorSize}
+            onKeyDown={onDividerKeyDown}
+            data-dragging={draggingDivider || undefined}
+            style={below ? { bottom: editorSize - 4 } : { insetInlineEnd: editorSize - 4 }}
+            className={cn(
+              "group absolute z-30 outline-none",
+              below ? "inset-x-0 h-2 cursor-row-resize" : "inset-y-0 w-2 cursor-col-resize",
+            )}
+          >
+            <span className={cn(dividerLine, below ? "inset-x-0 top-[3px] h-0.5" : "inset-y-0 start-[3px] w-0.5")} />
+          </div>
         )}
+
+        <SidePane
+          id="browse-inspector"
+          open={inspectorOpen}
+          size={editorSize}
+          edge={below ? "bottom" : "end"}
+          label={trLabel("qt-accel-note")}
+          className={below ? "border-t border-line" : "border-s border-line"}
+        >
+          <div ref={editorPane} className="h-full" style={{ "--inspector-head-h": `${rowHeightAt(zoom)}px` } as CSSProperties}>
+            <NoteInspector
+              row={single}
+              noteId={editorNoteId}
+              onReady={(ready) => caret.onReady(ready, state.current.selection)}
+              empty={
+                selection.selected.size > 1 ? (
+                  <MultiSelectionPanel
+                    title={multiTitle}
+                    flags={multiFlagItems}
+                    groups={multiActionGroups}
+                    below={below}
+                    onAction={runAction}
+                  />
+                ) : (
+                  <EmptyState small title={tb("nothingSelected")} />
+                )
+              }
+            />
+          </div>
+        </SidePane>
       </div>
 
       {saving && (

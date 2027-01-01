@@ -8,6 +8,20 @@
 import { loadNote, type OpenNote } from "@/components/editor/NoteEditor";
 import { openDraft, type DraftHost } from "@/lib/note-draft";
 
+import type { ActionId } from "./keys";
+
+/**
+ * Multi-selection actions in Browse's inspector (DESIGN.md › Layout), grouped
+ * in row-menu order after the seven flags row. Every id here is one of the row
+ * menu's commands and shares its label, key and rules.
+ */
+export const MULTI_INSPECTOR_GROUPS: readonly (readonly ActionId[])[] = [
+  ["toggleMark", "toggleSuspend", "toggleBury"],
+  ["changeDeck", "changeNotetype", "setDue", "forget", "gradeNow", "reposition"],
+  ["addTags", "removeTags", "findReplace", "exportNotes"],
+  ["delete"],
+];
+
 /**
  * Steps closer together than this are one run, such as a held arrow key: the
  * first is read at once, and after it only the row the run ends on. A Mac

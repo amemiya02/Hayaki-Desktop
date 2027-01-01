@@ -178,7 +178,7 @@ export function NoteEditor({
 
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)} inert={phase === "loading"}>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-5 text-caption">
+      <div className="flex h-[var(--inspector-head-h,32px)] shrink-0 items-center gap-2 border-b border-line bg-surface-2 px-5 text-caption">
         <span className="truncate font-medium text-ink" title={notetype.name}>
           {notetype.name}
         </span>
