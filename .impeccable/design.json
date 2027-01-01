@@ -2373,6 +2373,18 @@
         "value": "780px (toolbar)"
       },
       {
+        "name": "toolbar-study-now",
+        "value": "620px (toolbar items)"
+      },
+      {
+        "name": "browse-toolbar-shortest",
+        "value": "570px (toolbar items)"
+      },
+      {
+        "name": "toolbar-search-icon",
+        "value": "550px (toolbar items)"
+      },
+      {
         "name": "shortcuts-two-column",
         "value": "640px (sm)"
       }

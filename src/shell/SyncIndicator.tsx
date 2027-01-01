@@ -44,10 +44,10 @@ export function SyncIndicator({ closedClassName }: { closedClassName?: string })
               <button
                 type="button"
                 aria-label={pill.full}
-                className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2 text-caption tabular-nums text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover data-[state=open]:bg-hover"
+                className="flex h-7 max-w-full items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2 text-caption tabular-nums text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover data-[state=open]:bg-hover"
               >
-                <Spinner className="size-3.5" />
-                <span className="max-w-40 truncate">{pill.short}</span>
+                <Spinner className="size-3.5 shrink-0" />
+                <span className="min-w-0 max-w-40 truncate @max-[620px]/toolbar:hidden">{pill.short}</span>
               </button>
             </Popover.Trigger>
           </Tooltip>

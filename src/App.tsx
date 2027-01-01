@@ -154,6 +154,9 @@ export function isSubpage(route: Route): boolean {
 
 /* ------------------------------ Toolbar ------------------------------ */
 
+/** In the narrowest toolbar Browse's search field takes the title's place while it is typed in. */
+const OVER_TITLE = "@max-[480px]/toolbar:group-has-[[data-over-title]:focus-within]/toolbar:invisible";
+
 function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
   const route = useNav((s) => s.route);
   const toggleSidebar = usePrefs((s) => s.toggleSidebar);
@@ -169,47 +172,50 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
         sidebarHidden ? "ps-[calc(var(--traffic-inset)+10px)]" : "ps-4",
       )}
     >
-      <ToolbarButton
-        iconOnly
-        label={sidebarHidden ? ts("showSidebar") : ts("hideSidebar")}
-        keys={MAC ? "Ctrl+Cmd+S" : "Ctrl+Alt+S"}
-        aria-expanded={!sidebarHidden}
-        aria-controls="sidebar"
-        // Its glyph keeps its place above the content's edge.
-        className="@max-[700px]/toolbar:w-8"
-        onClick={toggleSidebar}
-      >
-        <PanelLeft />
-      </ToolbarButton>
-      {isSubpage(route) && <BackButton />}
-      {/* The title takes the room the items leave, 24px before the first of them. The search field gives way to it;
-          then the name of a page's subject is cut, down to 96px, while an area's keeps its own width. */}
-      <div data-tauri-drag-region className={cn("flex flex-col justify-center pe-[18px] ps-1.5", title ? "min-w-[120px] shrink-[99] grow" : "min-w-min flex-1")}>
-        <h1 data-tauri-drag-region title={title} className={cn("truncate text-title font-semibold leading-[1.2] text-ink", !title && "max-w-[240px]")}>
-          {title ?? routeTitle(route)}
-        </h1>
-        {(edited || subtitle) && (
-          <p
-            data-tauri-drag-region
-            title={edited ? undefined : (subtitle ?? undefined)}
-            // As wide as the title or 80px, whatever it says: a count that changes moves nothing. It may use 8px of the gap before it is cut.
-            className="flex w-0 min-w-[max(100%+8px,80px)] items-center gap-1.5 text-caption font-normal leading-[1.25] text-ink-2"
-          >
-            {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
-            <span data-tauri-drag-region className="truncate">
-              {edited ? t("common.edited") : subtitle}
-            </span>
-          </p>
+      {/* The items go by the room that is theirs, without the ⋯ of Windows and Linux, so they fold alike on every system. */}
+      <div data-tauri-drag-region className="@container/toolbar group/toolbar flex min-w-0 flex-1 items-center gap-1.5 self-stretch">
+        <ToolbarButton
+          iconOnly
+          label={sidebarHidden ? ts("showSidebar") : ts("hideSidebar")}
+          keys={MAC ? "Ctrl+Cmd+S" : "Ctrl+Alt+S"}
+          aria-expanded={!sidebarHidden}
+          aria-controls="sidebar"
+          // Its glyph keeps its place above the content's edge.
+          className="@max-[700px]/toolbar:w-8"
+          onClick={toggleSidebar}
+        >
+          <PanelLeft />
+        </ToolbarButton>
+        {isSubpage(route) && <BackButton />}
+        {/* The title takes the room the items leave, 24px before the first of them. The search field gives way to it;
+            then the name of a page's subject is cut, down to 96px, while an area's keeps its own width. */}
+        <div data-tauri-drag-region className={cn(OVER_TITLE, "flex flex-col justify-center pe-[18px] ps-1.5", title ? "min-w-[120px] shrink-[99] grow" : "min-w-min flex-1")}>
+          <h1 data-tauri-drag-region title={title} className={cn("truncate text-title font-semibold leading-[1.2] text-ink", !title && "max-w-[240px]")}>
+            {title ?? routeTitle(route)}
+          </h1>
+          {(edited || subtitle) && (
+            <p
+              data-tauri-drag-region
+              title={edited ? undefined : (subtitle ?? undefined)}
+              // As wide as the title or 80px, whatever it says: a count that changes moves nothing. It may use 8px of the gap before it is cut.
+              className="flex w-0 min-w-[max(100%+8px,80px)] items-center gap-1.5 text-caption font-normal leading-[1.25] text-ink-2"
+            >
+              {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
+              <span data-tauri-drag-region className="truncate">
+                {edited ? t("common.edited") : subtitle}
+              </span>
+            </p>
+          )}
+        </div>
+        {/* An area's own items render here, each an item of this row, so that they give way to the title in order. */}
+        <div ref={setElement} className="contents" />
+        {!bringsToolbarItems(route) && (
+          <>
+            <SyncButton />
+            <ToolbarSearch />
+          </>
         )}
       </div>
-      {/* An area's own items render here, each an item of this row, so that they give way to the title in order. */}
-      <div ref={setElement} className="contents" />
-      {!bringsToolbarItems(route) && (
-        <>
-          <SyncButton />
-          <ToolbarSearch />
-        </>
-      )}
       {!MAC && <MoreMenuButton />}
     </header>
   );

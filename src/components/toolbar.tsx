@@ -93,7 +93,8 @@ export const PopUpButton = forwardRef<
       )}
       {...props}
     >
-      {label && <span className={cn("shrink-0", value !== undefined ? "text-ink-3" : "text-ink-2")}>{label}</span>}
+      {/* In the narrowest window what is chosen takes the room of what it is of. */}
+      {label && <span className={cn("shrink-0", value !== undefined ? "text-ink-3 @max-[520px]/toolbar:hidden" : "text-ink-2")}>{label}</span>}
       {value !== undefined && <span className="min-w-0 truncate font-medium text-ink">{value}</span>}
       <ChevronDown aria-hidden className="size-3 shrink-0 text-ink-3" />
     </button>
@@ -102,7 +103,7 @@ export const PopUpButton = forwardRef<
 
 /** Icon buttons that belong together, 2px apart. Each is still an item of the toolbar's own row, and gives way in it. */
 export function ToolbarGroup({ children }: { children: ReactNode }) {
-  return <div className="contents *:not-first:-ms-1">{children}</div>;
+  return <div className="contents *:not-last:-me-1">{children}</div>;
 }
 
 /** A hairline between two groups of items. The 6px on each side of it are the toolbar's own gap. */

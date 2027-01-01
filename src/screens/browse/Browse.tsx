@@ -157,6 +157,9 @@ const WHILE_TYPING = new Set<ActionId>([
   "zoomReset",
 ]);
 
+/** Buttons of the selection that the narrowest toolbar leaves to More, where each of them has a row. */
+const IN_MORE = "@max-[570px]/toolbar:hidden";
+
 const ZOOM = new Set<ActionId>(["zoomIn", "zoomOut", "zoomReset"]);
 
 /** In the app the table's context menu is the system's; in a plain browser (tests, previews) the page draws it. */
@@ -752,6 +755,22 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
     return (await popupMenu(items)) || (await popupMenu(withoutAccelerators(items)));
   };
 
+  /** The flags, in their own menu and in More. */
+  const flagRows = (
+    <>
+      {flagIds.map((n) => (
+        <MenuCheckItem key={n} checked={flag === n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)} icon={flagIcon(n)}>
+          {flagName(n)}
+        </MenuCheckItem>
+      ))}
+      <MenuSeparator />
+      <MenuItem disabled={flag === 0} onSelect={() => runAction(`flag${flag}` as ActionId)}>
+        <FlagOff />
+        {tb("flagNone")}
+      </MenuItem>
+    </>
+  );
+
   const moreMenu = (
     <MenuContent sideOffset={8}>
       {groups.map((group, gi) => (
@@ -768,6 +787,11 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
                 {actionLabel(id)}
               </MenuItem>
             ),
+          )}
+          {gi === 2 && (
+            <SubMenu label={tr("browsing-flag")} icon={<Flag />} disabled={!hasSelection}>
+              {flagRows}
+            </SubMenu>
           )}
         </div>
       ))}
@@ -889,7 +913,8 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
   );
 
   // A narrow toolbar keeps its buttons and the count under the title whole: Suspend and Delete are then in More only,
-  // and the dividers go. The search field gets what the rest leaves.
+  // and the dividers go. In the narrowest the other buttons of the selection follow (IN_MORE), so that More and the
+  // Inspector's stay in the window. The search field gets what the rest leaves.
   const narrow = bodyWidth > 0 && bodyWidth < 780;
   const divider = !narrow && <ToolbarDivider />;
 
@@ -898,32 +923,35 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
       <ToolbarItems>
         <form
           role="search"
-          className="relative w-[240px] min-w-[140px] shrink-[9999]"
+          className="relative h-7 w-[240px] min-w-[140px] shrink-[9999] @max-[480px]/toolbar:min-w-[96px]"
           onSubmit={(e) => {
             e.preventDefault();
             submitSearch(text);
           }}
         >
-          <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-          <TextField
-            ref={searchField}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                table.current?.focus();
-              }
-            }}
-            placeholder={tr("browsing-search-bar-hint")}
-            aria-label={tr("actions-search")}
-            title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
-            aria-invalid={!!searchError}
-            aria-describedby={searchError ? "browse-search-error" : undefined}
-            spellCheck={false}
-            className="h-7 rounded-[7px] ps-7 pe-7"
-          />
-          <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
+          {/* Where only a few letters have room, the field takes the title's place while it is typed in. */}
+          <div data-over-title className="absolute inset-y-0 end-0 w-full @max-[480px]/toolbar:focus-within:w-[208px]">
+            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+            <TextField
+              ref={searchField}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  table.current?.focus();
+                }
+              }}
+              placeholder={tr("browsing-search-bar-hint")}
+              aria-label={tr("actions-search")}
+              title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
+              aria-invalid={!!searchError}
+              aria-describedby={searchError ? "browse-search-error" : undefined}
+              spellCheck={false}
+              className="h-7 rounded-[7px] ps-7 pe-7"
+            />
+            <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
+          </div>
         </form>
         <Segmented
           label={tr("browsing-toggle-showing-cards-notes")}
@@ -938,30 +966,21 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
         />
         {divider}
         <ToolbarGroup>
-          <ToolbarButton iconOnly label={actionLabel("changeDeck")} keys={keyLabel("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
+          <ToolbarButton iconOnly label={actionLabel("changeDeck")} keys={keyLabel("changeDeck")} disabled={!hasSelection} className={IN_MORE} onClick={() => runAction("changeDeck")}>
             <FolderInput />
           </ToolbarButton>
-          <ToolbarButton iconOnly label={actionLabel("addTags")} keys={keyLabel("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
+          <ToolbarButton iconOnly label={actionLabel("addTags")} keys={keyLabel("addTags")} disabled={!hasSelection} className={IN_MORE} onClick={() => runAction("addTags")}>
             <Tag />
           </ToolbarButton>
           <Menu>
             <MenuTrigger asChild disabled={!hasSelection}>
-              <ToolbarButton iconOnly label={tr("browsing-flag")} disabled={!hasSelection}>
+              <ToolbarButton iconOnly label={tr("browsing-flag")} disabled={!hasSelection} className={IN_MORE}>
                 {flag ? flagIcon(flag) : <Flag />}
               </ToolbarButton>
             </MenuTrigger>
             <MenuContent sideOffset={8}>
               <MenuLabel>{tr("browsing-flag")}</MenuLabel>
-              {flagIds.map((n) => (
-                <MenuCheckItem key={n} checked={flag === n} onSelect={() => runAction(`flag${n}`)} shortcut={keyLabel(`flag${n}`)} icon={flagIcon(n)}>
-                  {flagName(n)}
-                </MenuCheckItem>
-              ))}
-              <MenuSeparator />
-              <MenuItem disabled={flag === 0} onSelect={() => runAction(`flag${flag}` as ActionId)}>
-                <FlagOff />
-                {tb("flagNone")}
-              </MenuItem>
+              {flagRows}
             </MenuContent>
           </Menu>
           {!narrow && (

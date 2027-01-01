@@ -382,9 +382,12 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
   return (
     <ToolbarItems>
       <SyncButton />
-      <ToolbarButton label={tr("actions-add")} keys="A" onClick={() => void openAddWindow()}>
+      <ToolbarButton label={tr("actions-add")} keys="A" className="@max-[550px]/toolbar:min-w-8 @max-[550px]/toolbar:shrink" onClick={() => void openAddWindow()}>
         <Plus />
-        {tr("actions-add")}
+        {/* Whole or not at all: a word too long for the narrowest toolbar, as some languages have, wraps out of its line's box. */}
+        <span className="flex h-5 min-w-0 flex-wrap items-center overflow-hidden before:h-5">
+          <span className="leading-5">{tr("actions-add")}</span>
+        </span>
       </ToolbarButton>
       <ToolbarMenuButton
         label={ts("newMenu")}
@@ -397,7 +400,7 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
       >
         {ts("newMenu")}
       </ToolbarMenuButton>
-      <ToolbarSearch />
+      <ToolbarSearch folds />
       {study && (
         <ToolbarButton
           prominent
@@ -405,10 +408,14 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
           label={due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : undefined}
           keys={due > 0 ? "S" : undefined}
           onClick={() => go({ name: "study", deckId: study.deckId })}
-          className="min-w-0 max-w-[264px] shrink"
+          className="min-w-0 max-w-[264px] @min-[620px]/toolbar:shrink"
         >
           <Play />
-          {due > 0 ? <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} /> : <span className="truncate">{ts("nothingDue")}</span>}
+          {/* A narrower toolbar has no room for a name that would tell Decks apart: the button says what it does, whole. */}
+          <span className="@min-[620px]/toolbar:hidden">{tr("studying-study-now")}</span>
+          <span className="flex min-w-0 @max-[620px]/toolbar:hidden">
+            {due > 0 ? <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} /> : <span className="truncate">{ts("nothingDue")}</span>}
+          </span>
         </ToolbarButton>
       )}
       {inspector !== undefined && (
@@ -418,7 +425,7 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
           keys="Ctrl+Alt+I"
           aria-expanded={inspector}
           aria-controls="deck-inspector"
-          // The narrowest window has no room for the Inspector, and the name of the Deck to study needs that of its button.
+          // The narrowest window has no room for the Inspector, and the search field needs that of its button.
           className={cn(!inspector && "@max-[700px]/toolbar:hidden")}
           onClick={() => useShell.getState().toggleInspector(inspector)}
         >

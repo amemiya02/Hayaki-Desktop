@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Keys } from "@/components/keys";
 import { ToolbarButton } from "@/components/toolbar";
-import { TextField } from "@/components/ui";
+import { cn, TextField } from "@/components/ui";
 import { isTyping } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -56,8 +56,12 @@ export function SyncButton() {
   );
 }
 
-/** The search field that leads to Browse with the query (⌘F). */
-export function ToolbarSearch() {
+/**
+ * The search field that leads to Browse with the query (⌘F). With `folds` it is
+ * only its icon where the toolbar has no room for it beside the other items;
+ * with the focus it is the field again, over those before it.
+ */
+export function ToolbarSearch({ folds }: { folds?: boolean }) {
   const go = useNav((s) => s.go);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -79,7 +83,7 @@ export function ToolbarSearch() {
     <form
       role="search"
       // Gives way before anything beside it, such as the title or the Study button's Deck name.
-      className="relative w-[220px] min-w-[140px] shrink-[9999]"
+      className={cn("relative h-7 w-[220px] min-w-[140px] shrink-[9999]", folds && "@max-[550px]/toolbar:w-7 @max-[550px]/toolbar:min-w-7")}
       onSubmit={(e) => {
         e.preventDefault();
         go({ name: "browse", search: query });
@@ -87,17 +91,30 @@ export function ToolbarSearch() {
         input.current?.blur();
       }}
     >
-      <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
-      <TextField
-        ref={input}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), setQuery(""))}
-        placeholder={tr("actions-search")}
-        aria-label={tr("actions-search")}
-        className="h-7 rounded-[7px] border-line bg-surface-2 ps-7 pe-12 text-control"
-      />
-      <Keys keys="Ctrl+F" className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2" />
+      {folds && (
+        // For the pointer. Tab and a screen reader have the field itself, which is there unseen.
+        <ToolbarButton iconOnly label={tr("actions-search")} keys="Ctrl+F" tabIndex={-1} aria-hidden className="hidden @max-[550px]/toolbar:inline-flex" onClick={() => input.current?.focus()}>
+          <Search />
+        </ToolbarButton>
+      )}
+      <div
+        className={cn(
+          "absolute inset-0",
+          folds && "@max-[550px]/toolbar:start-auto @max-[550px]/toolbar:w-[220px] @max-[550px]/toolbar:not-focus-within:pointer-events-none @max-[550px]/toolbar:not-focus-within:opacity-0",
+        )}
+      >
+        <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+        <TextField
+          ref={input}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), setQuery(""))}
+          placeholder={tr("actions-search")}
+          aria-label={tr("actions-search")}
+          className="h-7 rounded-[7px] border-line bg-surface-2 ps-7 pe-12 text-control"
+        />
+        <Keys keys="Ctrl+F" className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2" />
+      </div>
     </form>
   );
 }
