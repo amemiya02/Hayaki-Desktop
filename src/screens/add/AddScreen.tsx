@@ -573,7 +573,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         <div className="flex max-w-[400px] flex-col items-center text-center">
           <ImagePlus aria-hidden className="mb-4 size-6 text-ink-3" />
           <h2 className="text-title font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
-          <p className="mt-2 text-body text-ink-2 text-pretty">{ts("imageOcclusionLead")}</p>
+          <p className="mt-2 text-body text-ink-2">{ts("imageOcclusionLead")}</p>
           <Button className="mt-6" autoFocus onClick={() => void startImageOcclusion(notetype.id)}>
             <ImagePlus />
             {ts("openImageOcclusion")}

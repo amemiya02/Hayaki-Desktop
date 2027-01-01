@@ -299,7 +299,7 @@ function BarButton({
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-2 transition-colors duration-[var(--dur-fast)] [&_svg]:size-[17px]",
+          "grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-2 transition-colors duration-[var(--dur-fast)] [&_svg]:size-4",
           "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45",
           "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
           pressed && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
@@ -996,7 +996,7 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
                   <button
                     type="button"
                     aria-label={tr("editing-image-occlusion-alignment")}
-                    className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-[17px]"
+                    className="flex h-8 shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)] [&_svg]:size-4"
                   >
                     <AlignStartVertical />
                     <ChevronDown className="!size-3" />

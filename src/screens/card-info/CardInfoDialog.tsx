@@ -64,7 +64,7 @@ function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
                   <IconButton
                     label={`${tci("copyId")} ${row.label}`}
                     size="sm"
-                    className="-my-1 ml-auto size-6 text-ink-3 [&_svg]:size-3.5"
+                    className="-my-1 ml-auto size-6 text-ink-3 [&_svg]:size-3.5 [&_svg]:stroke-[2.25]"
                     onClick={() => {
                       void navigator.clipboard.writeText(row.value).then(() => toast.success(tci("copied")));
                     }}

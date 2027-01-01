@@ -236,7 +236,7 @@ function OutlineRow({
       </span>
       {done ? (
         <span role="gridcell" className="col-span-3 flex items-center justify-end pe-[22px] text-ink-3" title={td("done")}>
-          <Check aria-hidden className="size-4" strokeWidth={2.25} />
+          <Check aria-hidden className="size-4" />
           <span className="sr-only">{td("done")}</span>
         </span>
       ) : (

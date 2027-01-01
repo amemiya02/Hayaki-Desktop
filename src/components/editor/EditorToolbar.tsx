@@ -215,7 +215,7 @@ function ColourControl({
             disabled={disabled}
             pressed={open}
             onClick={() => onOpen(!open)}
-            className="min-w-4 rounded-s-none px-0 [&_svg]:size-3"
+            className="min-w-4 rounded-s-none px-0 [&_svg]:size-3 [&_svg]:stroke-[2.5]"
           >
             <ChevronDown />
           </ToolButton>

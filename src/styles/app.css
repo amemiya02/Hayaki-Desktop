@@ -516,6 +516,40 @@
     line-break: strict;
   }
 
+  /*
+   * The Whole Line Rule (DESIGN.md › Typography): no line of a single
+   * character at the end. Only the style is set, so that what is on one line
+   * stays there. What a person edits wraps as it does in Anki.
+   */
+  :is(p, li, [role="alert"], [role="status"]):not([contenteditable] *) {
+    text-wrap-style: pretty;
+  }
+  .text-center,
+  .text-center :is(p, li, [role="alert"], [role="status"]) {
+    text-wrap-style: balance;
+  }
+  :lang(ja) .text-center {
+    word-break: auto-phrase;
+  }
+  [contenteditable] {
+    text-wrap-style: auto;
+    word-break: normal;
+  }
+
+  /* An icon's line weighs about the same at every size (DESIGN.md › Shapes). At 16px it is lucide's own 2. */
+  .lucide[class*="size-3"] {
+    stroke-width: 2.5;
+  }
+  .lucide[class*="size-3.5"] {
+    stroke-width: 2.25;
+  }
+  .lucide[class*="size-5"] {
+    stroke-width: 1.75;
+  }
+  .lucide[class*="size-6"] {
+    stroke-width: 1.5;
+  }
+
   body {
     margin: 0;
     background: var(--window);

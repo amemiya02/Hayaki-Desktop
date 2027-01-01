@@ -201,12 +201,12 @@ export function Finished() {
     <div className="grid h-full place-items-center overflow-y-auto px-8 py-10">
       <div className="flex w-full max-w-[420px] flex-col items-center text-center">
         <span className="grid size-10 place-items-center rounded-full border border-line bg-surface-2 text-ink-2" aria-hidden="true">
-          <Check className="size-5" strokeWidth={2} />
+          <Check className="size-5" />
         </span>
         <h1 className="mt-4 text-headline font-semibold text-ink text-balance">{headline}</h1>
-        {when && <p className="mt-2 text-body text-ink-2 text-pretty">{when}</p>}
+        {when && <p className="mt-2 text-body text-ink-2">{when}</p>}
         {info?.reviewRemaining && (
-          <p className="mt-1.5 text-caption text-ink-2 text-pretty">{tr("scheduling-today-review-limit-reached")}</p>
+          <p className="mt-1.5 text-caption text-ink-2">{tr("scheduling-today-review-limit-reached")}</p>
         )}
         {session && <p className="tabular mt-1.5 text-caption text-ink-2">{session}</p>}
 

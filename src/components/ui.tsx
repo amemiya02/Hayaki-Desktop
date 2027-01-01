@@ -361,7 +361,7 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
           "disabled:pointer-events-none disabled:opacity-45",
         )}
       >
-        {direction === 1 ? <ChevronUp className="size-3.5" strokeWidth={2.25} /> : <ChevronDown className="size-3.5" strokeWidth={2.25} />}
+        {direction === 1 ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
     );
   };
@@ -467,7 +467,7 @@ export function Checkbox({ checked, onChange, children, disabled, className }: {
             !checked && !disabled && "group-hover/check:border-ink-2 group-active/check:bg-ink/6",
           )}
         />
-        {checked && <Check aria-hidden strokeWidth={2.5} className="pointer-events-none absolute size-3 text-on-accent" />}
+        {checked && <Check aria-hidden className="pointer-events-none absolute size-3 text-on-accent" />}
       </span>
       <span className="min-w-0">{children}</span>
     </label>
@@ -560,7 +560,7 @@ export const menuItemClass = menuRowClass + " data-[highlighted]:bg-highlight da
 export function MenuTick() {
   return (
     <span aria-hidden className="absolute start-2 grid size-4 place-items-center">
-      <Check strokeWidth={2.25} className="!size-3.5 !text-ink" />
+      <Check className="!size-3.5 !text-ink" />
     </span>
   );
 }
@@ -671,7 +671,7 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 
 /** Ends a row that opens something beside it. */
 export function MenuChevron() {
-  return <ChevronRight aria-hidden strokeWidth={2.25} className="ms-auto !size-3.5 !text-ink-3 rtl:rotate-180" />;
+  return <ChevronRight aria-hidden className="ms-auto !size-3.5 !text-ink-3 rtl:rotate-180" />;
 }
 
 export function SubMenu({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {

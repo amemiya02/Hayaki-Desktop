@@ -50,7 +50,7 @@ function Welcome() {
     >
       <img src="/hayaki-mark.svg" alt="" className="mb-6 size-16" />
       <h1 className="text-headline font-semibold text-ink text-balance">{ts("welcomeTitle")}</h1>
-      <p className="mt-2.5 max-w-[46ch] text-body text-ink-2 text-pretty">{ts("welcomeLead")}</p>
+      <p className="mt-2.5 max-w-[46ch] text-body text-ink-2">{ts("welcomeLead")}</p>
       <label className="mt-8 flex w-full flex-col items-start gap-1.5 text-start">
         <span className="text-caption font-medium text-ink-2">{ts("profileName")}</span>
         <TextField autoFocus value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} className="h-10 text-body" />
@@ -186,7 +186,7 @@ function Chooser() {
       <div className="flex flex-col items-center text-center">
         <img src="/hayaki-mark.svg" alt="" className="mb-5 size-12" />
         <h1 className="text-headline font-semibold text-ink">{t("profile.choose")}</h1>
-        <p className="mt-2 text-body text-ink-2 text-pretty">{ts("chooseLead")}</p>
+        <p className="mt-2 text-body text-ink-2">{ts("chooseLead")}</p>
       </div>
 
       <ul

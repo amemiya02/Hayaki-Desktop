@@ -542,6 +542,8 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 
 **The Tabular Figures Rule.** Every count, interval, date and version number uses tabular figures, so columns of numbers never jitter.
 
+**The Whole Line Rule.** No Chinese or Japanese sentence leaves one character on a line of its own. Running text is `pretty`, centred text is balanced, and centred Japanese breaks between phrases. Card Content and the fields of the editor wrap as in Anki, and no string has a line break written into it.
+
 **The Path Rule.** A nested name is written with Anki's `::`, its parents in `ink-3` (`ink-2` on a highlighted row); when it is too long the parents give way, never the last name. `PathText` in `components/path-text.tsx` draws it.
 
 ## Layout
@@ -599,6 +601,8 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 **The Quarter Rule.** A control's radius is a quarter of its height, 10px at most. Inside a box it is the box's radius less the padding.
 
 So a large button, an answer button and Show Answer have 10px, palette items and the outline's Decks 8px, buttons, fields and rows of 32px 8px, everything of 28px 7px, scope bar items, chips and field tools of 24 and 26px 6px, a key cap 5px and the Checkbox 4px. Boxes: 14px for dialogs, the command palette and the shortcuts sheet, 12px for groups on pages, Statistics panels and the Card preview frame, 10px for menus, popovers, groups in dialogs, the code editor and toasts, 6px for tooltips. So a menu of 10px with 4px padding has items of 6px. The focus outline follows the corners of its control. Status chips, the Today bar's segments, the Switch, the editor's colour swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
+
+Icons are Lucide's, drawn at 12px with a 2.5 stroke (chevrons in pop-up buttons, ticks), at 14px with 2.25 (disclosure chevrons, help, inline warnings), at 16px with 2 (everything else), at 20px with 1.75 (Settings tabs, the error screen) and at 24px with 1.5 (empty states), so that their lines weigh the same; the stroke follows the `size-*` class, and no other size is used.
 
 ## Components
 
@@ -703,7 +707,7 @@ Under the study strip, a centred 420px column: a 40px round `surface-2` check, t
 Card Content renders in a sandboxed iframe at the media origin. The interface hands it only the canvas, a foreground ink and the accent for its frame; it never restyles Card Content.
 
 ### Image Occlusion Editor
-A 48px vertical tool rail on `surface` with a hairline edge: 32px tool buttons (8px corners, 17px `ink-2` icons, hover sidebar tint, pressed `accent-soft` with `accent-ink`), tooltips to the right with the tool's key. The rail ends in a colour button (a 20px swatch dot with the Thumb shadow) that opens a 206px popover to the right: a 12px / 600 label and hint, a four-column grid of 42px swatch cells (the chosen one ringed inset 2px accent), and a Custom colour row over the native colour input. Masks being drawn fill with `accent-softer` and stroke with the accent.
+A 48px vertical tool rail on `surface` with a hairline edge: 32px tool buttons (8px corners, 16px `ink-2` icons, hover sidebar tint, pressed `accent-soft` with `accent-ink`), tooltips to the right with the tool's key. The rail ends in a colour button (a 20px swatch dot with the Thumb shadow) that opens a 206px popover to the right: a 12px / 600 label and hint, a four-column grid of 42px swatch cells (the chosen one ringed inset 2px accent), and a Custom colour row over the native colour input. Masks being drawn fill with `accent-softer` and stroke with the accent.
 
 ### Code Editor
 CodeMirror in the Card Template editor, themed entirely from app tokens: `surface` ground and `ink` text in a 10px hairline container that takes the field focus halo, 12.5px Cascadia Mono at line-height 1.6, a 2px accent caret, the app's selection colour, `accent-softer` on the active line, a `surface-2` gutter in `ink-3`, and Pop tooltips and autocomplete on `raised`.

@@ -211,7 +211,7 @@ export function SettingsWindow() {
                   selected ? "bg-selected text-ink inactive:bg-selected-idle" : "text-ink-2 hover:bg-selected-idle",
                 )}
               >
-                <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+                <Icon aria-hidden className="size-5" />
                 <span className="whitespace-nowrap text-micro leading-[14px]">{name()}</span>
               </button>
             );

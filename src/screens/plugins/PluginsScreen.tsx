@@ -54,7 +54,7 @@ function PluginRow({ plugin }: { plugin: InstalledPlugin }) {
   return (
     <li className="flex gap-3.5 px-(--row-inset) py-3.5">
       <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[8px] bg-accent-soft text-accent-ink">
-        <Puzzle className="size-[18px]" />
+        <Puzzle className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-baseline gap-2">

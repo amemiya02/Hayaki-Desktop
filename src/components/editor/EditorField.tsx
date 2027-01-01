@@ -51,7 +51,7 @@ export interface EditorFieldProps {
 
 const badge =
   "grid size-6 place-items-center rounded-[6px] text-ink-3 transition-[color,background-color,opacity] duration-[var(--dur-fast)] " +
-  "hover:bg-surface-3 hover:text-ink [&_svg]:size-3.5";
+  "hover:bg-surface-3 hover:text-ink [&_svg]:size-3.5 [&_svg]:stroke-[2.25]";
 
 export function EditorField({
   index,
