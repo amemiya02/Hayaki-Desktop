@@ -53,7 +53,7 @@ describe("the toolbar of a route", () => {
   });
 
   it("has a search for ⌘F on each of them, or opens Browse for it", () => {
-    for (const name of ["decks", "browse", "stats"] as const) expect(searchesInBrowse({ name } as Route), name).toBe(false);
+    for (const name of ["decks", "browse", "stats", "deck-options"] as const) expect(searchesInBrowse({ name } as Route), name).toBe(false);
     // Here the toolbar's own search field hears it.
     expect(searchesInBrowse({ name: "plugins" })).toBe(false);
     // And here there is none, so the search is Browse's.

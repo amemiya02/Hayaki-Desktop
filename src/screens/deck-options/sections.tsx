@@ -30,6 +30,7 @@ import {
   Section,
   SelectField,
   StepsField,
+  stripTrailingUnit,
   Switch,
   type NumberFieldProps,
   type RowProps,
@@ -95,9 +96,10 @@ function NumberRow({
   messages,
   ...field
 }: Omit<NumberFieldProps, "label"> & { label: string; help: string } & Pick<RowProps, "onRestore" | "changed" | "messages">) {
+  const cleanLabel = stripTrailingUnit(label, field.unit);
   return (
-    <Row label={label} name={label} help={help} onRestore={onRestore} changed={changed} messages={messages}>
-      <NumberField label={label} value={value} onChange={onChange} {...field} />
+    <Row label={cleanLabel} name={cleanLabel} help={help} onRestore={onRestore} changed={changed} messages={messages}>
+      <NumberField label={cleanLabel} value={value} onChange={onChange} {...field} />
     </Row>
   );
 }
@@ -128,6 +130,7 @@ export function TabbedNumberRow({
   update,
   kind,
   label,
+  hint,
   help,
   defaultValue,
   messages,
@@ -136,6 +139,7 @@ export function TabbedNumberRow({
 }: SectionProps & {
   kind: TabbedKind;
   label: string;
+  hint?: RowProps["hint"];
   help: string;
   defaultValue: number;
   messages?: (w.Warning | null)[];
@@ -151,6 +155,7 @@ export function TabbedNumberRow({
     <Row
       label={label}
       name={label}
+      hint={hint}
       help={help}
       messages={messages}
       changed={tabbedChanged(state, saved, kind)}

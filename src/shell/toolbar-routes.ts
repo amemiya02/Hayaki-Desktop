@@ -9,10 +9,10 @@ import type { Route } from "@/lib/nav";
  * once it has loaded, so the toolbar never shows one set of items and then
  * another.
  */
-const OWN_ITEMS: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "change-notetype"]);
+const OWN_ITEMS: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "change-notetype", "deck-options"]);
 
 /** Those of them with a search of their own for ⌘F. On the others it opens Browse, at its search field. */
-const OWN_SEARCH: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats"]);
+const OWN_SEARCH: ReadonlySet<Route["name"]> = new Set<Route["name"]>(["decks", "browse", "stats", "deck-options"]);
 
 /** Settings, Add and the old Deck overview are not pages: a stray route to one shows Decks. */
 const shown = ({ name }: Route): Route["name"] => (name === "deck" || name === "settings" || name === "add" ? "decks" : name);

@@ -2,7 +2,7 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** The grouped rows and compact controls the Deck options screen is built from. */
-import { AlertTriangle, Globe, Info, RotateCcw } from "lucide-react";
+import { AlertTriangle, CircleHelp, Globe, Info, RotateCcw } from "lucide-react";
 import { Popover } from "radix-ui";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
@@ -26,7 +26,7 @@ const SectionTitle = createContext("");
 export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     // Gone with its last option. The scroll margin keeps a jump to it clear of the bar over a narrow page.
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 @min-[960px]:scroll-mt-8 [&:not(:has([data-option]:not([hidden])))]:hidden">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 @min-[960px]:scroll-mt-6 [&:not(:has([data-option]:not([hidden])))]:hidden">
       <h2 id={`${id}-title`} tabIndex={-1} className={groupTitle}>
         {title}
       </h2>
@@ -56,6 +56,8 @@ export interface RowProps {
   label: ReactNode;
   /** Plain-text name, for the help button and the control's accessible name. */
   name: string;
+  /** Secondary line under the label, such as a workload estimate or optimiser result. */
+  hint?: ReactNode;
   help?: string;
   /** The option applies to the whole collection, not only this preset. */
   global?: boolean;
@@ -73,6 +75,13 @@ export interface RowProps {
 /** Beside tabs on a narrow page a number field leaves the room that it does not need to the row's label. */
 const fieldWidths = "@max-[680px]:[&_[role=radiogroup]~label:has([role=spinbutton])]:min-w-28";
 
+/** Drops a trailing parenthetical unit from a label when the field already shows that unit. */
+export function stripTrailingUnit(label: string, unit?: string): string {
+  if (!unit) return label;
+  const escaped = unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return label.replace(new RegExp(`\\s*[（(]\\s*${escaped}\\s*[）)]\\s*$`, "i"), "");
+}
+
 /** A label that ends in brackets and needs two lines breaks before them, not inside. */
 function LabelText({ text }: { text: string }) {
   const [, name, brackets] = /^(.+?)([（(][^（()）]+[）)])$/.exec(text) ?? [];
@@ -85,27 +94,36 @@ function LabelText({ text }: { text: string }) {
   );
 }
 
-export function Row({ label, name, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
+export function Row({ label, name, hint, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
     <Option words={[name, help ? helpPlain(help) : ""]}>
-      <div className="flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5 @max-[680px]:gap-x-2">
-        <div className="relative flex min-w-[100px] flex-1 items-center gap-1">
-          {changed && <ChangedMark />}
-          {typeof label === "string" ? (
-            <label htmlFor={id} className="text-control text-ink">
-              <LabelText text={label} />
-            </label>
-          ) : (
-            <div className="text-control text-ink">{label}</div>
-          )}
-          {global && <GlobalMark />}
-          {help && <HelpButton title={name} text={help} />}
+      <div className="group/row flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5 @max-[680px]:gap-x-2">
+        <div className="min-w-[100px] flex-1">
+          <div className="relative flex items-center gap-1">
+            {changed && <ChangedMark />}
+            {typeof label === "string" ? (
+              <label
+                htmlFor={help ? undefined : id}
+                onPointerDown={help ? (e) => { if (helpOpen) e.preventDefault(); } : undefined}
+                onClick={help ? () => setHelpOpen((o) => !o) : undefined}
+                className="text-control font-normal text-ink"
+              >
+                <LabelText text={label} />
+              </label>
+            ) : (
+              <div className="text-control font-normal text-ink">{label}</div>
+            )}
+            {global && <GlobalMark />}
+            {help && <HelpButton title={name} text={help} open={helpOpen} onOpenChange={setHelpOpen} />}
+          </div>
+          {hint && <div className="mt-0.5 text-pretty text-caption text-ink-2">{hint}</div>}
         </div>
         {(children || onRestore) && (
           <div className={cn("ms-auto flex items-center gap-1.5", fieldWidths)}>
             {onRestore && (
               <IconButton label={tr("deck-config-revert-button-tooltip")} size="sm" onClick={onRestore} className="text-ink-3">
-                <RotateCcw />
+                <RotateCcw className="!size-3.5" />
               </IconButton>
             )}
             {children}
@@ -195,16 +213,32 @@ export function HelpText({ text }: { text: string }) {
   );
 }
 
-export function HelpButton({ title, text }: { title: string; text: string }) {
+export function HelpButton({
+  title,
+  text,
+  open,
+  onOpenChange,
+}: {
+  title: string;
+  text: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <button
           type="button"
           aria-label={td("about", { setting: title })}
-          className="inline-grid size-6 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink"
+          className={cn(
+            "inline-grid size-6 shrink-0 place-items-center rounded-[6px] text-ink-3 opacity-55",
+            "transition-[opacity,background-color,color] duration-[var(--dur-fast)]",
+            "group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+            "hover:bg-hover hover:text-ink hover:opacity-100 focus-visible:opacity-100",
+            "data-[state=open]:bg-selected data-[state=open]:text-ink data-[state=open]:opacity-100",
+          )}
         >
-          <Info className="size-3.5" />
+          <CircleHelp className="size-3.5" />
         </button>
       </Popover.Trigger>
       <PopoverContent

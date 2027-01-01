@@ -3,23 +3,25 @@
 
 /**
  * Deck options, rebuilt natively from Anki's Svelte page
- * (ts/routes/deck-options): a preset switcher, every option grouped as Anki
- * groups them, and one save bar.
+ * (ts/routes/deck-options): Deck, preset and Save in the toolbar, every option
+ * grouped as Anki groups them, with a section rail and live filter.
  */
-import { ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Copy, FolderTree, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
+import { EmptyState } from "@/components/empty-state";
 import { Keys } from "@/components/keys";
-import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { PopUpButton, ToolbarButton } from "@/components/toolbar";
+import { Button, cn, Dialog, LateSpinner, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
-import { isComposing } from "@/lib/dom";
+import { errorMessage, isComposing } from "@/lib/dom";
 import { tr, t } from "@/lib/i18n";
 import { setLeaveGuard, useNav } from "@/lib/nav";
 import { td } from "@/lib/strings/deck-options";
+import { ToolbarItems, usePageTitle } from "@/shell/toolbar-slot";
 
 import { HelpText, OptionFilter } from "./controls";
 import { FsrsSection } from "./FsrsSection";
@@ -81,6 +83,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [allProgress, setAllProgress] = useState<ComputeParamsProgress | undefined>();
+  const filterField = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -91,7 +94,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
       setState(initial);
       setLoaded({ state: initial, original: snapshot(initial) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
   }, [deckId]);
 
@@ -155,7 +158,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         leaveNow();
       }
     } catch (e) {
-      if (!isInterrupted(e)) toast.error(e instanceof Error ? e.message : String(e));
+      if (!isInterrupted(e)) toast.error(errorMessage(e));
     } finally {
       setSaving(null);
     }
@@ -171,37 +174,45 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
     }
   };
 
-  // Ctrl+Enter saves, as in Anki.
+  // Ctrl+Enter saves, as in Anki; Ctrl/Cmd+F focuses the options filter.
   const saveRef = useRef(save);
   saveRef.current = save;
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !document.querySelector("[role=dialog]")) {
+      if (document.querySelector("[role=dialog]")) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key === "Enter") {
         e.preventDefault();
         void saveRef.current(UpdateDeckConfigsMode.NORMAL);
+      } else if (mod && !e.shiftKey && !e.altKey && !(e.ctrlKey && e.metaKey) && e.key.toLowerCase() === "f") {
+        if (!filterField.current) return;
+        e.preventDefault();
+        filterField.current.focus();
+        filterField.current.select();
       }
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  if (error) return <LoadError title={td("loadFailed")} error={error} onRetry={() => void load()} onClose={back} />;
+  const parts = state ? state.deckName.split("::") : null;
+  const pageTitle = parts ? parts[parts.length - 1] : undefined;
+  const defaultSubtitle = parts ? (parts.length > 1 ? parts.slice(0, -1).join("\u2009::\u2009") : tr("deck-config-title")) : null;
+  const savingText =
+    saving === "optimize-all"
+      ? [td("optimizingAll"), progressText(allProgress)].filter(Boolean).join(" ")
+      : saving === "save"
+        ? td("saving")
+        : null;
 
-  if (!state || !loaded) {
-    return (
-      <div className="grid h-full place-items-center" aria-busy="true">
-        <div className="flex items-center gap-2 text-control text-ink-3">
-          <Spinner />
-          {t("common.loading")}
-        </div>
-      </div>
-    );
-  }
-
-  const notify = (text: string) => setNotice(text);
-  const sectionProps = { state, saved: loaded.state, update };
+  usePageTitle({
+    title: pageTitle,
+    subtitle: savingText ?? defaultSubtitle,
+    edited: !!state && !saving && dirty,
+  });
 
   const askRemove = () => {
+    if (!state) return;
     const prefix = removalForcesFullSync(state) ? tr("deck-config-will-require-full-sync") + " " : "";
     setConfirm({
       title: tr("deck-config-remove-group"),
@@ -230,19 +241,126 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
     });
   };
 
+  const presets = state ? presetList(state) : null;
+  const current = presets && state ? presets[state.selected] : null;
+  const ready = !!state && !!loaded && !error;
+
+  const toolbar = (
+    <ToolbarItems>
+      {state && presets && current && (
+        <>
+          <Menu>
+            <MenuTrigger asChild>
+              <PopUpButton
+                label={td("preset")}
+                value={current.name}
+                disabled={!!saving}
+                aria-label={`${td("preset")}: ${current.name}`}
+                title={`${current.name} · ${tr("deck-config-used-by-decks", { decks: current.useCount })}`}
+                className="max-w-[220px] max-[999px]:max-w-[120px]"
+              />
+            </MenuTrigger>
+            <MenuContent sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[280px]">
+              {presets.map((entry) => (
+                <MenuCheckItem key={`${entry.index}-${entry.name}`} choice checked={entry.index === state.selected} onSelect={() => update((s) => selectPreset(s, entry.index))}>
+                  <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                  <span className="tabular shrink-0 ps-4 text-caption text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
+                </MenuCheckItem>
+              ))}
+            </MenuContent>
+          </Menu>
+          <Menu>
+            <MenuTrigger asChild>
+              <ToolbarButton iconOnly label={td("presetActions")} disabled={!!saving}>
+                <MoreHorizontal />
+              </ToolbarButton>
+            </MenuTrigger>
+            <MenuContent sideOffset={8}>
+              <MenuItem onSelect={() => setNamePrompt({ kind: "add", value: "" })}>
+                <Plus />
+                {tr("deck-config-add-group")}
+              </MenuItem>
+              <MenuItem onSelect={() => setNamePrompt({ kind: "clone", value: currentPreset(state).name })}>
+                <Copy />
+                {tr("deck-config-clone-group")}
+              </MenuItem>
+              <MenuItem onSelect={() => setNamePrompt({ kind: "rename", value: currentPreset(state).name })}>
+                <Pencil />
+                {tr("deck-config-rename-group")}
+              </MenuItem>
+              <MenuItem onSelect={askRemove} danger disabled={isDefaultPresetSelected(state)}>
+                <Trash2 />
+                {tr("deck-config-remove-group")}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem onSelect={() => void save(UpdateDeckConfigsMode.APPLY_TO_CHILDREN)}>
+                <FolderTree />
+                {tr("deck-config-save-to-all-subdecks")}
+              </MenuItem>
+              {state.fsrs && (
+                <MenuItem onSelect={() => void optimizeAll()}>
+                  <RefreshCw />
+                  {tr("deck-config-save-and-optimize")}
+                </MenuItem>
+              )}
+            </MenuContent>
+          </Menu>
+        </>
+      )}
+      {saving === "optimize-all" ? (
+        <ToolbarButton onClick={() => void core.setWantsAbort()}>{tr("actions-cancel")}</ToolbarButton>
+      ) : (
+        dirty && (
+          <ToolbarButton disabled={!!saving} onClick={() => void leave()}>
+            {tr("actions-discard")}
+          </ToolbarButton>
+        )
+      )}
+      <ToolbarButton
+        prominent
+        label={tr("deck-config-save-button")}
+        keys="Ctrl+Enter"
+        busy={!!saving}
+        disabled={!ready || !(dirty || typing) || !!saving}
+        onClick={() => void save(UpdateDeckConfigsMode.NORMAL)}
+      >
+        {tr("deck-config-save-button")}
+      </ToolbarButton>
+    </ToolbarItems>
+  );
+
+  if (error) {
+    return (
+      <>
+        {toolbar}
+        <LoadError title={td("loadFailed")} error={error} onRetry={() => void load()} onClose={back} />
+      </>
+    );
+  }
+
+  if (!state || !loaded) {
+    return (
+      <>
+        {toolbar}
+        <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+          <LateSpinner className="size-5" />
+        </div>
+      </>
+    );
+  }
+
+  const notify = (text: string) => setNotice(text);
+  const sectionProps = { state, saved: loaded.state, update };
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <Header
-        state={state}
-        onSelect={(index) => update((s) => selectPreset(s, index))}
-        onAdd={() => setNamePrompt({ kind: "add", value: "" })}
-        onClone={() => setNamePrompt({ kind: "clone", value: currentPreset(state).name })}
-        onRename={() => setNamePrompt({ kind: "rename", value: currentPreset(state).name })}
-        onRemove={askRemove}
-        onSaveToSubdecks={() => void save(UpdateDeckConfigsMode.APPLY_TO_CHILDREN)}
-      />
+      {toolbar}
+      {/* The toolbar's subtitle is no live region. */}
+      <span role="status" className="sr-only">
+        {savingText}
+      </span>
 
-      <Body onTyping={setTyping}>
+      <Body onTyping={setTyping} filterField={filterField}>
         <DailyLimitsSection {...sectionProps} />
         <NewCardsSection {...sectionProps} />
         <LapsesSection {...sectionProps} />
@@ -255,43 +373,6 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         <EasyDaysSection {...sectionProps} />
         <AdvancedSection {...sectionProps} />
       </Body>
-
-      <footer className="flex h-[56px] shrink-0 items-center gap-3 border-t border-line bg-bg px-5">
-        <div className="me-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
-          {saving ? (
-            <>
-              <Spinner />
-              {saving === "optimize-all" ? (
-                <span className="tabular">
-                  {td("optimizingAll")} {progressText(allProgress)}
-                </span>
-              ) : (
-                td("saving")
-              )}
-            </>
-          ) : (
-            dirty && (
-              <>
-                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                {t("common.edited")}
-              </>
-            )
-          )}
-        </div>
-        {saving === "optimize-all" && <Button onClick={() => void core.setWantsAbort()}>{tr("actions-cancel")}</Button>}
-        <Button onClick={() => void leave()} disabled={!!saving}>
-          {dirty ? tr("actions-discard") : tr("actions-close")}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={!(dirty || typing) || !!saving}
-          onClick={() => void save(UpdateDeckConfigsMode.NORMAL)}
-          title={withChord(tr("deck-config-save-button"), "Ctrl+Enter")}
-        >
-          {tr("deck-config-save-button")}
-          <Keys keys="Ctrl+Enter" onAccent />
-        </Button>
-      </footer>
 
       <Dialog
         open={namePrompt !== null}
@@ -364,92 +445,6 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
   );
 }
 
-/* ------------------------------ Header ------------------------------ */
-
-function Header({
-  state,
-  onSelect,
-  onAdd,
-  onClone,
-  onRename,
-  onRemove,
-  onSaveToSubdecks,
-}: {
-  state: OptionsState;
-  onSelect: (index: number) => void;
-  onAdd: () => void;
-  onClone: () => void;
-  onRename: () => void;
-  onRemove: () => void;
-  onSaveToSubdecks: () => void;
-}) {
-  const list = presetList(state);
-  const current = list[state.selected];
-  const parts = state.deckName.split("::");
-  return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-3">
-      <div className="min-w-0 flex-1">
-        {parts.length > 1 && <p className="truncate text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
-        <h2 className="truncate text-title font-semibold text-ink" title={state.deckName}>
-          {parts[parts.length - 1]}
-        </h2>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="text-caption text-ink-3">{td("preset")}</span>
-        <Menu>
-          <MenuTrigger asChild>
-            <Button className="max-w-[360px] justify-between" aria-label={`${td("preset")}: ${current.name}`}>
-              <span className="truncate">{current.name}</span>
-              <span className="tabular shrink-0 text-caption font-normal text-ink-3">
-                {tr("deck-config-used-by-decks", { decks: current.useCount })}
-              </span>
-              <ChevronDown className="text-ink-3" />
-            </Button>
-          </MenuTrigger>
-          <MenuContent sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[280px]">
-            {list.map((entry) => (
-              <MenuCheckItem key={`${entry.index}-${entry.name}`} choice checked={entry.index === state.selected} onSelect={() => onSelect(entry.index)}>
-                <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                <span className="tabular shrink-0 ps-4 text-caption text-ink-3">{tr("deck-config-used-by-decks", { decks: entry.useCount })}</span>
-              </MenuCheckItem>
-            ))}
-          </MenuContent>
-        </Menu>
-        <Menu>
-          <MenuTrigger asChild>
-            <IconButton label={td("presetActions")} variant="secondary">
-              <MoreHorizontal />
-            </IconButton>
-          </MenuTrigger>
-          <MenuContent sideOffset={8}>
-            <MenuItem onSelect={onAdd}>
-              <Plus />
-              {tr("deck-config-add-group")}
-            </MenuItem>
-            <MenuItem onSelect={onClone}>
-              <Copy />
-              {tr("deck-config-clone-group")}
-            </MenuItem>
-            <MenuItem onSelect={onRename}>
-              <Pencil />
-              {tr("deck-config-rename-group")}
-            </MenuItem>
-            <MenuItem onSelect={onRemove} danger disabled={isDefaultPresetSelected(state)}>
-              <Trash2 />
-              {tr("deck-config-remove-group")}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem onSelect={onSaveToSubdecks}>
-              <FolderTree />
-              {tr("deck-config-save-to-all-subdecks")}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-      </div>
-    </div>
-  );
-}
-
 /* ------------------------------ Body and contents ------------------------------ */
 
 /** While a jump scrolls, its scroll events come closer together than this. */
@@ -459,15 +454,15 @@ const JUMP_GAP_MS = 150;
 const distanceTo = (section: HTMLElement, page: HTMLElement) =>
   section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop) - page.getBoundingClientRect().top;
 
-function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; children: ReactNode }) {
+function Body({ onTyping, filterField, children }: { onTyping: (typing: boolean) => void; filterField: RefObject<HTMLInputElement | null>; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const filterField = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState("");
   const [shown, setShown] = useState(sectionTitles);
   const [reached, setReached] = useState("");
   const jumping = useRef<Jump | null>(null);
-  const active = shown.find(({ id }) => id === reached) ?? shown[0];
+  const activeIndex = Math.max(0, shown.findIndex(({ id }) => id === reached));
+  const active = shown[activeIndex];
 
   // Each row decides whether the filter leaves it, so the page tells which sections have one.
   useLayoutEffect(() => {
@@ -535,11 +530,11 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
 
   return (
     <div ref={scroller} className="@container min-h-0 flex-1 basis-0 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1000px] flex-col gap-6 px-6 pb-16 @min-[960px]:grid @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:gap-10 @min-[960px]:px-8 @min-[960px]:pt-8">
+      <div className="flex max-w-[1048px] flex-col gap-6 px-6 pb-16 pt-6 @min-[960px]:grid @min-[960px]:grid-cols-[176px_minmax(0,1fr)] @min-[960px]:gap-10">
         {/* A bar over a narrow page, a column beside a wide one. */}
         <nav
           aria-label={td("onThisPage")}
-          className="sticky top-0 z-10 -mx-6 flex items-center gap-2 border-b border-line bg-bg px-6 py-2 @min-[960px]:top-8 @min-[960px]:mx-0 @min-[960px]:block @min-[960px]:self-start @min-[960px]:border-0 @min-[960px]:p-0"
+          className="sticky top-0 z-10 -mx-6 -mt-6 flex items-center gap-2 border-b border-line bg-bg px-6 py-2 @min-[960px]:top-6 @min-[960px]:m-0 @min-[960px]:block @min-[960px]:self-start @min-[960px]:border-0 @min-[960px]:p-0"
         >
           {active && (
             // A menu: a pop-up field says nothing when the section it already shows is chosen, to go back to its top.
@@ -576,46 +571,76 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
               spellCheck={false}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && !isComposing(e.nativeEvent) && search("")}
-              className="ps-8"
+              className={filter ? "ps-8 pe-7" : "ps-8 pe-11"}
             />
+            {filter ? (
+              <button
+                type="button"
+                aria-label={tr("browsing-empty-clear-search")}
+                onClick={() => {
+                  search("");
+                  filterField.current?.focus();
+                }}
+                className="absolute end-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-[6px] text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink"
+              >
+                <X className="size-3" />
+              </button>
+            ) : (
+              <Keys keys="Ctrl+F" className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2" />
+            )}
           </div>
-          <ul className="hidden space-y-px @min-[960px]:block">
-            {shown.map(({ id, title }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={active?.id === id ? "location" : undefined}
-                  onClick={() => jump(id)}
-                  className={cn(
-                    "w-full truncate rounded-[7px] px-2.5 py-1.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
-                    active?.id === id ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
-                  )}
-                >
-                  {title}
-                </button>
-              </li>
-            ))}
+          <ul className="relative hidden flex-col gap-px @min-[960px]:flex">
+            {active && (
+              <li
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-[30px] rounded-[7px] bg-selected transition-transform duration-[var(--dur-quick)] ease-standard"
+                style={{ transform: `translateY(${activeIndex * 31}px)` }}
+              />
+            )}
+            {shown.map(({ id, title }) => {
+              const current = active?.id === id;
+              return (
+                <li key={id} className="relative">
+                  <button
+                    type="button"
+                    aria-current={current ? "location" : undefined}
+                    onClick={() => jump(id)}
+                    className={cn(
+                      "flex h-[30px] w-full items-center truncate rounded-[7px] px-2.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
+                      current ? "font-medium text-ink" : "font-normal text-ink-2 hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    <span className="truncate">{title}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </nav>
         <div
-          className="flex min-w-0 max-w-[720px] flex-col gap-8 [&_h2]:outline-none"
+          className="flex min-w-0 max-w-[784px] flex-col gap-8 [&_h2]:outline-none"
           // React hands on the events of the simulator's fields too, but those are in a dialog, not in the page, and are no options.
           onInput={(e) => e.currentTarget.contains(e.target as Node) && onTyping(true)}
           onBlur={() => onTyping(false)}
         >
           <OptionFilter.Provider value={filter}>{children}</OptionFilter.Provider>
           {!active && (
-            <div role="status" className="grid justify-items-center gap-3 py-16 text-control text-ink-2">
-              <p className="max-w-full text-center break-words">{td("filterNone", { filter })}</p>
-              <Button
-                size="sm"
-                onClick={() => {
-                  search("");
-                  filterField.current?.focus();
-                }}
-              >
-                {tr("browsing-empty-clear-search")}
-              </Button>
+            <div role="status" className="min-h-[260px]">
+              <EmptyState
+                icon={Search}
+                title={td("filterNone", { filter })}
+                actions={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      search("");
+                      filterField.current?.focus();
+                    }}
+                  >
+                    {tr("browsing-empty-clear-search")}
+                  </Button>
+                }
+              />
             </div>
           )}
         </div>
