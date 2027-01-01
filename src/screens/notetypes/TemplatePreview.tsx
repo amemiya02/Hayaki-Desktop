@@ -2,26 +2,27 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** The live preview beside the Card Template editor. */
-import { AlertTriangle, Info, SlidersHorizontal } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { AlertTriangle, Info } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
-import { cn, IconButton, Menu, MenuCheckItem, MenuContent, MenuTrigger, popoverSurface, Segmented, Spinner } from "@/components/ui";
+import { Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { AVTag } from "@/lib/anki/proto/anki/card_rendering_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
+import { errorMessage } from "@/lib/dom";
 import { direction, firstLanguage, tr } from "@/lib/i18n";
 import { cardFrameVars, usePrefs } from "@/lib/prefs";
 import { tn } from "@/lib/strings/notetypes";
 import { playTags, stopAudio } from "@/lib/study/audio";
 import { useResolvedAppearance } from "@/lib/useAppearance";
-import { SelectField } from "@/screens/deck-options/controls";
 
 import type { Loaded } from "./Editor";
 import { addedFields, isCloze } from "./model";
-import { bodyClass, clozeNumbers, flattenNodes, playButtons, templateForPreview, typeAnswerPreview } from "./preview";
+import { bodyClass, flattenNodes, parsePreviewError, playButtons, templateForPreview, typeAnswerPreview, type PreviewError } from "./preview";
 
-type Side = "question" | "answer";
+export type PreviewSide = "question" | "answer";
 
 interface Rendered {
   html: string;
@@ -30,19 +31,34 @@ interface Rendered {
   av: AVTag[];
 }
 
-export function TemplatePreview({ working, loaded, index, initialSide }: { working: Notetype; loaded: Loaded; index: number; initialSide: Side }) {
+/** How long typing pauses before a template error strip appears, so half-written tags never flash. */
+const RENDER_DELAY_MS = 200;
+const ERROR_DELAY_MS = 600;
+
+export function TemplatePreview({
+  working,
+  loaded,
+  index,
+  side,
+  onSide,
+  fillEmpty,
+  night,
+  clozeNumber,
+}: {
+  working: Notetype;
+  loaded: Loaded;
+  index: number;
+  side: PreviewSide;
+  onSide: (side: PreviewSide) => void;
+  fillEmpty: boolean;
+  night: boolean;
+  clozeNumber: number;
+}) {
   const theme = usePrefs((s) => s.theme);
   const resolved = useResolvedAppearance();
-  const [side, setSide] = useState<Side>(initialSide);
-  const [fillEmpty, setFillEmpty] = useState(!loaded.realNote);
-  const [night, setNight] = useState(resolved !== "light");
   const cloze = isCloze(working);
-  const numbers = useMemo(() => clozeNumbers(loaded.note.fields), [loaded.note]);
-  const [clozeNumber, setClozeNumber] = useState(numbers[0]);
   const [rendered, setRendered] = useState<Rendered | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => setSide(initialSide), [initialSide]);
+  const [error, setError] = useState<PreviewError | null>(null);
 
   const template = working.templates[index];
   const css = working.config?.css ?? "";
@@ -52,7 +68,9 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
 
   useEffect(() => {
     let cancelled = false;
-    // Wait for typing to pause, as clayout does.
+    let errorTimer: ReturnType<typeof setTimeout> | undefined;
+    const started = performance.now();
+    // Wait for typing to pause, as clayout does; errors wait a full 600ms without a key.
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -75,13 +93,19 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
           setRendered({ html: playButtons(html, tr("actions-replay-audio")), css, bodyClass: bodyClass(cardOrd, night), av: extracted.avTags });
           setError(null);
         } catch (e) {
-          if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+          if (cancelled) return;
+          const parsed = parsePreviewError(errorMessage(e));
+          const remaining = Math.max(0, ERROR_DELAY_MS - (performance.now() - started));
+          errorTimer = setTimeout(() => {
+            if (!cancelled) setError(parsed);
+          }, remaining);
         }
       })();
-    }, 200);
+    }, RENDER_DELAY_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      if (errorTimer !== undefined) clearTimeout(errorTimer);
     };
     // `working` is read through templateKey and css to avoid needless renders.
   }, [templateKey, css, side, fillEmpty, night, cardOrd, index, loaded]);
@@ -105,71 +129,51 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
   const notice = added.length ? tn("previewNewFields") : !loaded.realNote ? tn("previewExample") : null;
 
   return (
-    <section aria-label={tr("card-templates-preview-box")} className="flex min-h-0 flex-col gap-2 px-5 pb-4 pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          label={tn("previewSide")}
-          value={side}
-          options={[
-            { value: "question", label: tr("card-templates-front-preview") },
-            { value: "answer", label: tr("card-templates-back-preview") },
-          ]}
-          onChange={setSide}
-        />
-        {cloze && numbers.length > 1 && (
-          <SelectField
-            label={tn("clozeCard")}
-            value={clozeNumber}
-            choices={numbers.map((n) => ({ value: n, label: tr("card-templates-card", { val: n }) }))}
-            onChange={setClozeNumber}
+    <section aria-label={tr("card-templates-preview-box")} className="flex min-h-0 flex-col gap-2 px-6 py-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-line bg-canvas">
+        <div className="relative min-h-0 flex-1">
+          <CardFrame
+            content={content}
+            className="size-full border-0"
+            title={tr("card-templates-preview-box")}
+            onCommand={(cmd) => {
+              if (cmd === "ans") onSide("answer");
+              else if (cmd.startsWith("play:") && rendered) {
+                const tag = rendered.av[Number(cmd.split(":")[2])];
+                if (tag) void playTags([tag]);
+              }
+            }}
           />
-        )}
-        <Menu>
-          <MenuTrigger asChild>
-            <IconButton label={tr("card-templates-preview-settings")} className="ms-auto">
-              <SlidersHorizontal />
-            </IconButton>
-          </MenuTrigger>
-          <MenuContent>
-            <MenuCheckItem checked={fillEmpty} onSelect={() => setFillEmpty(!fillEmpty)}>
-              {tr("card-templates-fill-empty")}
-            </MenuCheckItem>
-            <MenuCheckItem checked={night} onSelect={() => setNight(!night)}>
-              {tr("card-templates-night-mode")}
-            </MenuCheckItem>
-          </MenuContent>
-        </Menu>
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[12px] border border-line bg-canvas">
-        <CardFrame
-          content={content}
-          className="size-full border-0"
-          title={tr("card-templates-preview-box")}
-          onCommand={(cmd) => {
-            if (cmd === "ans") setSide("answer");
-            else if (cmd.startsWith("play:") && rendered) {
-              const tag = rendered.av[Number(cmd.split(":")[2])];
-              if (tag) void playTags([tag]);
-            }
-          }}
-        />
-        {!rendered && !error && (
-          <div className="absolute inset-0 grid place-items-center">
-            <Spinner className="size-5" />
-          </div>
-        )}
+          {!rendered && !error && (
+            <div className="absolute inset-0 grid place-items-center">
+              <Spinner className="size-5" />
+            </div>
+          )}
+        </div>
         {error && (
-          <div
-            role="alert"
-            className={cn(
-              popoverSurface,
-              "absolute inset-x-2 bottom-2 z-auto flex items-start gap-2 px-3 py-2 text-caption text-danger",
-            )}
-          >
-            <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-            <span className="selectable min-w-0 break-words">
-              <span className="font-medium">{tn("previewFailed")}</span> {error}
-            </span>
+          <div role="alert" className="flex shrink-0 items-start gap-2 border-t border-line bg-raised px-3 py-2 text-caption">
+            <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-danger" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium text-ink">{error.headline || tn("previewFailed")}</p>
+              {(error.detail || error.link) && (
+                <div className="flex items-baseline gap-2 text-ink-2">
+                  {error.detail && (
+                    <span className="selectable min-w-0 flex-1 truncate" title={error.detail}>
+                      {error.detail}
+                    </span>
+                  )}
+                  {error.link && (
+                    <button
+                      type="button"
+                      onClick={() => void openUrl(error.link!.href)}
+                      className="shrink-0 rounded-[5px] font-medium text-accent-ink hover:underline"
+                    >
+                      {error.link.label}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

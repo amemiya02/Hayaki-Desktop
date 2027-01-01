@@ -83,3 +83,53 @@ export function playButtons(text: string, label: string): string {
 export function bodyClass(cardOrd: number, night: boolean): string {
   return [`card`, `card${cardOrd + 1}`, night ? "nightMode night_mode" : ""].filter(Boolean).join(" ");
 }
+
+export interface PreviewError {
+  headline: string;
+  detail?: string;
+  link?: { href: string; label: string };
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
+    if (body[0] === "#") {
+      const code = body[1]?.toLowerCase() === "x" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITIES[body.toLowerCase()] ?? whole;
+  });
+}
+
+function stripTags(html: string): string {
+  return decodeEntities(html.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Turns Anki's template error HTML (`{header}<br>{details}<br><a href='…'>More</a>`)
+ * into plain text lines and an optional safe http(s) link.
+ */
+export function parsePreviewError(raw: string): PreviewError {
+  let link: PreviewError["link"];
+  const withoutLinks = raw.replace(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi, (_, d?: string, s?: string, body = "") => {
+    const href = decodeEntities((d ?? s ?? "").trim());
+    const label = stripTags(body);
+    if (!link && /^https?:\/\//i.test(href) && label) link = { href, label };
+    return "";
+  });
+  const lines = withoutLinks
+    .split(/<br\s*\/?>|\r?\n/i)
+    .map(stripTags)
+    .filter(Boolean);
+  const headline = lines[0] ?? stripTags(raw);
+  const detail = lines.length > 1 ? lines.slice(1).join(" ") : undefined;
+  return { headline, ...(detail ? { detail } : {}), ...(link ? { link } : {}) };
+}

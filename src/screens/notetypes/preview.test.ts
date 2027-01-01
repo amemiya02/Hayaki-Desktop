@@ -8,7 +8,7 @@ import { NotetypeSchema } from "@/lib/anki/proto/anki/notetypes_pb";
 
 import { fieldContext, fieldOptions } from "./completion";
 import { renameField } from "./model";
-import { bodyClass, clozeNumbers, playButtons, templateForPreview, typeAnswerPreview } from "./preview";
+import { bodyClass, clozeNumbers, parsePreviewError, playButtons, templateForPreview, typeAnswerPreview } from "./preview";
 
 test("typing boxes show an example, and extra ones a warning", () => {
   const q = typeAnswerPreview("a [[type:Back]] b [[type:Other]]", "question", "", "W");
@@ -45,4 +45,28 @@ test("completion finds the name being typed inside {{ }}", () => {
   expect(fieldContext("{{text:B", "")).toEqual({ from: 7, typed: "B", closed: false });
   expect(fieldContext("{{Front}} x", "")).toBeNull();
   expect(fieldOptions(["Front", "Back"], "f", false).map((o) => o.label)).toEqual(["Front", "FrontSide"]);
+});
+
+test("turns core template error HTML into plain text and a safe More link", () => {
+  const raw =
+    "Front template has a problem:<br>Found &#x27;{{Bad}}&#x27;, but there is no field called &#x27;Bad&#x27;<br><a href='https://docs.ankiweb.net/templates/errors.html'>More information</a>";
+  expect(parsePreviewError(raw)).toEqual({
+    headline: "Front template has a problem:",
+    detail: "Found '{{Bad}}', but there is no field called 'Bad'",
+    link: { href: "https://docs.ankiweb.net/templates/errors.html", label: "More information" },
+  });
+
+  const zh =
+    "正面模板有问题：<br>找不到 &lt;字段&gt; &amp; &quot;Foo&quot;<br><a href=\"https://docs.ankiweb.net/templates/errors.html\">更多信息</a>";
+  expect(parsePreviewError(zh)).toEqual({
+    headline: "正面模板有问题：",
+    detail: '找不到 <字段> & "Foo"',
+    link: { href: "https://docs.ankiweb.net/templates/errors.html", label: "更多信息" },
+  });
+
+  expect(parsePreviewError("Something failed")).toEqual({ headline: "Something failed" });
+
+  expect(parsePreviewError("Problem<br><a href='javascript:alert(1)'>Bad</a>")).toEqual({
+    headline: "Problem",
+  });
 });

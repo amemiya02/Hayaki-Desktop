@@ -7,12 +7,12 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, cn, IconButton, NumberField, TextField } from "@/components/ui";
+import { groupBox, groupTitle, SettingsRow, SettingsSection } from "@/components/settings";
+import { Button, cn, IconButton, NumberField, Switch, TextField } from "@/components/ui";
 import { displayChord } from "@/lib/chord";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { tr } from "@/lib/i18n";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
-import { Row, Section, Switch } from "@/screens/deck-options/controls";
 
 import { NameDialog } from "./dialogs";
 import { fieldDrag } from "./field-drag";
@@ -23,11 +23,15 @@ type Prompt = { kind: "add" } | { kind: "rename"; index: number };
 export function FieldsTab({
   working,
   noteCount,
+  dirty,
+  fullSync,
   update,
 }: {
   working: Notetype;
   original: Notetype;
   noteCount: number;
+  dirty: boolean;
+  fullSync: boolean;
   update: (fn: (nt: Notetype) => Notetype) => void;
 }) {
   const [selected, setSelected] = useState(0);
@@ -118,24 +122,30 @@ export function FieldsTab({
 
   const set = (fn: Parameters<typeof updateField>[2]) => update((nt) => updateField(nt, index, fn));
   const config = field?.config;
+  const changeNote = [
+    dirty && noteCount > 0 ? tr("card-templates-changes-will-affect-notes", { count: noteCount }) : null,
+    dirty && fullSync ? tn("fullSyncNotice") : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="@container h-full overflow-y-auto">
-      <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-8 px-8 pb-16 pt-6 @min-[760px]:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid max-w-[768px] grid-cols-1 gap-6 px-6 pb-16 pt-6 @min-[700px]:grid-cols-[248px_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h3 className="mb-2 px-1 text-title font-semibold text-ink">{tr("notetypes-fields")}</h3>
+          <h2 className={groupTitle}>{tr("notetypes-fields")}</h2>
           <div
             ref={list}
             role="listbox"
             aria-label={tn("fieldList", { name: working.name })}
             aria-describedby="fields-reorder-hint"
             onKeyDown={onListKey}
-            className="overflow-hidden rounded-[12px] border border-line bg-surface py-1"
+            className={cn(groupBox, "max-h-[calc(100vh-220px)] divide-y divide-line overflow-y-auto")}
           >
             {fields.map((f, i) => (
-              <div key={`${f.ord?.val ?? "new"}-${f.name}-${i}`} className="relative px-1">
+              <div key={`${f.ord?.val ?? "new"}-${f.name}-${i}`} className="relative">
                 {drag.valid && drag.over === String(i) && drag.edge === "before" && (
-                  <div className="pointer-events-none absolute inset-x-3 -top-px h-0.5 rounded-full bg-accent" aria-hidden="true" />
+                  <div className="pointer-events-none absolute inset-x-3 top-0 z-10 h-0.5 rounded-full bg-accent" aria-hidden="true" />
                 )}
                 <div
                   role="option"
@@ -147,25 +157,30 @@ export function FieldsTab({
                   onClick={() => setSelected(i)}
                   onDoubleClick={() => setPrompt({ kind: "rename", index: i })}
                   className={cn(
-                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] ps-1.5 pe-2.5 text-control text-ink outline-offset-[-2px]",
-                    i === index ? "bg-highlight" : "hover:bg-hover",
+                    "group/row flex h-11 cursor-default select-none items-center gap-2 ps-2 pe-(--row-inset) text-control text-ink outline-none",
+                    "transition-colors duration-[var(--dur-fast)] focus-visible:shadow-ring-inset",
+                    i === index ? "bg-selected font-medium" : "hover:bg-hover",
                     dragFrom === i && "opacity-50",
                   )}
                 >
-                  <GripVertical className="size-4 shrink-0 cursor-grab text-ink-3" aria-hidden="true" />
-                  <span className="tabular w-5 shrink-0 text-end text-caption text-ink-3">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
-                  {i === sortIdx && (
-                    <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-caption font-medium text-ink-2">{tn("sortField")}</span>
-                  )}
+                  <GripVertical
+                    className={cn(
+                      "size-3.5 shrink-0 cursor-grab text-ink-3 transition-opacity duration-[var(--dur-fast)]",
+                      dragFrom === i ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="tabular w-4 shrink-0 text-end text-caption font-normal text-ink-3">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                  {i === sortIdx && <span className="shrink-0 text-caption font-normal text-ink-3">{tn("sortField")}</span>}
                 </div>
                 {drag.valid && drag.over === String(i) && drag.edge === "after" && (
-                  <div className="pointer-events-none absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" aria-hidden="true" />
+                  <div className="pointer-events-none absolute inset-x-3 bottom-0 z-10 h-0.5 rounded-full bg-accent" aria-hidden="true" />
                 )}
               </div>
             ))}
           </div>
-          <div className="mt-2 flex items-center gap-1">
+          <div className="mt-2.5 flex items-center gap-1">
             <Button size="sm" onClick={() => setPrompt({ kind: "add" })}>
               <Plus />
               {tr("fields-add-field")}
@@ -184,32 +199,32 @@ export function FieldsTab({
               <ArrowDown />
             </IconButton>
           </div>
-          <p id="fields-reorder-hint" className="mt-2 px-1 text-caption text-ink-3">
+          <p id="fields-reorder-hint" className="mt-2 px-1 text-caption text-ink-2">
             {tn("reorderHint", { up: displayChord("Alt+Up"), down: displayChord("Alt+Down") })}
           </p>
         </div>
 
         {field && config && (
           <div className="min-w-0">
-            <Section id="field-options" title={tn("fieldOptions", { name: field.name })}>
-              <Row label={tr("fields-sort-by-this-field-in-the")} name={tr("fields-sort-by-this-field-in-the")}>
+            <SettingsSection onPage title={tn("fieldOptions", { name: field.name })} note={changeNote || undefined}>
+              <SettingsRow label={tr("fields-sort-by-this-field-in-the")}>
                 {/* As upstream, the sort field can be moved but not turned off. */}
                 <Switch
                   checked={index === sortIdx}
                   label={tr("fields-sort-by-this-field-in-the")}
                   onChange={(on) => on && update((nt) => setSortField(nt, index))}
                 />
-              </Row>
-              <Row label={tn("font")} name={tn("font")} id="field-font">
+              </SettingsRow>
+              <SettingsRow label={tn("font")} htmlFor="field-font">
                 <TextField
                   id="field-font"
-                  className="w-[220px]"
+                  className="w-[200px]"
                   spellCheck={false}
                   value={config.fontName}
                   onChange={(e) => set((f) => f.config && (f.config.fontName = e.target.value))}
                 />
-              </Row>
-              <Row label={tn("fontSize")} name={tn("fontSize")} id="field-size">
+              </SettingsRow>
+              <SettingsRow label={tn("fontSize")} htmlFor="field-size">
                 <NumberField
                   id="field-size"
                   label={tn("fontSize")}
@@ -218,36 +233,36 @@ export function FieldsTab({
                   value={config.fontSize}
                   onChange={(v) => set((f) => f.config && (f.config.fontSize = v))}
                 />
-              </Row>
-              <Row label={tr("fields-reverse-text-direction-rtl")} name={tr("fields-reverse-text-direction-rtl")}>
+              </SettingsRow>
+              <SettingsRow label={tr("fields-reverse-text-direction-rtl")}>
                 <Switch label={tr("fields-reverse-text-direction-rtl")} checked={config.rtl} onChange={(v) => set((f) => f.config && (f.config.rtl = v))} />
-              </Row>
-              <Row label={tr("fields-html-by-default")} name={tr("fields-html-by-default")}>
+              </SettingsRow>
+              <SettingsRow label={tr("fields-html-by-default")}>
                 <Switch label={tr("fields-html-by-default")} checked={config.plainText} onChange={(v) => set((f) => f.config && (f.config.plainText = v))} />
-              </Row>
-              <Row label={tr("fields-collapse-by-default")} name={tr("fields-collapse-by-default")}>
+              </SettingsRow>
+              <SettingsRow label={tr("fields-collapse-by-default")}>
                 <Switch label={tr("fields-collapse-by-default")} checked={config.collapsed} onChange={(v) => set((f) => f.config && (f.config.collapsed = v))} />
-              </Row>
-              <Row label={tr("fields-exclude-from-search")} name={tr("fields-exclude-from-search")}>
+              </SettingsRow>
+              <SettingsRow label={tr("fields-exclude-from-search")}>
                 <Switch
                   label={tr("fields-exclude-from-search")}
                   checked={config.excludeFromSearch}
                   onChange={(v) => set((f) => f.config && (f.config.excludeFromSearch = v))}
                 />
-              </Row>
-              <Row
-                label={plainLabel(tr("fields-description"))}
-                name={tr("fields-description")}
-                below={
-                  <TextField
-                    aria-label={tr("fields-description")}
-                    placeholder={tr("fields-description-placeholder")}
-                    value={config.description}
-                    onChange={(e) => set((f) => f.config && (f.config.description = e.target.value))}
-                  />
-                }
-              />
-            </Section>
+              </SettingsRow>
+              <div className="space-y-1.5 px-(--row-inset) py-2.5">
+                <label htmlFor="field-description" className="block text-control text-ink">
+                  {plainLabel(tr("fields-description"))}
+                </label>
+                <TextField
+                  id="field-description"
+                  aria-label={tr("fields-description")}
+                  placeholder={tr("fields-description-placeholder")}
+                  value={config.description}
+                  onChange={(e) => set((f) => f.config && (f.config.description = e.target.value))}
+                />
+              </div>
+            </SettingsSection>
           </div>
         )}
       </div>

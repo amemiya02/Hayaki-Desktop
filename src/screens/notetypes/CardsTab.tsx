@@ -2,14 +2,14 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * The Cards tab (qt/aqt/clayout.py): the Card Templates, their front and
- * back, the shared styling, and a live preview.
+ * The Cards tab (qt/aqt/clayout.py): one 44px bar over the template code and
+ * live preview, holding Card Type, Front/Back/Styling, Insert Field, Flip and
+ * the preview controls.
  */
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   Braces,
-  ChevronDown,
   ClipboardCopy,
   FolderInput,
   MoreHorizontal,
@@ -17,20 +17,23 @@ import {
   Plus,
   RotateCcw,
   Rows3,
+  SlidersHorizontal,
   Table2,
   Trash2,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Checkbox, Dialog, IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
+import { PopUpButton, ToolbarButton, ToolbarDivider } from "@/components/toolbar";
+import { Button, Checkbox, Dialog, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, NumberField, Segmented, SubMenu, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
+import { useResolvedAppearance } from "@/lib/useAppearance";
 import { SelectField } from "@/screens/deck-options/controls";
 
 import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
@@ -49,7 +52,8 @@ import {
   templateMarkdown,
   updateTemplate,
 } from "./model";
-import { TemplatePreview } from "./TemplatePreview";
+import { clozeNumbers } from "./preview";
+import { TemplatePreview, type PreviewSide } from "./TemplatePreview";
 
 export type EditingPart = "front" | "back" | "styling";
 
@@ -58,20 +62,30 @@ type Prompt = { kind: "rename" } | { kind: "reposition" };
 export function CardsTab({
   working,
   loaded,
+  dirty,
+  fullSync,
   update,
   part,
   onPart,
 }: {
   working: Notetype;
   loaded: Loaded;
+  dirty: boolean;
+  fullSync: boolean;
   update: (fn: (nt: Notetype) => Notetype) => void;
   part: EditingPart;
   onPart: (part: EditingPart) => void;
 }) {
+  const resolved = useResolvedAppearance();
   const [selected, setSelected] = useState(0);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [deckDialog, setDeckDialog] = useState(false);
   const [browserDialog, setBrowserDialog] = useState(false);
+  const [previewSide, setPreviewSide] = useState<PreviewSide>(part === "back" ? "answer" : "question");
+  const [fillEmpty, setFillEmpty] = useState(!loaded.realNote);
+  const [night, setNight] = useState(resolved !== "light");
+  const numbers = useMemo(() => clozeNumbers(loaded.note.fields), [loaded.note]);
+  const [clozeNumber, setClozeNumber] = useState(numbers[0]);
   const editor = useRef<CodeEditorHandle>(null);
   const cloze = isCloze(working);
   const index = Math.min(selected, working.templates.length - 1);
@@ -79,6 +93,11 @@ export function CardsTab({
   const config = template?.config;
   const fieldNames = working.fields.map((f) => f.name);
   const css = working.config?.css ?? "";
+
+  useEffect(() => {
+    if (part === "front") setPreviewSide("question");
+    else if (part === "back") setPreviewSide("answer");
+  }, [part]);
 
   const value = part === "front" ? (config?.qFormat ?? "") : part === "back" ? (config?.aFormat ?? "") : css;
 
@@ -184,21 +203,25 @@ export function CardsTab({
   };
 
   const partLabel = part === "front" ? tr("card-templates-front-template") : part === "back" ? tr("card-templates-back-template") : tr("card-templates-template-styling");
+  const affectsText =
+    dirty && loaded.noteCount > 0
+      ? [tr("card-templates-changes-will-affect-notes", { count: loaded.noteCount }), fullSync ? tn("fullSyncNotice") : null].filter(Boolean).join(" ")
+      : null;
 
   return (
     <div className="@container flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 py-2.5">
-        <span className="text-caption text-ink-3">{plainLabel(tr("card-templates-card-type"))}</span>
+      <div className="@container/toolbar flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-6">
         <Menu>
           <MenuTrigger asChild>
-            <Button className="max-w-[420px] justify-between" aria-label={`${plainLabel(tr("card-templates-card-type"))}: ${template.name}`}>
-              <span className="tabular shrink-0 text-ink-3">{index + 1}</span>
-              <span className="truncate">{template.name}</span>
-              <span className="hidden truncate text-caption font-normal text-ink-3 @min-[720px]:inline">{summary(index)}</span>
-              <ChevronDown className="text-ink-3" />
-            </Button>
+            <PopUpButton
+              label={plainLabel(tr("card-templates-card-type"))}
+              value={template.name}
+              aria-label={`${plainLabel(tr("card-templates-card-type"))}: ${template.name}`}
+              title={`${index + 1}. ${template.name} · ${summary(index)}`}
+              className="max-w-[200px] min-w-[72px] shrink"
+            />
           </MenuTrigger>
-          <MenuContent align="start" className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[300px]">
+          <MenuContent align="start" sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[300px]">
             {working.templates.map((t, i) => (
               <MenuCheckItem key={`${t.ord?.val ?? "new"}-${i}`} choice checked={i === index} onSelect={() => setSelected(i)}>
                 <span className="tabular min-w-4 shrink-0 text-ink-3">{i + 1}</span>
@@ -210,11 +233,11 @@ export function CardsTab({
         </Menu>
         <Menu>
           <MenuTrigger asChild>
-            <IconButton label={tr("actions-options")} variant="secondary">
+            <ToolbarButton iconOnly label={tr("actions-options")}>
               <MoreHorizontal />
-            </IconButton>
+            </ToolbarButton>
           </MenuTrigger>
-          <MenuContent align="start">
+          <MenuContent align="start" sideOffset={8}>
             {!cloze && (
               <>
                 <MenuItem onSelect={() => void add()}>
@@ -256,55 +279,95 @@ export function CardsTab({
             </MenuItem>
           </MenuContent>
         </Menu>
-        {!cloze && (
-          <Button variant="ghost" onClick={flip} title={tr("card-templates-flip")}>
-            <ArrowLeftRight />
-            {tr("card-templates-flip")}
-          </Button>
-        )}
+        <ToolbarDivider />
+        <Segmented
+          size="sm"
+          label={tn("editing")}
+          value={part}
+          options={[
+            { value: "front", label: tr("notetypes-front-field"), title: tr("card-templates-front-template") },
+            { value: "back", label: tr("notetypes-back-field"), title: tr("card-templates-back-template") },
+            { value: "styling", label: tr("card-templates-template-styling"), title: tr("card-templates-template-styling") },
+          ]}
+          onChange={onPart}
+        />
+
+        <div className="ms-auto flex min-w-0 items-center gap-1.5 ps-2">
+          {affectsText && (
+            <span className="tabular hidden min-w-0 truncate pe-1 text-caption text-ink-2 @min-[860px]:inline" title={affectsText}>
+              {affectsText}
+            </span>
+          )}
+          <Menu>
+            <MenuTrigger asChild>
+              <ToolbarButton iconOnly label={tn("insertField")} disabled={part === "styling"}>
+                <Braces />
+              </ToolbarButton>
+            </MenuTrigger>
+            <MenuContent sideOffset={8}>
+              {fieldNames.map((name) => (
+                <MenuItem key={name} onSelect={() => requestAnimationFrame(() => editor.current?.insert(`{{${name}}}`))}>
+                  {name}
+                </MenuItem>
+              ))}
+              <MenuSeparator />
+              <SubMenu label={tn("insertSpecial")}>
+                <MenuLabel>{tn("insertSpecial")}</MenuLabel>
+                {SPECIAL_FIELDS.filter((n) => part === "back" || n !== "FrontSide").map((name) => (
+                  <MenuItem key={name} onSelect={() => requestAnimationFrame(() => editor.current?.insert(`{{${name}}}`))}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </SubMenu>
+            </MenuContent>
+          </Menu>
+          {!cloze && (
+            <ToolbarButton iconOnly label={tr("card-templates-flip")} onClick={flip}>
+              <ArrowLeftRight />
+            </ToolbarButton>
+          )}
+          <ToolbarDivider />
+          <Segmented
+            size="sm"
+            label={tn("previewSide")}
+            value={previewSide}
+            options={[
+              { value: "question", label: tr("notetypes-front-field"), title: tr("card-templates-front-preview") },
+              { value: "answer", label: tr("notetypes-back-field"), title: tr("card-templates-back-preview") },
+            ]}
+            onChange={setPreviewSide}
+          />
+          <Menu>
+            <MenuTrigger asChild>
+              <ToolbarButton iconOnly label={tr("card-templates-preview-settings")}>
+                <SlidersHorizontal />
+              </ToolbarButton>
+            </MenuTrigger>
+            <MenuContent sideOffset={8}>
+              <MenuCheckItem checked={fillEmpty} onSelect={() => setFillEmpty(!fillEmpty)}>
+                {tr("card-templates-fill-empty")}
+              </MenuCheckItem>
+              <MenuCheckItem checked={night} onSelect={() => setNight(!night)}>
+                {tr("card-templates-night-mode")}
+              </MenuCheckItem>
+              {cloze && numbers.length > 1 && (
+                <>
+                  <MenuSeparator />
+                  <MenuLabel>{tn("clozeCard")}</MenuLabel>
+                  {numbers.map((n) => (
+                    <MenuCheckItem key={n} choice checked={clozeNumber === n} onSelect={() => setClozeNumber(n)}>
+                      {tr("card-templates-card", { val: n })}
+                    </MenuCheckItem>
+                  ))}
+                </>
+              )}
+            </MenuContent>
+          </Menu>
+        </div>
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @min-[900px]:grid-cols-2 @min-[900px]:grid-rows-1">
-        <section aria-label={tr("card-templates-template-box")} className="flex min-h-0 flex-col gap-2 border-line px-5 pb-4 pt-3 @min-[900px]:border-e">
-          <div className="flex flex-wrap items-center gap-2">
-            <Segmented
-              label={tn("editing")}
-              value={part}
-              options={[
-                { value: "front", label: tr("card-templates-front-template") },
-                { value: "back", label: tr("card-templates-back-template") },
-                { value: "styling", label: tr("card-templates-template-styling") },
-              ]}
-              onChange={onPart}
-            />
-            {part !== "styling" && (
-              <Menu>
-                <MenuTrigger asChild>
-                  <Button size="sm" variant="ghost" className="ms-auto">
-                    <Braces />
-                    {tn("insertField")}
-                    <ChevronDown className="text-ink-3" />
-                  </Button>
-                </MenuTrigger>
-                <MenuContent>
-                  {fieldNames.map((name) => (
-                    <MenuItem key={name} onSelect={() => requestAnimationFrame(() => editor.current?.insert(`{{${name}}}`))}>
-                      {name}
-                    </MenuItem>
-                  ))}
-                  <MenuSeparator />
-                  <SubMenu label={tn("insertSpecial")}>
-                    <MenuLabel>{tn("insertSpecial")}</MenuLabel>
-                    {SPECIAL_FIELDS.filter((n) => part === "back" || n !== "FrontSide").map((name) => (
-                      <MenuItem key={name} onSelect={() => requestAnimationFrame(() => editor.current?.insert(`{{${name}}}`))}>
-                        {name}
-                      </MenuItem>
-                    ))}
-                  </SubMenu>
-                </MenuContent>
-              </Menu>
-            )}
-          </div>
+        <section aria-label={tr("card-templates-template-box")} className="flex min-h-0 flex-col border-line px-6 py-4 @min-[900px]:border-e">
           <CodeEditor
             ref={editor}
             key={`${part}-${index}`}
@@ -316,7 +379,16 @@ export function CardsTab({
             className="flex-1"
           />
         </section>
-        <TemplatePreview working={working} loaded={loaded} index={index} initialSide={part === "back" ? "answer" : "question"} />
+        <TemplatePreview
+          working={working}
+          loaded={loaded}
+          index={index}
+          side={previewSide}
+          onSide={setPreviewSide}
+          fillEmpty={fillEmpty}
+          night={night}
+          clozeNumber={clozeNumber}
+        />
       </div>
 
       <NameDialog

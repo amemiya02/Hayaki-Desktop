@@ -6,18 +6,21 @@
  * and Add, Rename, Delete, Fields, Cards and Options.
  */
 import { useQuery } from "@tanstack/react-query";
-import { Layers, ListTree, MoreHorizontal, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Layers, ListTree, MoreHorizontal, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Button, Checkbox, cn, Dialog, IconButton, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
+import { EmptyState } from "@/components/empty-state";
+import { ToolbarButton } from "@/components/toolbar";
+import { Button, Checkbox, cn, Dialog, IconButton, LateSpinner, LoadError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { StockNotetype_Kind, type NotetypeNameIdUseCount } from "@/lib/anki/proto/anki/notetypes_pb";
-import { errorMessage, isComposing } from "@/lib/dom";
+import { errorMessage, isComposing, popupOpen } from "@/lib/dom";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
+import { ToolbarItems } from "@/shell/toolbar-slot";
 
 import { NameDialog, TextArea } from "./dialogs";
 import { confirmSchemaChange } from "./schema";
@@ -31,6 +34,8 @@ const STOCK_KINDS = [
   StockNotetype_Kind.IMAGE_OCCLUSION,
 ];
 
+const FILTER_THRESHOLD = 12;
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -40,9 +45,33 @@ export function NotetypeList() {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<NotetypeNameIdUseCount | null>(null);
   const [options, setOptions] = useState<NotetypeNameIdUseCount | null>(null);
+  const [selectedId, setSelectedId] = useState<bigint | null>(null);
+  const [menuId, setMenuId] = useState<bigint | null>(null);
+  const [filter, setFilter] = useState("");
   const list = useRef<HTMLUListElement>(null);
+  const filterInput = useRef<HTMLInputElement>(null);
 
   const entries = query.data?.entries ?? [];
+  const showFilter = entries.length >= FILTER_THRESHOLD;
+  const shown = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    return needle ? entries.filter((entry) => entry.name.toLowerCase().includes(needle)) : entries;
+  }, [entries, filter]);
+
+  useEffect(() => {
+    if (!showFilter) return;
+    const listener = (e: globalThis.KeyboardEvent) => {
+      if (popupOpen()) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.shiftKey && !e.altKey && !(e.ctrlKey && e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        filterInput.current?.focus();
+        filterInput.current?.select();
+      }
+    };
+    window.addEventListener("keydown", listener, true);
+    return () => window.removeEventListener("keydown", listener, true);
+  }, [showFilter]);
 
   const open = (id: bigint, tab?: "fields" | "templates") => go({ name: "notetype", notetypeId: id, tab });
 
@@ -85,97 +114,158 @@ export function NotetypeList() {
     const next =
       e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));
     e.preventDefault();
-    rows[next]?.focus();
+    const target = rows[next];
+    if (target) {
+      const id = shown[next]?.id ?? null;
+      setSelectedId(id);
+      target.focus();
+    }
   };
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[760px] px-8 pb-16 pt-8">
-        <div className="mb-5 flex items-center gap-4">
-          <p className="min-w-0 flex-1 text-control text-ink-2">{tn("listLead")}</p>
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus />
-            {tr("actions-add-notetype")}
-          </Button>
-        </div>
-
-        {query.isError ? (
-          <LoadError className="rounded-[12px] border border-line bg-surface" title={tn("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
-        ) : !query.data ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-control text-ink-3" aria-busy="true">
-            <Spinner />
-            {t("common.loading")}
+      <ToolbarItems>
+        <ToolbarButton onClick={() => setAdding(true)}>
+          <Plus />
+          {tr("actions-add-notetype")}
+        </ToolbarButton>
+        {showFilter && (
+          <div role="search" className="relative w-[200px] min-w-[140px] shrink">
+            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+            <TextField
+              ref={filterInput}
+              value={filter}
+              placeholder={tn("filter")}
+              aria-label={tn("filter")}
+              spellCheck={false}
+              onChange={(e) => setFilter(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && !isComposing(e.nativeEvent) && setFilter("")}
+              className="h-7 rounded-[7px] ps-8 pe-7"
+            />
+            {filter && (
+              <button
+                type="button"
+                aria-label={tr("browsing-empty-clear-search")}
+                onClick={() => {
+                  setFilter("");
+                  filterInput.current?.focus();
+                }}
+                className="absolute end-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-[5px] text-ink-3 hover:bg-hover hover:text-ink"
+              >
+                <X className="size-3" />
+              </button>
+            )}
           </div>
-        ) : entries.length === 0 ? (
-          <p className="rounded-[12px] border border-line bg-surface px-6 py-10 text-center text-control text-ink-3">{tn("empty")}</p>
-        ) : (
-          <ul
-            ref={list}
-            aria-label={tr("notetypes-note-types")}
-            onKeyDown={onListKey}
-            className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface"
-          >
-            {entries.map((entry) => (
-              <li key={String(entry.id)} className="group flex h-[52px] items-center gap-2 ps-1 pe-2 transition-colors duration-[var(--dur-fast)] hover:bg-surface-2">
-                <button
-                  type="button"
-                  data-row
-                  onClick={() => open(entry.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "F2") {
-                      e.preventDefault();
-                      setRenaming(entry);
-                    } else if (e.key === "Delete") {
-                      e.preventDefault();
-                      void remove(entry);
-                    }
-                  }}
-                  className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 text-start outline-offset-[-2px]"
-                >
-                  <span className="min-w-0 flex-1 truncate text-body text-ink">{entry.name}</span>
-                  <span className={cn("tabular shrink-0 text-caption", entry.useCount ? "text-ink-2" : "text-ink-3")}>
-                    {tr("browsing-note-count", { count: entry.useCount })}
-                  </span>
-                </button>
-                <Button size="sm" variant="ghost" onClick={() => open(entry.id, "fields")}>
-                  <ListTree />
-                  {tr("notetypes-fields")}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => open(entry.id, "templates")}>
-                  <Layers />
-                  {tr("notetypes-cards")}
-                </Button>
-                <Menu>
-                  <MenuTrigger asChild>
-                    <IconButton label={tn("actionsFor", { name: entry.name })} size="sm">
-                      <MoreHorizontal />
-                    </IconButton>
-                  </MenuTrigger>
-                  <MenuContent>
-                    <MenuItem onSelect={() => setRenaming(entry)} shortcut="F2">
-                      <Pencil />
-                      {tr("actions-rename")}
-                    </MenuItem>
-                    <MenuItem onSelect={() => setOptions(entry)}>
-                      <Settings2 />
-                      {tr("notetypes-options")}
-                    </MenuItem>
-                    <MenuItem onSelect={() => go({ name: "browse", search: `"note:${entry.name.replace(/["\\*_]/g, (c) => `\\${c}`)}"` })}>
-                      <Search />
-                      {tn("showNotes")}
-                    </MenuItem>
-                    <MenuSeparator />
-                    <MenuItem danger onSelect={() => void remove(entry)} shortcut="Del">
-                      <Trash2 />
-                      {tr("actions-delete")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
-              </li>
-            ))}
-          </ul>
         )}
-      </div>
+      </ToolbarItems>
+
+      {query.isError ? (
+        <LoadError title={tn("loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
+      ) : !query.data ? (
+        <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+          <LateSpinner className="size-5" />
+        </div>
+      ) : shown.length === 0 ? (
+        <EmptyState
+          icon={filter ? Search : Layers}
+          title={filter ? tn("filterNone", { filter }) : tn("empty")}
+          actions={
+            filter ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setFilter("");
+                  filterInput.current?.focus();
+                }}
+              >
+                {tr("browsing-empty-clear-search")}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => setAdding(true)}>
+                <Plus />
+                {tr("actions-add-notetype")}
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <div className="max-w-[768px] px-6 pb-16 pt-6">
+          <ul ref={list} aria-label={tr("notetypes-note-types")} onKeyDown={onListKey} className="space-y-px">
+            {shown.map((entry) => {
+              const selected = selectedId === entry.id;
+              const menuOpen = menuId === entry.id;
+              return (
+                <li
+                  key={String(entry.id)}
+                  className={cn(
+                    "group/row flex h-10 items-center gap-1 rounded-[8px] pe-1.5 transition-colors duration-[var(--dur-fast)]",
+                    selected ? "bg-selected" : "hover:bg-hover",
+                  )}
+                >
+                  <button
+                    type="button"
+                    data-row
+                    onFocus={() => setSelectedId(entry.id)}
+                    onClick={() => open(entry.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "F2") {
+                        e.preventDefault();
+                        setRenaming(entry);
+                      } else if (e.key === "Delete") {
+                        e.preventDefault();
+                        void remove(entry);
+                      }
+                    }}
+                    className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 text-start outline-none focus-visible:shadow-ring-inset"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-control font-medium text-ink">{entry.name}</span>
+                    <span className="tabular shrink-0 text-end text-caption text-ink-3">{tr("browsing-note-count", { count: entry.useCount })}</span>
+                  </button>
+                  <div
+                    className={cn(
+                      "flex shrink-0 items-center gap-0.5 transition-opacity duration-[var(--dur-fast)]",
+                      selected || menuOpen ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+                    )}
+                  >
+                    <IconButton label={tr("notetypes-fields")} size="sm" onClick={() => open(entry.id, "fields")}>
+                      <ListTree />
+                    </IconButton>
+                    <IconButton label={tr("notetypes-cards")} size="sm" onClick={() => open(entry.id, "templates")}>
+                      <Layers />
+                    </IconButton>
+                    <Menu open={menuOpen} onOpenChange={(o) => setMenuId(o ? entry.id : null)}>
+                      <MenuTrigger asChild>
+                        <IconButton label={tn("actionsFor", { name: entry.name })} size="sm">
+                          <MoreHorizontal />
+                        </IconButton>
+                      </MenuTrigger>
+                      <MenuContent>
+                        <MenuItem onSelect={() => setRenaming(entry)} shortcut="F2">
+                          <Pencil />
+                          {tr("actions-rename")}
+                        </MenuItem>
+                        <MenuItem onSelect={() => setOptions(entry)}>
+                          <Settings2 />
+                          {tr("notetypes-options")}
+                        </MenuItem>
+                        <MenuItem onSelect={() => go({ name: "browse", search: `"note:${entry.name.replace(/["\\*_]/g, (c) => `\\${c}`)}"` })}>
+                          <Search />
+                          {tn("showNotes")}
+                        </MenuItem>
+                        <MenuSeparator />
+                        <MenuItem danger onSelect={() => void remove(entry)} shortcut="Del">
+                          <Trash2 />
+                          {tr("actions-delete")}
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <AddDialog open={adding} notetypes={entries} onClose={() => setAdding(false)} />
       <NameDialog

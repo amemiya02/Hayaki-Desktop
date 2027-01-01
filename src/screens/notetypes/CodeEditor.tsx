@@ -78,7 +78,7 @@ const theme = EditorView.theme({
     color: "var(--ink)",
   },
   ".cm-tooltip-autocomplete ul li[aria-selected]": {
-    backgroundColor: "var(--accent-soft)",
+    backgroundColor: "var(--highlight)",
     color: "var(--ink)",
   },
   ".cm-completionDetail": { color: "var(--ink-3)", fontStyle: "normal", marginLeft: "12px" },
