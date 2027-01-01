@@ -138,10 +138,21 @@ describe.each(LOOKS)("$appearance, $theme", ({ appearance, colors }) => {
     for (const fill of ["danger", "danger-hover", "danger-press"]) expect(contrast("var(--on-danger)", `var(--${fill})`, colors), `on-danger on ${fill}`).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["accent", "danger"])("a button filled with %s is seen to answer the pointer, and then a press", (fill) => {
+    const [rest, hover, press] = ["", "-hover", "-press"].map((state) => 100 * toOklab(resolve(`var(--${fill}${state})`, colors).slice(0, 3))[0]);
+    expect(Math.abs(hover - rest), "hover from rest, in steps of lightness").toBeGreaterThanOrEqual(4);
+    expect(Math.abs(press - hover), "press from hover").toBeGreaterThanOrEqual(5);
+    expect(Math.abs(press - rest), "press from rest, as by Space").toBeGreaterThanOrEqual(2.5);
+  });
+
   it("the calendar's steps stand apart, from each other and from an empty day", () => {
-    if (appearance === "Light") return;
-    expect(contrast("var(--heat-1)", "var(--surface-3)", colors), "heat-1 on surface-3").toBeGreaterThanOrEqual(1.8);
-    for (const step of [2, 3, 4]) expect(lift(`var(--heat-${step})`, `var(--heat-${step - 1})`, colors), `heat-${step} on heat-${step - 1}`).toBeGreaterThanOrEqual(1.55);
+    const inLight = appearance === "Light";
+    expect(contrast("var(--heat-1)", "var(--surface-3)", colors), "heat-1 on surface-3").toBeGreaterThanOrEqual(inLight ? 1.5 : 1.8);
+    for (const step of [2, 3, 4]) {
+      // The busier day is the darker one in Light, the lighter one in Dark.
+      const [front, back] = inLight ? [step - 1, step] : [step, step - 1];
+      expect(lift(`var(--heat-${front})`, `var(--heat-${back})`, colors), `heat-${step} beside heat-${step - 1}`).toBeGreaterThanOrEqual(inLight ? 1.5 : 1.55);
+    }
   });
 });
 

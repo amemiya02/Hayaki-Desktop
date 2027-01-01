@@ -94,7 +94,9 @@
   --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 7%, transparent);
   --accent-ink: color-mix(in oklab, var(--accent) 88%, black);
-  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--ink));
+  /* A deep accent lightens under the pointer and darkens under a press; a pale
+     one, as in Dark, could only lighten unseen, so it darkens in two steps. */
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, white);
   --accent-press: color-mix(in oklab, var(--accent) 80%, var(--ink));
   --selection: color-mix(in oklab, var(--accent) 22%, transparent);
   --scrim: rgb(12 16 20 / 0.30);
@@ -120,7 +122,7 @@
      states never take the Theme accent, so they read the same in every Theme. */
   --mature: #0e4a26;
   --danger: #b3261e;
-  --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--ink));
+  --danger-hover: color-mix(in oklab, var(--danger) 88%, white);
   --danger-press: color-mix(in oklab, var(--danger) 80%, var(--ink));
   --on-danger: #ffffff;
   /* Note and Card markers, as Anki colours them: marked is indigo, suspended
@@ -195,8 +197,8 @@
   --accent-soft: color-mix(in oklab, var(--accent) 24%, transparent);
   --accent-softer: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-ink: var(--accent);
-  --accent-hover: color-mix(in oklab, var(--accent) 88%, white);
-  --accent-press: color-mix(in oklab, var(--accent) 86%, var(--bg));
+  --accent-hover: color-mix(in oklab, var(--accent) 93%, var(--bg));
+  --accent-press: color-mix(in oklab, var(--accent) 84%, var(--bg));
   --selection: color-mix(in oklab, var(--accent) 32%, transparent);
   --scrim: rgb(0 0 0 / 0.54);
   --shadow-pop: 0 12px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
@@ -219,8 +221,8 @@
   --answer-press: 14%;
   --mature: #3f9c5f;
   --danger: #f2b8b5;
-  --danger-hover: color-mix(in oklab, var(--danger) 88%, white);
-  --danger-press: color-mix(in oklab, var(--danger) 86%, var(--bg));
+  --danger-hover: color-mix(in oklab, var(--danger) 93%, var(--bg));
+  --danger-press: color-mix(in oklab, var(--danger) 84%, var(--bg));
   --on-danger: #3b0f0c;
   --marked: #b3a8f7;
   --suspended: #f0d26a;

@@ -83,15 +83,15 @@
       "accent-hover": {
         "role": "primary",
         "displayName": "Accent Hover",
-        "canonical": "color-mix(in oklab, var(--accent) 90%, var(--ink))",
+        "canonical": "color-mix(in oklab, var(--accent) 88%, white)",
         "tonalRamp": [
-          "#000825",
-          "#132443",
-          "#2f4264",
-          "#4c6184",
-          "#6e84a9",
-          "#8fa6cc",
-          "#b4ccf4",
+          "#010923",
+          "#142542",
+          "#304262",
+          "#4d6182",
+          "#6f84a7",
+          "#90a5ca",
+          "#b5ccf2",
           "#e6efff"
         ],
         "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
@@ -99,16 +99,16 @@
       "accent-hover-dark": {
         "role": "primary",
         "displayName": "Accent Hover (Dark)",
-        "canonical": "color-mix(in oklab, var(--accent) 88%, white)",
+        "canonical": "color-mix(in oklab, var(--accent) 93%, var(--bg))",
         "tonalRamp": [
           "#0a0b0e",
-          "#242528",
+          "#242529",
           "#414246",
-          "#5f6064",
-          "#818387",
-          "#a3a5a8",
-          "#c9cace",
-          "#eceef2"
+          "#5f6065",
+          "#818388",
+          "#a3a4a9",
+          "#c8cacf",
+          "#eceef3"
         ],
         "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
@@ -131,16 +131,16 @@
       "accent-press-dark": {
         "role": "primary",
         "displayName": "Accent Press (Dark)",
-        "canonical": "color-mix(in oklab, var(--accent) 86%, var(--bg))",
+        "canonical": "color-mix(in oklab, var(--accent) 84%, var(--bg))",
         "tonalRamp": [
-          "#090b0e",
-          "#232528",
-          "#404346",
-          "#5e6164",
-          "#818387",
-          "#a2a5a9",
-          "#c8cbcf",
-          "#eceff3"
+          "#0a0b0e",
+          "#242529",
+          "#414246",
+          "#5f6065",
+          "#818388",
+          "#a3a4a9",
+          "#c8cacf",
+          "#eceef3"
         ],
         "note": "The frontmatter value is this formula resolved for the Hayaki Theme; the formula is normative."
       },
@@ -2057,14 +2057,14 @@
       },
       {
         "name": "danger-hover",
-        "value": "color-mix(in oklab, var(--danger) 90%, var(--ink))",
-        "dark": "color-mix(in oklab, var(--danger) 88%, white)",
+        "value": "color-mix(in oklab, var(--danger) 88%, white)",
+        "dark": "color-mix(in oklab, var(--danger) 93%, var(--bg))",
         "purpose": "The danger button's hover."
       },
       {
         "name": "danger-press",
         "value": "color-mix(in oklab, var(--danger) 80%, var(--ink))",
-        "dark": "color-mix(in oklab, var(--danger) 86%, var(--bg))",
+        "dark": "color-mix(in oklab, var(--danger) 84%, var(--bg))",
         "purpose": "The danger button's press."
       },
       {
@@ -2402,7 +2402,7 @@
       "refersTo": "button-primary",
       "description": "The one filled accent action per area (Study, Save, Add). Flat; a press answers at once and lets go over 90ms.",
       "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Study Now<kbd>S</kbd></button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms cubic-bezier(0.2,0,0,1);border:0;background:var(--accent,#2e4266);color:var(--on-accent,#fff)}.ds-btn:hover{background:var(--accent-hover,#2b3e5f)}.ds-btn:active{background:var(--accent-press,#293958);transition-duration:0ms}.ds-btn:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}.ds-btn kbd{height:18px;min-width:18px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:5px;background:color-mix(in oklab,var(--on-accent,#fff) 18%,transparent);font:500 11px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}"
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:8px;font:500 13px/1.45 var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif);transition:background-color 90ms cubic-bezier(0.2,0,0,1),border-color 90ms cubic-bezier(0.2,0,0,1);border:0;background:var(--accent,#2e4266);color:var(--on-accent,#fff)}.ds-btn:hover{background:var(--accent-hover,#445778)}.ds-btn:active{background:var(--accent-press,#293958);transition-duration:0ms}.ds-btn:focus-visible{outline:2px solid var(--accent,#2e4266);outline-offset:2px}.ds-btn kbd{height:18px;min-width:18px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:5px;background:color-mix(in oklab,var(--on-accent,#fff) 18%,transparent);font:500 11px var(--font-ui,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif)}"
     },
     {
       "name": "Secondary Button",

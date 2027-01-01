@@ -7,10 +7,10 @@ colors:
   on-accent: "#ffffff"
   on-accent-dark: "#172033"
   accent-ink: "#253655"
-  accent-hover: "#2b3e5f"
-  accent-hover-dark: "#eef0f4"
+  accent-hover: "#445778"
+  accent-hover-dark: "#dbdde2"
   accent-press: "#293958"
-  accent-press-dark: "#cacdd1"
+  accent-press-dark: "#c6c8cd"
   sidebar: "#e8edf3"
   sidebar-dark: "#1b1f27"
   sidebar-black: "#0b0d10"
@@ -481,7 +481,7 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 ### Primary
 - **Hayaki Slate** (`accent`, `accent-dark`): the Theme accent, a deep slate in Light and a pale paper in Dark, where `on-accent` turns dark. Fills primary buttons, the toolbar's Study, the Switch track when on and the profile avatar; draws focus rings (2px outline, 2px offset), the focused field border and the caret. Each of the ten Themes (`theme-*`) supplies a deep ink of its hue for Light and a tinted paper for Dark, which Black reuses.
 - **Accent Ink** (`accent-ink`): the accent mixed 88% with black in Light (the accent itself in Dark). Text and icons on accent-tinted ground: pressed editor and tool-rail buttons, Deck Options' current section, toast actions, links, CodeMirror keywords and field references.
-- **Accent Hover** (`accent-hover`): the accent with 10% ink in Light, 12% white in Dark. The primary button's hover. **Accent Press** (`accent-press`): with 20% ink in Light, 14% of the ground in Dark; its press. The danger button has the same two steps (`danger-hover`, `danger-press`).
+- **Accent Hover** (`accent-hover`): the accent with 12% white in Light, 7% of the ground in Dark and Black. The primary button's hover. **Accent Press** (`accent-press`): with 20% ink in Light, 16% of the ground in Dark and Black; its press. Each step is at least 4 points of OKLab lightness from the one before it, so that it is seen in every Theme. The danger button has the same two steps (`danger-hover`, `danger-press`).
 - **Accent Soft / Softer** (accent at 13% / 7% in Light, 24% / 9% in Dark): pressed editor and tool-rail buttons, valid Deck drop targets, MathJax chips, the 3px field focus halo; never a row of a list. Softer marks the code editor's active line, masks being drawn and field drop targets. **Selection** (text) is the accent at 22% (32% in Dark).
 
 ### Secondary
