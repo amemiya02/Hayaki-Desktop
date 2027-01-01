@@ -72,14 +72,15 @@ export interface TodayPart {
 
 /**
  * The Today bar's segments in order, what was done and then what is left, each
- * as long as its share. A zero has none, and once nothing is left there is no bar.
+ * as long as its share. A zero has none; when nothing is left and something was
+ * studied it is one full studied bar, and when nothing at all there is no bar.
  */
 export function todayBar(done: number, left: { newCount: number; learnCount: number; reviewCount: number }): TodayPart[] {
   const parts: TodayPart[] = [
+    { kind: "studied", value: done },
     { kind: "new", value: left.newCount },
     { kind: "learn", value: left.learnCount },
     { kind: "due", value: left.reviewCount },
   ];
-  if (parts.every((part) => part.value === 0)) return [];
-  return [{ kind: "studied" as const, value: done }, ...parts].filter((part) => part.value > 0);
+  return parts.filter((part) => part.value > 0);
 }

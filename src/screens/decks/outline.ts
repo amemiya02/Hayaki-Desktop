@@ -3,7 +3,19 @@
 
 /** The Decks area's outline as rows: what shows, in order, and type-ahead over it. */
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
+import { localizedNumber } from "@/lib/i18n";
 import { leafName } from "@/lib/queries";
+import { td } from "@/lib/strings/decks";
+
+/** Accessible name of the Day bar: studied, new, learning and due in the app's language. */
+export function dayBarName(studied: number, left: { newCount: number; learnCount: number; reviewCount: number }): string {
+  return td("dayBar", {
+    studied: localizedNumber(studied),
+    new: localizedNumber(left.newCount),
+    learn: localizedNumber(left.learnCount),
+    due: localizedNumber(left.reviewCount),
+  });
+}
 
 export interface VisibleRow {
   node: DeckTreeNode;

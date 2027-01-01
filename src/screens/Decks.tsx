@@ -33,7 +33,7 @@ import { setCollapsed } from "@/screens/decks/collapse";
 import { DeckDescription } from "@/screens/decks/DeckDescription";
 import { DeckDescriptionDialog } from "@/screens/decks/DeckDescriptionDialog";
 import { deckDragHandlers, useDeckDrag, useDropTarget } from "@/screens/decks/drag";
-import { typeaheadMatch, visibleRows, type VisibleRow } from "@/screens/decks/outline";
+import { dayBarName, typeaheadMatch, visibleRows, type VisibleRow } from "@/screens/decks/outline";
 import { DeckPhrase } from "@/screens/decks/DeckPhrase";
 import { todayBar, TOP_LEVEL } from "@/screens/decks/model";
 import { hasBuried, useUnbury } from "@/screens/decks/unbury";
@@ -105,45 +105,64 @@ export function deckActions(node: DeckTreeNode): NativeItem[] {
   ];
 }
 
-/* ------------------------------ Today strip ------------------------------ */
+/* ------------------------------ Day head ------------------------------ */
 
 const BAR_BG = { studied: "bg-ink-3", new: "bg-new", learn: "bg-learn", due: "bg-due" } as const;
 const SIGNAL_TEXT = { new: "text-new", learn: "text-learn", due: "text-due" } as const;
+const COLS = "grid grid-cols-[minmax(0,1fr)_76px_76px_76px] items-center";
 
-function TodayStrip({ tree }: { tree: DeckTreeNode }) {
-  const sum = totals(tree);
-  const { studied, done } = useStudiedCount().data ?? { studied: 0, done: 0 };
-  const legend = [
-    // All of today's, as in the line above: a Card that comes again today is among them, though its segment is Learning's.
-    ...(studied > 0 ? [{ kind: "studied" as const, value: studied, label: td("studied") }] : []),
-    { kind: "new" as const, value: sum.newCount, label: t("decks.newCount") },
-    { kind: "learn" as const, value: sum.learnCount, label: t("decks.learnCount") },
-    { kind: "due" as const, value: sum.reviewCount, label: t("decks.dueCount") },
-  ];
-  const left = sum.total > 0 ? td(sum.total === 1 ? "cardsLeftOne" : "cardsLeft", { count: localizedNumber(sum.total) }) : td("allDone");
+function TotalCell({ value, kind }: { value: number; kind: "new" | "learn" | "due" }) {
   return (
-    <section aria-label={left} className="flex flex-col gap-2">
-      <p className="text-control text-ink">
-        <span className="tabular font-semibold">{left}</span>
-        {studied > 0 && <span className="tabular text-ink-2"> · {td("studiedCount", { count: localizedNumber(studied) })}</span>}
-      </p>
-      {sum.total > 0 && (
-        <>
-          <div className="flex h-1.5 max-w-[520px] gap-0.5" aria-hidden>
-            {todayBar(done, sum).map((part) => (
-              <span key={part.kind} className={cn("min-w-[3px] rounded-full", BAR_BG[part.kind])} style={{ flexGrow: part.value, flexBasis: 0 }} />
+    <span className={cn("tabular text-end text-heading leading-6", value > 0 ? cn("font-semibold", SIGNAL_TEXT[kind]) : "font-normal text-ink-3")}>
+      {localizedNumber(value)}
+    </span>
+  );
+}
+
+function TodayHead({ tree }: { tree: DeckTreeNode }) {
+  const sum = totals(tree);
+  const studiedQuery = useStudiedCount();
+  const loaded = studiedQuery.data !== undefined;
+  const { studied, done } = studiedQuery.data ?? { studied: 0, done: 0 };
+  const left = sum.total > 0 ? td(sum.total === 1 ? "cardsLeftOne" : "cardsLeft", { count: localizedNumber(sum.total) }) : td("allDone");
+  const segments = sum.total > 0 ? (loaded ? todayBar(done, sum) : null) : loaded && studied > 0 ? todayBar(studied, sum) : [];
+
+  return (
+    <section aria-label={left} className="flex flex-col">
+      <div className={cn(COLS, "min-h-6 items-baseline px-3")}>
+        <div className="flex min-w-0 items-baseline pe-3">
+          <span className="tabular shrink-0 whitespace-nowrap text-heading font-semibold leading-6 text-ink">{left}</span>
+          {loaded && studied > 0 && (
+            <span className="tabular min-w-0 truncate whitespace-nowrap text-control font-normal text-ink-2">
+              {" · "}
+              {td("studiedCount", { count: localizedNumber(studied) })}
+            </span>
+          )}
+        </div>
+        {sum.total > 0 && (
+          <>
+            <TotalCell value={sum.newCount} kind="new" />
+            <TotalCell value={sum.learnCount} kind="learn" />
+            <TotalCell value={sum.reviewCount} kind="due" />
+          </>
+        )}
+      </div>
+      {segments === null ? (
+        // Keep the bar's 4px free while the studied count loads, so nothing below shifts.
+        <div className="mt-2 h-1 px-3" aria-hidden />
+      ) : segments.length > 0 ? (
+        <div className="mt-2 px-3">
+          <div role="img" aria-label={dayBarName(studied, sum)} className="flex h-1 w-full gap-0.5">
+            {segments.map((part) => (
+              <span
+                key={part.kind}
+                className={cn("min-w-[3px]", BAR_BG[part.kind])}
+                style={{ flexGrow: part.value, flexBasis: 0, borderRadius: 2 }}
+              />
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
-            {legend.map((part) => (
-              <span key={part.kind} className={cn("inline-flex items-center gap-1.5", part.value === 0 && "text-ink-3")}>
-                <span aria-hidden className={cn("size-2 rounded-full", BAR_BG[part.kind], part.value === 0 && "opacity-40")} />
-                {part.label} <span className={cn("tabular", part.value > 0 && "font-medium text-ink")}>{localizedNumber(part.value)}</span>
-              </span>
-            ))}
-          </div>
-        </>
-      )}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -152,13 +171,11 @@ function TodayStrip({ tree }: { tree: DeckTreeNode }) {
 
 function CountCell({ value, kind }: { value: number; kind: "new" | "learn" | "due" }) {
   return (
-    <span role="gridcell" className={cn("tabular text-end text-control", value > 0 ? cn("font-semibold", SIGNAL_TEXT[kind]) : "text-ink-3")}>
+    <span role="gridcell" className={cn("tabular text-end text-control", value > 0 ? cn("font-semibold", SIGNAL_TEXT[kind]) : "font-normal text-ink-3")}>
       {localizedNumber(value)}
     </span>
   );
 }
-
-const COLS = "grid grid-cols-[minmax(0,1fr)_64px_80px_64px] items-center gap-x-2";
 
 function OutlineRow({
   row,
@@ -686,8 +703,8 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
     <div className="relative isolate flex h-full min-h-0 overflow-hidden">
       <DecksToolbar study={showInspector ? undefined : selected} inspector={showInspector} />
       <div data-drag-scroll className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-6 pb-10 pt-4">
-          <TodayStrip tree={tree} />
+        <div className="mx-auto flex max-w-[960px] flex-col gap-3 px-6 pb-10 pt-4">
+          <TodayHead tree={tree} />
           <div
             ref={outline}
             role="treegrid"

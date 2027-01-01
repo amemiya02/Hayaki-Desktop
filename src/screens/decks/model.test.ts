@@ -77,8 +77,8 @@ describe("todayBar", () => {
     expect(todayBar(380, left(0, 0, 800)).map((part) => part.kind)).toEqual(["studied", "due"]);
     expect(todayBar(0, left(15, 0, 14)).map((part) => part.kind)).toEqual(["new", "due"]);
   });
-  it("is not drawn once nothing is left", () => {
-    expect(todayBar(29, left(0, 0, 0))).toEqual([]);
+  it("is one full studied segment when nothing is left and something was studied, and empty when nothing at all", () => {
+    expect(todayBar(29, left(0, 0, 0))).toEqual([{ kind: "studied", value: 29 }]);
     expect(todayBar(0, left(0, 0, 0))).toEqual([]);
   });
 });

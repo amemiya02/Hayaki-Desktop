@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeckTreeNodeSchema, type DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 
-import { typeaheadMatch, visibleRows } from "./outline";
+import { dayBarName, typeaheadMatch, visibleRows } from "./outline";
 
 function node(id: number, name: string, children: DeckTreeNode[] = [], collapsed = false): DeckTreeNode {
   return create(DeckTreeNodeSchema, { deckId: BigInt(id), name, children, collapsed });
@@ -58,5 +58,12 @@ describe("typeaheadMatch", () => {
 
   it("starts at the top when nothing is selected", () => {
     expect(id(typeaheadMatch(rows, -1, "b"))).toBe(4);
+  });
+});
+
+describe("dayBarName", () => {
+  it("names studied, new, learning and due counts for the day bar", () => {
+    expect(dayBarName(29, { newCount: 12, learnCount: 3, reviewCount: 40 })).toBe("29 studied, 12 New, 3 Learning, 40 Due");
+    expect(dayBarName(0, { newCount: 1, learnCount: 0, reviewCount: 0 })).toBe("0 studied, 1 New, 0 Learning, 0 Due");
   });
 });
