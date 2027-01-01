@@ -31,12 +31,12 @@ export function dialogCovered(): boolean {
 }
 
 /**
- * For the one-letter keys of the page: whether a dialog, menu, list or pop-up is open over it, or
- * a closed pop-up field has the focus. Those find an item by its letters. A list that is part of
- * the page, such as the Fields of a Note Type, has no state.
+ * For the keys of the page: whether a dialog, menu, list or pop-up is open over it. A `letter` is
+ * also left to a closed pop-up field that has the focus, as all of these find an item by its
+ * letters. A list that is part of the page, such as the Fields of a Note Type, has no state.
  */
-export function popupOpen(): boolean {
-  return !!document.querySelector("[role=dialog], [role=menu], [role=listbox][data-state=open], [role=combobox]:focus");
+export function popupOpen({ letter = true } = {}): boolean {
+  return !!document.querySelector(`[role=dialog], [role=menu], [role=listbox][data-state=open]${letter ? ", [role=combobox]:focus" : ""}`);
 }
 
 /** A Deck search clause that matches `name` literally (escaping Anki search metacharacters). */

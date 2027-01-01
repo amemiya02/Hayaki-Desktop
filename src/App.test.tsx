@@ -88,6 +88,22 @@ it("leaves them to a closed pop-up field that has the focus, which picks by them
   expect(LETTERS.filter((key) => press(key)), "with the focus elsewhere").toEqual(LETTERS);
 });
 
+it("F1 opens the shortcuts as well, over a pop-up field that has the focus but over nothing that is open", () => {
+  page = [{ role: "combobox", "data-state": "closed", ":focus": "" }];
+  expect([press("F1"), useShortcutsSheet.getState().open]).toEqual([true, true]);
+  for (const role of ["dialog", "menu", "listbox"]) {
+    page = [{ role, "data-state": "open" }];
+    expect([press("F1"), useShortcutsSheet.getState().open], role).toEqual([false, false]);
+  }
+});
+
+it("F1 closes the shortcuts again, which are a dialog themselves", () => {
+  press("F1");
+  page = [{ role: "dialog", "data-state": "open" }];
+  for (const listener of listeners) listener({ key: "F1", target: null, preventDefault: () => undefined });
+  expect(useShortcutsSheet.getState().open).toBe(false);
+});
+
 it.each([
   ["a menu", { role: "menu", "data-state": "open" }],
   ["a pop-up field that has the focus", { role: "combobox", "data-state": "closed", ":focus": "" }],

@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { isTyping } from "@/lib/dom";
+import { isTyping, popupOpen } from "@/lib/dom";
 import { matchesShortcut } from "@/lib/plugins/commands";
 import { usePluginFrame, type PluginPage } from "@/lib/plugins/frame";
 import {
@@ -70,7 +70,7 @@ export function PluginHost() {
     });
 
     const onKey = (e: KeyboardEvent) => {
-      if (handledByPage(e) || e.repeat || isTyping(e.target, e) || document.querySelector("[role=dialog]")) return;
+      if (handledByPage(e) || e.repeat || isTyping(e.target, e) || popupOpen({ letter: false })) return;
       const command = usePlugins.getState().commands.find((c) => c.shortcut && matchesShortcut(c.shortcut, e));
       if (!command) return;
       e.preventDefault();

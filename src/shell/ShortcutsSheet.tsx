@@ -43,7 +43,8 @@ export function ShortcutsSheet() {
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (e.key === "F1" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target, e))) {
-        if (e.key === "?" && popupOpen() && !useShortcutsSheet.getState().open) return;
+        // Open itself, it closes again.
+        if (popupOpen({ letter: e.key === "?" }) && !useShortcutsSheet.getState().open) return;
         e.preventDefault();
         useShortcutsSheet.getState().toggle();
       }
