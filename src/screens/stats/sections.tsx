@@ -5,13 +5,13 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { Button, IconButton, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger, Segmented } from "@/components/ui";
+import { IconButton, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger, Segmented } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 import { tr } from "@/lib/i18n";
 import { ts } from "@/lib/strings/stats";
 
 import { timeStep } from "./axis";
-import { buildCalendar, dailyTotals } from "./calendar";
+import { ankiToday, buildCalendar, calendarRange, dailyTotals } from "./calendar";
 import { BarChart, ChartEmpty, Legend, type Bar, type ChartLine, type LegendItem, type Tip } from "./Chart";
 import { answerColor, filteredColor, lineColor, measureColor, overdueColor, stateColor } from "./colors";
 import {
@@ -292,16 +292,20 @@ function lastDay(bins: Histogram["bins"]): number {
 const WEEK_STARTS = [0, 1, 5, 6];
 
 export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: SectionProps) {
-  const maxYear = new Date().getFullYear();
+  const now = new Date();
+  const today = ankiToday(now, data.rolloverHour);
+  const maxYear = today.getFullYear();
   const totals = useMemo(() => dailyTotals(data.reviews?.count ?? {}), [data]);
   const minYear = useMemo(() => {
     if (revlogRange === "year") return maxYear - 1;
     const oldest = Math.min(0, ...totals.keys());
-    return Math.min(maxYear, new Date(Date.now() + oldest * 864e5).getFullYear());
-  }, [revlogRange, totals, maxYear]);
-  const [year, setYear] = useState(maxYear);
-  const target = Math.max(minYear, Math.min(maxYear, year));
-  const cal = buildCalendar(totals, data.rolloverHour, prefs.calendarFirstDayOfWeek, target, revlogRange);
+    return Math.min(maxYear, ankiToday(new Date(+now + oldest * 864e5), data.rolloverHour).getFullYear());
+  }, [revlogRange, totals, maxYear, data.rolloverHour]);
+  const [year, setYear] = useState<number | null>(null);
+  const target = year === null ? null : Math.max(minYear, Math.min(maxYear, year));
+  const { start, end } = calendarRange(target, today);
+  const cal = buildCalendar(totals, data.rolloverHour, prefs.calendarFirstDayOfWeek, start, end, revlogRange, now);
+  const periodLabel = target === null ? ts("lastTwelveMonths") : String(target);
   const weekStarts = ts("weekStarts", { day: weekdayLabel(prefs.calendarFirstDayOfWeek, "long") });
 
   return (
@@ -312,37 +316,39 @@ export function CalendarSection({ data, revlogRange, prefs, setPref, browse }: S
       controls={
         <>
           <div className="inline-flex items-center gap-0.5" dir="ltr">
-            <IconButton label={ts("previousYear")} size="sm" disabled={target <= minYear} onClick={() => setYear(target - 1)}>
+            <IconButton
+              label={ts("previousPeriod")}
+              size="sm"
+              disabled={target !== null && target <= minYear}
+              onClick={() => setYear(target === null ? maxYear : target - 1)}
+            >
               <ChevronLeft />
             </IconButton>
-            <span className="min-w-[44px] text-center text-control font-medium tabular text-ink">{target}</span>
-            <IconButton label={ts("nextYear")} size="sm" disabled={target >= maxYear} onClick={() => setYear(target + 1)}>
+            <span className="min-w-[96px] text-center text-control font-medium tabular text-ink">{periodLabel}</span>
+            <IconButton
+              label={ts("nextPeriod")}
+              size="sm"
+              disabled={target === null}
+              onClick={() => setYear(target !== null && target < maxYear ? target + 1 : null)}
+            >
               <ChevronRight />
             </IconButton>
           </div>
-          {/* In a narrow page the icon stands alone, with a tooltip for its text. */}
-          <div className="@min-[640px]:hidden">
-            <WeekStartMenu value={prefs.calendarFirstDayOfWeek} onChange={(d) => setPref("calendarFirstDayOfWeek", d)}>
-              <IconButton label={weekStarts} size="sm">
-                <CalendarDays />
-              </IconButton>
-            </WeekStartMenu>
-          </div>
-          <div className="hidden @min-[640px]:block">
-            <WeekStartMenu value={prefs.calendarFirstDayOfWeek} onChange={(d) => setPref("calendarFirstDayOfWeek", d)}>
-              <Button variant="ghost" size="sm">
-                <CalendarDays />
-                {weekStarts}
-              </Button>
-            </WeekStartMenu>
-          </div>
+          <WeekStartMenu value={prefs.calendarFirstDayOfWeek} onChange={(d) => setPref("calendarFirstDayOfWeek", d)}>
+            <IconButton label={weekStarts} size="sm">
+              <CalendarDays />
+            </IconButton>
+          </WeekStartMenu>
         </>
       }
     >
       {cal ? (
         <Heatmap
           days={cal.days}
-          year={target}
+          start={cal.start}
+          end={cal.end}
+          weeks={cal.weeks}
+          periodLabel={periodLabel}
           firstDayOfWeek={prefs.calendarFirstDayOfWeek}
           onActivate={(d) => browse(`"prop:rated=${d.day}"`)}
         />
@@ -360,7 +366,7 @@ function WeekStartMenu({ value, onChange, children }: { value: number; onChange:
       <MenuContent>
         <MenuLabel>{ts("weekStart")}</MenuLabel>
         {WEEK_STARTS.map((d) => (
-          <MenuCheckItem key={d} checked={value === d} onSelect={() => onChange(d)}>
+          <MenuCheckItem key={d} choice checked={value === d} onSelect={() => onChange(d)}>
             {weekdayLabel(d, "long")}
           </MenuCheckItem>
         ))}

@@ -9,7 +9,7 @@ import { ts } from "@/lib/strings/stats";
 
 import { labelWidth, LABEL_SIZE } from "./axis";
 import type { CalendarDay } from "./calendar";
-import { countWeeks, dayShades, floorYear } from "./calendar";
+import { countDays, countWeeks, dayShades, floorWeek, offsetDay } from "./calendar";
 import { TipCard, useShownOnce, useWidth, type Tip } from "./Chart";
 import { heatColors } from "./colors";
 import { trs, weekdayLabel } from "./format";
@@ -18,12 +18,16 @@ const LABEL_W = 22;
 const MONTH_H = 16;
 /** Smaller squares can be neither told apart nor hit. */
 const MIN_CELL = 4;
-const MONTH_GAP = 6;
+const MONTH_MIN_GAP = 28;
+const JAN_YEAR_SPACE = 64;
 const TIP_W = 200;
 
 export interface HeatmapProps {
   days: CalendarDay[];
-  year: number;
+  start: Date;
+  end: Date;
+  weeks: number;
+  periodLabel: string;
   firstDayOfWeek: number;
   onActivate: (day: CalendarDay) => void;
 }
@@ -37,7 +41,10 @@ export function Heatmap(props: HeatmapProps) {
 /** The calendar drawn at a known width. */
 export function HeatmapBody({
   days,
-  year,
+  start,
+  end,
+  weeks,
+  periodLabel,
   firstDayOfWeek,
   onActivate,
   width,
@@ -50,24 +57,10 @@ export function HeatmapBody({
   const descId = useId();
 
   const sorted = useMemo(() => [...days].sort((a, b) => +a.date - +b.date), [days]);
-  const shades = useMemo(() => dayShades(days.map((d) => d.count)), [days]);
+  const interactive = useMemo(() => sorted.map((d, i) => (d.future ? -1 : i)).filter((i) => i >= 0), [sorted]);
+  const shades = useMemo(() => dayShades(days.filter((d) => !d.future).map((d) => d.count)), [days]);
 
-  const { months, monthW, weeks } = useMemo(() => {
-    const yearStart = floorYear(new Date(year, 0, 1));
-    const weekOf = (date: Date) => countWeeks(yearStart, date, firstDayOfWeek);
-    const months = Array.from({ length: 12 }, (_, m) => {
-      const first = new Date(year, m, 1);
-      return { week: weekOf(first), label: first.toLocaleDateString(firstLanguage(), { month: "short" }) };
-    });
-    return {
-      months,
-      monthW: Math.max(...months.map((m) => labelWidth(m.label))) + MONTH_GAP,
-      // 53, or 54 in a leap year that starts on the last day of a week
-      weeks: weekOf(new Date(year, 11, 31)) + 1,
-    };
-  }, [year, firstDayOfWeek]);
-
-  // The year fills the panel. Zoomed in, the page can be too narrow for it; it then scrolls inside the panel.
+  // The range fills the panel. Zoomed in, the page can be too narrow for it; it then scrolls inside the panel.
   const room = (width - LABEL_W) / weeks;
   const gap = room > 10 ? 3 : room > 7 ? 2 : 1;
   const pitch = Math.max(MIN_CELL + gap, (width - LABEL_W + gap) / weeks);
@@ -75,8 +68,45 @@ export function HeatmapBody({
   const height = MONTH_H + pitch * 7;
   const gridW = LABEL_W + pitch * weeks - gap;
   const scrolls = gridW - width >= 1;
-  // the first days of two months can be four weeks apart
-  const everyMonth = monthW <= pitch * 4;
+  const cellRadius = Math.min(2.5, cell / 4);
+
+  const months = useMemo(() => {
+    const weekday = [0, 1, 5, 6].includes(firstDayOfWeek) ? firstDayOfWeek : 0;
+    const raw: { week: number; first: Date; month: number; short: string }[] = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (cursor <= end) {
+      const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+      const ws = floorWeek(first, weekday);
+      const firstFull = countDays(ws, first) === 0 ? first : offsetDay(ws, 7);
+      if (firstFull >= start && firstFull <= end) {
+        const week = countWeeks(start, firstFull, weekday);
+        if (week >= 0 && week < weeks) {
+          raw.push({
+            week,
+            first,
+            month: first.getMonth(),
+            short: first.toLocaleDateString(firstLanguage(), { month: "short" }),
+          });
+        }
+      }
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+
+    const placed: { week: number; first: Date; month: number; x: number; label: string }[] = [];
+    for (const m of raw) {
+      const x = LABEL_W + m.week * pitch;
+      const prev = placed.at(-1);
+      if (prev && x - prev.x < Math.max(MONTH_MIN_GAP, labelWidth(prev.label) + 4)) continue;
+      placed.push({ week: m.week, first: m.first, month: m.month, x, label: m.short });
+    }
+    return placed.map((m, i) => {
+      if (m.month !== 0) return m;
+      const nextX = placed[i + 1]?.x ?? gridW;
+      const space = Math.min(nextX, gridW) - m.x;
+      if (space < JAN_YEAR_SPACE) return m;
+      return { ...m, label: m.first.toLocaleDateString(firstLanguage(), { month: "short", year: "numeric" }) };
+    });
+  }, [start, end, weeks, firstDayOfWeek, pitch, gridW]);
 
   const weekdays = Array.from({ length: 7 }, (_, i) => (firstDayOfWeek + i) % 7);
 
@@ -92,36 +122,41 @@ export function HeatmapBody({
     const x = LABEL_W + d.weekNumber * pitch;
     el.scrollLeft = Math.max(x + cell - width, Math.min(el.scrollLeft, x - LABEL_W));
   };
-  // A year opens at its latest day, where the keys start too, and is back there after a zoom step.
-  useLayoutEffect(() => reveal(sorted.at(-1)), [year, width]);
+  // A narrow card opens with its end in view, and returns there when the period or zoom changes.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    if (scrolls) el.scrollLeft = el.scrollWidth - el.clientWidth;
+    else el.scrollLeft = 0;
+  }, [periodLabel, width, scrolls]);
 
   const move = (e: KeyboardEvent) => {
-    if (!sorted.length) return;
-    const pos = active ?? sorted.length - 1;
+    if (!interactive.length) return;
+    const pos = active === null ? interactive.length - 1 : interactive.indexOf(active);
     let next: number | null = null;
     if (e.key === "ArrowRight") next = pos + 7;
     else if (e.key === "ArrowLeft") next = pos - 7;
     else if (e.key === "ArrowDown") next = pos + 1;
     else if (e.key === "ArrowUp") next = pos - 1;
     else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = sorted.length - 1;
-    else if (e.key === "Enter" && active !== null && sorted[active].count > 0) {
+    else if (e.key === "End") next = interactive.length - 1;
+    else if (e.key === "Enter" && active !== null && sorted[active] && !sorted[active].future && sorted[active].count > 0) {
       onActivate(sorted[active]);
       return;
     }
     if (next !== null) {
       e.preventDefault();
-      const to = Math.max(0, Math.min(sorted.length - 1, next));
+      const clamped = Math.max(0, Math.min(interactive.length - 1, next));
+      const idx = interactive[clamped];
       setKeyboard(true);
-      setActive(to);
-      reveal(sorted[to]);
+      setActive(idx);
+      reveal(sorted[idx]);
     }
   };
 
-  const activeDay = active !== null ? sorted[active] : null;
+  const activeDay = active !== null ? (sorted[active] ?? null) : null;
   const ax = activeDay ? LABEL_W + activeDay.weekNumber * pitch : 0;
   const tipW = Math.min(TIP_W, width);
-  const ay = activeDay ? MONTH_H + activeDay.weekDay * pitch : 0;
 
   return (
     <div>
@@ -138,15 +173,16 @@ export function HeatmapBody({
             height={height}
             tabIndex={0}
             role="group"
-            aria-label={`${trs("statistics-calendar-title")} ${year}`}
+            aria-label={`${trs("statistics-calendar-title")} ${periodLabel}`}
             aria-describedby={descId}
             className="block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             onKeyDown={move}
             onFocus={(e) => {
-              if (active === null && sorted.length && e.currentTarget.matches(":focus-visible")) {
+              if (active === null && interactive.length && e.currentTarget.matches(":focus-visible")) {
+                const idx = interactive[interactive.length - 1];
                 setKeyboard(true);
-                setActive(sorted.length - 1);
-                reveal(sorted.at(-1));
+                setActive(idx);
+                reveal(sorted[idx]);
               }
             }}
             onBlur={() => {
@@ -155,8 +191,8 @@ export function HeatmapBody({
             }}
             onPointerLeave={() => !keyboard && setActive(null)}
           >
-            {months.filter((_, i) => everyMonth || i % 2 === 0).map((m) => (
-              <text key={m.label + m.week} x={LABEL_W + m.week * pitch} y={11} fontSize={LABEL_SIZE} fill="var(--ink-3)">
+            {months.map((m) => (
+              <text key={`${m.first.getFullYear()}-${m.month}`} x={m.x} y={11} fontSize={LABEL_SIZE} fill="var(--ink-3)">
                 {m.label}
               </text>
             ))}
@@ -175,28 +211,51 @@ export function HeatmapBody({
                 </text>
               ) : null,
             )}
-            {sorted.map((d, i) => (
-              <rect
-                key={i}
-                x={LABEL_W + d.weekNumber * pitch}
-                y={MONTH_H + d.weekDay * pitch}
-                width={cell}
-                height={cell}
-                rx={Math.min(3, cell / 4)}
-                fill={heatColors[shown ? (shades.get(d.count) ?? 0) : 0]}
-                stroke={active === i ? "var(--ink)" : "none"}
-                strokeWidth={active === i ? 1.5 : 0}
-                style={{
-                  transition: `fill 300ms var(--ease-out) ${Math.min(240, d.weekNumber * 4)}ms`,
-                  cursor: d.count > 0 ? "pointer" : "default",
-                }}
-                onPointerEnter={() => {
-                  setKeyboard(false);
-                  setActive(i);
-                }}
-                onClick={() => d.count > 0 && onActivate(d)}
-              />
-            ))}
+            {sorted.map((d, i) => {
+              const x = LABEL_W + d.weekNumber * pitch;
+              const y = MONTH_H + d.weekDay * pitch;
+              const fill = d.future ? "var(--surface-2)" : heatColors[shown ? (shades.get(d.count) ?? 0) : 0];
+              return (
+                <g key={`${d.weekNumber}-${d.weekDay}`}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={cell}
+                    height={cell}
+                    rx={cellRadius}
+                    fill={fill}
+                    stroke={active === i ? "var(--ink)" : "none"}
+                    strokeWidth={active === i ? 1.5 : 0}
+                    style={{
+                      transition: "fill var(--dur) var(--ease-out)",
+                      cursor: !d.future && d.count > 0 ? "pointer" : "default",
+                    }}
+                    onPointerEnter={
+                      d.future
+                        ? undefined
+                        : () => {
+                            setKeyboard(false);
+                            setActive(i);
+                          }
+                    }
+                    onClick={!d.future && d.count > 0 ? () => onActivate(d) : undefined}
+                  />
+                  {d.today && active !== i && (
+                    <rect
+                      x={x + 0.5}
+                      y={y + 0.5}
+                      width={Math.max(0, cell - 1)}
+                      height={Math.max(0, cell - 1)}
+                      rx={Math.max(0, cellRadius - 0.5)}
+                      fill="none"
+                      stroke="var(--line-strong)"
+                      strokeWidth={1}
+                      pointerEvents="none"
+                    />
+                  )}
+                </g>
+              );
+            })}
           </svg>
         </div>
         <p id={descId} className="sr-only">
@@ -210,9 +269,10 @@ export function HeatmapBody({
             className="pointer-events-none absolute z-10"
             style={{
               left: Math.max(0, Math.min(width - tipW, ax - (scrolls ? scrolled : 0) + (cell - tipW) / 2)),
-              top: ay,
+              top: 0,
               width: tipW,
               transform: "translateY(calc(-100% - 8px))",
+              transition: "left var(--dur-fast) var(--ease-out)",
             }}
           >
             <div className="flex justify-center">

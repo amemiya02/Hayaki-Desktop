@@ -27,11 +27,21 @@ export function offsetDay(date: Date, days: number): Date {
   return d;
 }
 
-export function floorYear(date: Date): Date {
-  const d = new Date(+date);
-  d.setMonth(0, 1);
-  d.setHours(0, 0, 0, 0);
-  return d;
+/** Anki's current study day in local time, shifted back by the rollover hour. */
+export function ankiToday(now: Date, rolloverHour: number): Date {
+  return floorDay(new Date(+now - rolloverHour * 36e5));
+}
+
+/** First calendar day of the 12 months ending on `end` (365 days, or 366 across a leap day). */
+function rollingStart(end: Date): Date {
+  const next = offsetDay(end, 1);
+  return new Date(next.getFullYear() - 1, next.getMonth(), next.getDate());
+}
+
+/** The inclusive start and end calendar dates for the rolling window (`year === null`) or one calendar year. */
+export function calendarRange(year: number | null, today: Date): { start: Date; end: Date } {
+  if (year === null) return { start: rollingStart(today), end: floorDay(today) };
+  return { start: new Date(year, 0, 1), end: new Date(year, 11, 31) };
 }
 
 /** Start of the week containing `date`, with weeks starting on `weekday` (0 = Sunday). */
@@ -57,7 +67,7 @@ export function countWeeks(start: Date, end: Date, weekday: number): number {
 }
 
 export interface CalendarDay {
-  /** Anki day relative to today (0 = today); for filled-in blanks, the day of the year. */
+  /** Anki day relative to today (0 = today); for filled-in blanks, day offset from today. */
   day: number;
   count: number;
   /** 0–53 */
@@ -65,26 +75,38 @@ export interface CalendarDay {
   /** 0–6, counted from the first day of the week. */
   weekDay: number;
   date: Date;
+  /** True for calendar days after Anki's today (drawn quiet in a year view). */
+  future?: boolean;
+  /** True for Anki's current study day. */
+  today?: boolean;
 }
 
 export interface CalendarData {
   days: CalendarDay[];
+  start: Date;
+  end: Date;
+  weeks: number;
   maxCount: number;
 }
 
 /**
- * Lays out one calendar year. `reviewCount` maps Anki days (relative to today)
- * to review totals; `rolloverHour` shifts Anki days onto calendar days.
+ * Lays out calendar days between `start` and `end` (inclusive). `reviewCount`
+ * maps Anki days (relative to today) to review totals; `rolloverHour` shifts
+ * Anki days onto calendar days.
  */
 export function buildCalendar(
   reviewCount: Map<number, number>,
   rolloverHour: number,
   firstDayOfWeek: number,
-  targetYear: number,
+  start: Date,
+  end: Date,
   revlogRange: RevlogRange,
   now: Date = new Date(),
 ): CalendarData | null {
   const weekday = [0, 1, 5, 6].includes(firstDayOfWeek) ? firstDayOfWeek : 0;
+  const rangeStart = floorDay(start);
+  const rangeEnd = floorDay(end);
+  const today = ankiToday(now, rolloverHour);
   const dayMap = new Map<number, CalendarDay>();
   let maxCount = 0;
   for (const [day, count] of reviewCount) {
@@ -92,36 +114,40 @@ export function buildCalendar(
     // an Anki day does not necessarily roll over at midnight
     date = new Date(+date - rolloverHour * 36e5);
     if (count > maxCount) maxCount = count;
-    if (date.getFullYear() !== targetYear) continue;
-    const weekNumber = countWeeks(floorYear(date), date, weekday);
-    const weekDay = countDays(floorWeek(date, weekday), date);
-    const yearDay = countDays(floorYear(date), date);
-    dayMap.set(yearDay, { day, count, weekNumber, weekDay, date });
+    const floored = floorDay(date);
+    if (floored < rangeStart || floored > rangeEnd) continue;
+    const index = countDays(rangeStart, floored);
+    const weekNumber = countWeeks(rangeStart, floored, weekday);
+    const weekDay = countDays(floorWeek(floored, weekday), floored);
+    dayMap.set(index, { day, count, weekNumber, weekDay, date, today: countDays(today, floored) === 0 });
   }
   if (!maxCount) return null;
 
-  // fill in any blanks, including the current calendar day even if the Anki day has not rolled over
-  const nowForYear = new Date(+now);
-  nowForYear.setFullYear(targetYear);
-  const startDate = floorYear(nowForYear);
-  const oneYearAgo = new Date(+now);
-  oneYearAgo.setFullYear(now.getFullYear() - 1);
-  for (let i = 0; i < 365; i++) {
-    const date = offsetDay(startDate, i);
-    if (date > now) continue;
-    if (revlogRange === "year" && date < oneYearAgo) continue;
-    const yearDay = countDays(floorYear(date), date);
-    if (!dayMap.has(yearDay)) {
-      dayMap.set(yearDay, {
-        day: yearDay,
+  const earliestLoaded = offsetDay(today, -365);
+  const totalDays = countDays(rangeStart, rangeEnd) + 1;
+  for (let i = 0; i < totalDays; i++) {
+    const date = offsetDay(rangeStart, i);
+    const isFuture = countDays(today, date) > 0;
+    if (!isFuture && revlogRange === "year" && date < earliestLoaded) continue;
+    if (!dayMap.has(i)) {
+      dayMap.set(i, {
+        day: countDays(today, date),
         count: 0,
-        weekNumber: countWeeks(floorYear(date), date, weekday),
+        weekNumber: countWeeks(rangeStart, date, weekday),
         weekDay: countDays(floorWeek(date, weekday), date),
         date,
+        future: isFuture || undefined,
+        today: countDays(today, date) === 0 || undefined,
       });
     }
   }
-  return { days: Array.from(dayMap.values()), maxCount };
+  return {
+    days: Array.from(dayMap.values()),
+    start: rangeStart,
+    end: rangeEnd,
+    weeks: countWeeks(rangeStart, rangeEnd, weekday) + 1,
+    maxCount,
+  };
 }
 
 /**

@@ -36,7 +36,7 @@ vi.mock("@/lib/i18n", async (original) => ({
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
-import { buildCalendar } from "./calendar";
+import { ankiToday, buildCalendar, calendarRange } from "./calendar";
 import type { ChartLine } from "./Chart";
 import { buildFutureDue, gatherFutureDue, type GraphRange } from "./data";
 import { HeatmapBody } from "./Heatmap";
@@ -282,18 +282,56 @@ describe("Calendar", () => {
   });
 
   /** A whole year in a panel of this width: the grid, its squares, and whether it scrolls inside the panel. */
-  const grid = (width: number, year = 2025) => {
-    const { days } = buildCalendar(new Map([[-1, 5]]), 4, 0, year, "all", new Date(year + 1, 0, 1, 12))!;
-    const html = renderToString(<HeatmapBody days={days} year={year} firstDayOfWeek={0} onActivate={() => {}} width={width} shown />);
-    const squares = [...html.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].map(([, x, size]) => ({ end: Number(x) + Number(size), size: Number(size) }));
+  const grid = (width: number, year: number | null = 2025, clock = new Date((year ?? 2026) + 1, 0, 1, 12)) => {
+    const { start, end } = calendarRange(year, ankiToday(clock, 4));
+    const cal = buildCalendar(new Map([[-1, 5]]), 4, 0, start, end, "all", clock)!;
+    const html = renderToString(
+      <HeatmapBody
+        days={cal.days}
+        start={cal.start}
+        end={cal.end}
+        weeks={cal.weeks}
+        periodLabel={year === null ? "Last 12 months" : String(year)}
+        firstDayOfWeek={0}
+        onActivate={() => {}}
+        width={width}
+        shown
+      />,
+    );
+    const squares = [...html.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" rx="[\d.]+" fill="([^"]+)"/g)].map(([, x, size, fill]) => ({
+      end: Number(x) + Number(size),
+      size: Number(size),
+      fill,
+    }));
     return {
+      html,
       drawn: Math.max(Number(html.match(/<svg width="([\d.]+)"/)![1]), ...squares.map((s) => s.end)),
       set: Math.max(0, ...[...html.matchAll(/<div[^>]*style="[^"]*\bwidth:([\d.]+)px/g)].map(([, w]) => Number(w))),
       size: Math.min(...squares.map((s) => s.size)),
       scrolls: /<div[^>]*class="[^"]*overflow-x-auto/.test(html),
       months: [...html.matchAll(/<text[^>]*y="11"[^>]*>([^<]*)</g)].map(([, text]) => text),
+      squares,
     };
   };
+
+  it("opens on the last 12 months with today inset and no future squares", () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 1, 12) });
+    try {
+      const { html } = draw(CalendarSection, { rolloverHour: 4, reviews: { count: { [-1]: { learn: 0, relearn: 0, young: 5, mature: 0, filtered: 0 } }, time: {} } });
+      expect(html).toContain("Last 12 months");
+      expect(html).toContain('stroke="var(--line-strong)"');
+      expect(html).not.toContain('fill="var(--surface-2)"');
+      expect(html).toContain("fill var(--dur) var(--ease-out)");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws future days in surface-2 for a calendar year and includes the year on January when 64px wide", () => {
+    const yearView = grid(900, 2026, new Date(2026, 5, 15, 12));
+    expect(yearView.squares.some((s) => s.fill === "var(--surface-2)")).toBe(true);
+    expect(yearView.months[0]).toContain("2026");
+  });
 
   it("never runs out of its panel, however far the page is zoomed in", () => {
     // the content widths of the panel in an 880px window at 100 to 270%, and a year of 54 weeks
