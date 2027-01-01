@@ -47,6 +47,7 @@ import { OpChangesWithCountSchema } from "@/lib/anki/proto/anki/collection_pb";
 import { NoteSchema } from "@/lib/anki/proto/anki/notes_pb";
 import { CoreError, onCollectionChange } from "@/lib/anki/transport";
 import { discardUnsaved, openDraft } from "@/lib/note-draft";
+import { resetQueries } from "@/lib/queries";
 
 import { checkDatabase, checkMedia, emptyCards, ToolsHost } from "./Tools";
 
@@ -121,6 +122,22 @@ describe("Check Database", () => {
     await checkDatabase();
     expect(dialog().text).toBe("Fixed 1 missing deck.");
     expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The Mac's menu bar switches the profile beside a dialog.
+describe("a report left open when another collection takes the place of its own", () => {
+  it.each([
+    ["Check Database", checkDatabase],
+    ["Check Media", checkMedia],
+    ["Empty Cards", emptyCards],
+  ])("goes, for %s: its buttons would work on the new one", async (_, tool) => {
+    core.checkMedia.mockResolvedValue({ report: "1 unused file", unused: ["a.png"], missing: [] });
+    core.getEmptyCards.mockResolvedValue({ report: "", notes: [] });
+    await tool();
+    expect(dialog().html).not.toBe("");
+    resetQueries();
+    expect(dialog().html).toBe("");
   });
 });
 

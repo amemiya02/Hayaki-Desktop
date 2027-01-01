@@ -14,6 +14,7 @@ import type { CheckMediaResponse } from "@/lib/anki/proto/anki/media_pb";
 import type { EmptyCardsReport } from "@/lib/anki/proto/anki/card_rendering_pb";
 import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
+import { onQueriesReset } from "@/lib/queries";
 import { countSharedGuids, giveOwnGuids } from "@/lib/shared-guids";
 import { tsg } from "@/lib/strings/shared-guids";
 import { InlineError } from "@/screens/filtered/FilteredDeckDialog";
@@ -33,6 +34,9 @@ type Report =
   | { kind: "empty"; busy: boolean; result: EmptyCardsReport | null };
 
 const useTools = create<{ report: Report | null }>(() => ({ report: null }));
+
+// A report belongs to the collection it was made from. Over another one its buttons would work on that.
+onQueriesReset(() => useTools.setState({ report: null }));
 
 /**
  * Opens a tool's dialog, except while a repair runs: the Mac's menu bar works
