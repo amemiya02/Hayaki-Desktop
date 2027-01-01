@@ -62,7 +62,6 @@ function Row({
   onSelect,
   onContextMenu,
   hint,
-  indent,
 }: {
   icon: ReactNode;
   label: string;
@@ -71,7 +70,6 @@ function Row({
   onSelect: () => void;
   onContextMenu?: () => void;
   hint?: string;
-  indent?: boolean;
 }) {
   return (
     <button
@@ -88,14 +86,15 @@ function Row({
       title={hint}
       className={cn(
         "flex h-7 w-full shrink-0 items-center gap-2 rounded-[7px] px-2 text-start text-control text-ink outline-none",
-        "focus-visible:shadow-ring-inset [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2",
-        indent && "ps-3",
-        selected ? "bg-sidebar-selected inactive:bg-sidebar-selected-idle" : "hover:bg-sidebar-hover active:bg-sidebar-press",
+        "focus-visible:shadow-ring-inset [&>svg]:size-4 [&>svg]:shrink-0",
+        selected
+          ? "bg-sidebar-selected font-medium inactive:bg-sidebar-selected-idle [&>svg]:text-ink"
+          : "font-normal transition-colors duration-[var(--dur-fast)] ease-standard hover:bg-sidebar-hover active:bg-sidebar-press active:duration-0 [&>svg]:text-ink-2 hover:[&>svg]:text-ink active:[&>svg]:text-ink",
       )}
     >
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count && <span className="tabular shrink-0 text-caption text-ink-3">{count}</span>}
+      {count && <span className={cn("tabular shrink-0 text-caption", selected ? "text-ink-2" : "text-ink-3")}>{count}</span>}
     </button>
   );
 }
@@ -105,7 +104,7 @@ function Group({ id, label, defaultOpen, children, empty }: { id: string; label:
   const open = isOpen(id, defaultOpen);
   if (empty) return null;
   return (
-    <div className="mt-3 flex flex-col gap-px">
+    <div className="mt-4 flex flex-col gap-px">
       <button
         type="button"
         aria-expanded={open}
@@ -116,7 +115,10 @@ function Group({ id, label, defaultOpen, children, empty }: { id: string; label:
         <ChevronRight
           aria-hidden
           // A closed group shows its chevron, or it reads as an empty one.
-          className={cn("size-3 shrink-0 rtl:rotate-180", open && "rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-90")}
+          className={cn(
+            "size-3.5 shrink-0 transition-transform duration-[var(--dur-fast)] ease-standard rtl:rotate-180",
+            open && "rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-90",
+          )}
         />
       </button>
       {open && children}
