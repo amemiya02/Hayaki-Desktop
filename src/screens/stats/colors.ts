@@ -29,7 +29,7 @@ export const answerColor = ["var(--answer-again)", "var(--answer-hard)", "var(--
 /** A measure that is not a Card state (ease, difficulty, hours…). */
 export const measureColor = "var(--stat-measure)";
 
-export const lineColor = "var(--ink)";
+export const lineColor = "var(--ink-2)";
 
 /** The Calendar's shades: no reviews, then the four of `dayShades`. */
 export const heatColors = ["var(--surface-3)", "var(--heat-1)", "var(--heat-2)", "var(--heat-3)", "var(--heat-4)"];

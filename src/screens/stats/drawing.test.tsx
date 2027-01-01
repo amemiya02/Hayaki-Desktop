@@ -37,7 +37,7 @@ import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
 import { ankiToday, buildCalendar, calendarRange } from "./calendar";
-import type { ChartLine } from "./Chart";
+import { BarChartBody, barLayout, TipCard, type ChartLine } from "./Chart";
 import { buildFutureDue, gatherFutureDue, type GraphRange } from "./data";
 import { HeatmapBody } from "./Heatmap";
 import {
@@ -145,6 +145,89 @@ describe("axes", () => {
     const bar = [...html.matchAll(/<rect x="([\d.]+)" y="12" width="([\d.]+)"[^>]*fill="transparent"/g)].map(([, x, w]) => +x + +w / 2);
     const label = +html.match(/<text x="([\d.]+)"[^>]*>-10</)![1];
     expect(bar.some((middle) => Math.abs(middle - label) < 0.01)).toBe(true);
+  });
+});
+
+describe("bars, stacks, running total, mask and browse hint (T-02)", () => {
+  it("computes bar gap, width (max 40px) and top corner radius at 4, 9, 20 and 60px slots", () => {
+    expect(barLayout(4)).toEqual({ gap: 1, width: 3, radius: 0 });
+    expect(barLayout(9)).toEqual({ gap: 2, width: 7, radius: 2 });
+    expect(barLayout(20)).toEqual({ gap: 3, width: 17, radius: 3 });
+    expect(barLayout(60)).toEqual({ gap: 4, width: 40, radius: 3 });
+  });
+
+  it("renders stacked bars with 1px surface dividers from 6px height and uses line-soft gridlines", () => {
+    const html = renderToString(
+      <BarChartBody
+        label="Stacked"
+        domain={[0, 2]}
+        width={240}
+        height={200}
+        shown
+        bars={[
+          {
+            x0: 0,
+            x1: 1,
+            segments: [
+              { value: 50, color: "var(--mature)" },
+              { value: 50, color: "var(--count-due)" },
+            ],
+            tip: { title: "Tall" },
+          },
+          {
+            x0: 1,
+            x1: 2,
+            segments: [
+              { value: 1, color: "var(--mature)" },
+              { value: 99, color: "var(--count-due)" },
+            ],
+            tip: { title: "Short bottom" },
+          },
+        ]}
+      />,
+    );
+    // Tall bottom segment (~83px >= 6px) gets a 1px surface divider; 1-unit bottom (~1.6px < 6px) does not
+    const dividers = [...html.matchAll(/<rect[^>]*height="1" fill="var\(--surface\)"/g)];
+    expect(dividers).toHaveLength(1);
+    expect(html).toContain('stroke="var(--line-soft)"');
+    expect(html).toContain('stroke="var(--line-strong)"');
+  });
+
+  it("draws running total with a 5% ink area behind bars, 1.5px ink-2 line with 3.5px surface edge, and tooltip row", () => {
+    const { html, chart } = draw(FutureDueSection, {
+      futureDue: { futureDue: { 0: 10, 1: 20, 2: 15 }, haveBacklog: false, dailyLoad: 5 },
+    });
+    expect(html).toContain('fill="var(--ink)" fill-opacity="0.05"');
+    expect(html).toContain('stroke="var(--surface)" stroke-width="3.5"');
+    expect(html).toContain('stroke="var(--ink-2)" stroke-width="1.5"');
+    expect(chart.bars[0].tip.rows?.some((r) => r.label === "statistics-running-total")).toBe(true);
+  });
+
+  it("fades the top 10px of a cut overdue bar with an SVG mask", () => {
+    const { html } = draw(FutureDueSection, {
+      futureDue: { futureDue: { [-5]: 2500, 0: 100, 1: 50 }, haveBacklog: true, dailyLoad: 5 },
+    });
+    expect(html).toContain("<mask ");
+    expect(html).toContain('mask="url(#');
+    expect(html).toContain('stop-opacity="0"');
+    expect(html).toContain('stop-opacity="1"');
+  });
+
+  it("shows the Browse hint only when stored count is under 3", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+    });
+    try {
+      expect(renderToString(<TipCard tip={{ title: "Day" }} hint />)).toContain("Click to show these Cards in Browse.");
+      store.set("hayaki.stats.browseHint", "2");
+      expect(renderToString(<TipCard tip={{ title: "Day" }} hint />)).toContain("Click to show these Cards in Browse.");
+      store.set("hayaki.stats.browseHint", "3");
+      expect(renderToString(<TipCard tip={{ title: "Day" }} hint />)).not.toContain("Click to show these Cards in Browse.");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

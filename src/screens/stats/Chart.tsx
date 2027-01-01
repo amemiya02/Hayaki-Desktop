@@ -60,10 +60,38 @@ export function useShownOnce(ref: RefObject<Element | null>, ready: boolean): bo
 
 /* ------------------------------ Tooltip ------------------------------ */
 
+const BROWSE_HINT_KEY = "hayaki.stats.browseHint";
+const BROWSE_HINT_LIMIT = 3;
+
+function readBrowseHintCount(): number {
+  try {
+    if (typeof localStorage === "undefined") return 0;
+    const n = Number(localStorage.getItem(BROWSE_HINT_KEY) ?? "0");
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function useBrowseHint(eligible: boolean): boolean {
+  const [allowed] = useState(() => readBrowseHintCount() < BROWSE_HINT_LIMIT);
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!eligible || !allowed || recorded.current) return;
+    recorded.current = true;
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(BROWSE_HINT_KEY, String(readBrowseHintCount() + 1));
+    } catch {
+      // Storage unavailable.
+    }
+  }, [eligible, allowed]);
+  return eligible && allowed;
+}
+
 export interface Tip {
   title: string;
   lines?: string[];
-  rows?: { label: string; value: string; color?: string }[];
+  rows?: { label: string; value: string; color?: string; line?: boolean }[];
 }
 
 export function tipText(tip: Tip): string {
@@ -71,8 +99,9 @@ export function tipText(tip: Tip): string {
 }
 
 export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
+  const showHint = useBrowseHint(!!hint);
   return (
-    <div className={cn(popoverSurface, "min-w-[140px] max-w-[280px] origin-bottom px-3 py-2 text-caption leading-snug")}>
+    <div className={cn(popoverSurface, "min-w-[140px] max-w-[280px] origin-top px-3 py-2 text-caption leading-snug")}>
       <p className="font-semibold text-ink">{tip.title}</p>
       {tip.lines?.map((line, i) => (
         <p key={i} className="mt-0.5 tabular text-ink-2">
@@ -86,11 +115,19 @@ export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
               <tr key={i}>
                 <td className="py-[1px] pe-3 text-ink-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="size-2 shrink-0 rounded-[2px]"
-                      style={{ background: row.color ?? "transparent" }}
-                      aria-hidden="true"
-                    />
+                    {row.line ? (
+                      <span
+                        className="h-[1.5px] w-2.5 shrink-0 rounded-full"
+                        style={{ background: row.color ?? lineColor }}
+                        aria-hidden="true"
+                      />
+                    ) : row.color ? (
+                      <span
+                        className="size-2 shrink-0 rounded-[2px]"
+                        style={{ background: row.color }}
+                        aria-hidden="true"
+                      />
+                    ) : null}
                     {row.label}
                   </span>
                 </td>
@@ -100,24 +137,44 @@ export function TipCard({ tip, hint }: { tip: Tip; hint?: boolean }) {
           </tbody>
         </table>
       )}
-      {hint && <p className="mt-1.5 text-micro text-ink-3">{ts("browseHint")}</p>}
+      {showHint && <p className="mt-1.5 text-micro text-ink-3">{ts("browseHint")}</p>}
     </div>
   );
 }
 
-/** A tooltip anchored at (x, y) in the chart box, kept inside its width. */
-function Floating({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
+/** A tooltip standing 10px beside its slot (on the opposite side in the second half), 8px from the top. */
+function Floating({
+  slotStart,
+  slotEnd,
+  plotMid,
+  width,
+  children,
+}: {
+  slotStart: number;
+  slotEnd: number;
+  plotMid: number;
+  width: number;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(160);
+  const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
     if (ref.current) setW(ref.current.offsetWidth);
+    setReady(true);
   });
-  const left = Math.max(0, Math.min(width - w, x - w / 2));
+  const secondHalf = (slotStart + slotEnd) / 2 > plotMid;
+  const rawLeft = secondHalf ? slotStart - 10 - w : slotEnd + 10;
+  const left = Math.max(0, Math.min(width - w, rawLeft));
   return (
     <div
       ref={ref}
       className="pointer-events-none absolute z-10"
-      style={{ left, top: y, transform: "translateY(calc(-100% - 8px))" }}
+      style={{
+        left,
+        top: 8,
+        transition: ready ? "left var(--dur-fast) var(--ease-out)" : undefined,
+      }}
     >
       {children}
     </div>
@@ -151,6 +208,8 @@ export interface ChartLine {
   points: [number, number][];
   /** The points are shares from 0 to 1, read as percentages. */
   share?: boolean;
+  /** Draws a 5% ink area under the line behind the bars (running totals). */
+  area?: boolean;
   /** Skip points where this is false (gaps in the line). */
   defined?: (index: number) => boolean;
 }
@@ -159,6 +218,15 @@ export interface ChartLine {
 const LEAD_GAP = 12;
 /** So that the lead bar can be pointed at beside many thin ones. */
 const LEAD_MIN = 12;
+const MAX_BAR_W = 40;
+
+/** Bar gap, width and top corner radius from the slot width. */
+export function barLayout(slot: number): { gap: number; width: number; radius: number } {
+  const gap = slot < 8 ? 1 : slot < 16 ? 2 : slot < 24 ? 3 : 4;
+  const width = Math.min(MAX_BAR_W, Math.max(0, slot - gap));
+  const radius = width >= 10 ? 3 : width >= 5 ? 2 : 0;
+  return { gap, width, radius };
+}
 
 function topRounded(x: number, y: number, w: number, h: number, radius: number): string {
   const r = Math.max(0, Math.min(radius, w / 2, h));
@@ -179,8 +247,6 @@ export interface BarChartProps {
   step?: RoundStep;
   yFormat?: (n: number, step: number) => string;
   line?: ChartLine;
-  /** Space between neighbouring bars, in pixels or as a fraction of the bar's slot (below 1). */
-  gap?: number;
   label: string;
 }
 
@@ -210,7 +276,6 @@ export function BarChartBody({
   step = countStep,
   yFormat = (n) => num(n),
   line,
-  gap = 1,
   label,
   width,
   height = 200,
@@ -219,6 +284,7 @@ export function BarChartBody({
   const [active, setActive] = useState<number | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const descId = useId();
+  const maskId = useId();
 
   const drawn: Omit<Bar, "x0" | "x1">[] = lead ? [lead, ...bars] : bars;
   const tallest = Math.max(0, ...bars.map(barTotal));
@@ -252,13 +318,13 @@ export function BarChartBody({
     const px0 = x(b.x0);
     const px1 = x(b.x1);
     const slot = px1 - px0;
-    const g = gap < 1 ? slot * gap : gap;
-    const w = Math.max(0, slot - g);
-    return { px0, slot, bx: px0 + (slot - w) / 2, w };
+    const { width: w, radius } = barLayout(slot);
+    return { px0, slot, bx: px0 + (slot - w) / 2, w, radius };
   });
   if (lead) {
-    const w = Math.max(LEAD_MIN, geometry[0].w);
-    geometry.unshift({ px0: left, slot: leadSlot, bx: left + (leadSlot - w) / 2, w });
+    const w = Math.min(MAX_BAR_W, Math.max(LEAD_MIN, geometry[0].w));
+    const radius = cut ? 0 : w >= 10 ? 3 : w >= 5 ? 2 : 0;
+    geometry.unshift({ px0: left, slot: leadSlot, bx: left + (leadSlot - w) / 2, w, radius });
   }
   const focusable = drawn.map((_, i) => i).filter((i) => geometry[i].w > 0);
 
@@ -296,146 +362,201 @@ export function BarChartBody({
     }
   };
 
-  const linePath = line
-    ? line.points
-        .map(([px, v], i) => ({ px: x(px), py: yl(v), ok: line.defined ? line.defined(i) : true }))
-        .reduce<{ d: string; pen: boolean }>(
-          (acc, p) => {
-            if (!p.ok) return { d: acc.d, pen: false };
-            return { d: `${acc.d}${acc.pen ? "L" : "M"}${p.px.toFixed(1)},${p.py.toFixed(1)}`, pen: true };
-          },
-          { d: "", pen: false },
-        ).d
-    : "";
+  const lineCoords = line
+    ? line.points.map(([px, v], i) => ({ rawX: px, px: x(px), py: yl(v), ok: line.defined ? line.defined(i) : true }))
+    : [];
+
+  const linePath = lineCoords.reduce<{ d: string; pen: boolean }>(
+    (acc, p) => {
+      if (!p.ok) return { d: acc.d, pen: false };
+      return { d: `${acc.d}${acc.pen ? "L" : "M"}${p.px.toFixed(1)},${p.py.toFixed(1)}`, pen: true };
+    },
+    { d: "", pen: false },
+  ).d;
+
+  const areaPath =
+    line?.area && lineCoords.length >= 2 && lineCoords.every((p) => p.ok)
+      ? `M${lineCoords[0].px.toFixed(1)},${bottom}` +
+        lineCoords.map((p) => `L${p.px.toFixed(1)},${p.py.toFixed(1)}`).join("") +
+        `L${lineCoords[lineCoords.length - 1].px.toFixed(1)},${bottom}Z`
+      : "";
 
   const activeBar = active !== null ? drawn[active] : null;
   const activeGeom = active !== null ? geometry[active] : null;
-  // The tooltip stands on its bar, and on the number of one that is cut.
-  const activeTop = activeBar && !(cut && active === 0) ? y(barTotal(activeBar)) : 0;
+  const activeDomainBar = active !== null ? (lead ? (active > 0 ? bars[active - 1] : null) : bars[active]) : null;
+  const activeDot =
+    activeDomainBar && lineCoords.length > 0
+      ? lineCoords.filter((p) => p.ok && p.rawX >= activeDomainBar.x0 && p.rawX <= activeDomainBar.x1).at(-1) ?? null
+      : null;
 
   return (
     <>
-        <svg
-          width={width}
-          height={height}
-          tabIndex={0}
-          role="group"
-          aria-label={label}
-          aria-describedby={descId}
-          className="absolute inset-0 block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-          onKeyDown={move}
-          onFocus={(e) => {
-            // only for keyboard focus; a click shows the bar under the pointer
-            if (active === null && focusable.length && e.currentTarget.matches(":focus-visible")) {
-              setKeyboard(true);
-              setActive(focusable[focusable.length - 1]);
-            }
-          }}
-          onBlur={() => {
-            setKeyboard(false);
-            setActive(null);
-          }}
-          onPointerLeave={() => !keyboard && setActive(null)}
-        >
-          {/* grid */}
-          {yTicks.map((t, i) => (
-            <g key={`y${t}`} fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
-              <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-              <text x={left - 8} y={y(t)} dy="0.35em" textAnchor="end">
-                {yLabels[i]}
-              </text>
-              {line && (
-                <text x={right + 8} y={y(t)} dy="0.35em">
-                  {lineLabels[i]}
-                </text>
-              )}
-            </g>
-          ))}
-          {[...(lead ? [{ at: left + leadSlot / 2, text: lead.label }] : []), ...xLabels].map((l) => (
-            <text key={`x${l.at}`} x={l.at} y={bottom + 15} textAnchor="middle" fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
-              {l.text}
-            </text>
-          ))}
-
-          {/* hover highlight */}
-          {activeGeom && activeGeom.w > 0 && (
-            <rect x={activeGeom.px0} y={top} width={activeGeom.slot} height={bottom - top} fill="var(--surface-3)" />
-          )}
-
-          {/* bars */}
-          <g
-            style={{
-              transform: `scaleY(${shown ? 1 : 0})`,
-              transformOrigin: `0px ${bottom}px`,
-              transition: "transform 260ms var(--ease-out)",
-            }}
-          >
-            {drawn.map((b, i) => {
-              const { bx, w } = geometry[i];
-              if (w <= 0) return null;
-              let base = 0;
-              const visible = b.segments.filter((s) => s.value > 0);
-              return (
-                <g key={i}>
-                  {visible.map((s, j) => {
-                    const y0 = y(base);
-                    base += s.value;
-                    const y1 = Math.max(top, y(base));
-                    const h = Math.max(0, y0 - y1);
-                    const isTop = j === visible.length - 1;
-                    return isTop ? (
-                      <path key={j} d={topRounded(bx, y1, w, h, w > 4 ? 2 : 0)} fill={s.color} />
-                    ) : (
-                      <rect key={j} x={bx} y={y1} width={w} height={h} fill={s.color} />
-                    );
-                  })}
-                </g>
-              );
-            })}
-            {cut && <path d={`M${geometry[0].bx},${top + 18}l${geometry[0].w},-6`} stroke="var(--surface)" strokeWidth={3} />}
-          </g>
-          {cut && (
-            <text x={left + leadSlot / 2} y={top - 6} textAnchor="middle" fontSize={LABEL_SIZE} fontWeight={600} fill="var(--ink-2)" className="tabular">
-              {num(barTotal(lead))}
-            </text>
-          )}
-
-          {/* the line, on an edge in the panel's colour that parts it from the bars */}
-          {linePath && (
-            <g
-              fill="none"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              opacity={shown ? 1 : 0}
-              style={{ transition: "opacity 260ms var(--ease-out)" }}
-            >
-              <path d={linePath} stroke="var(--surface)" strokeWidth={5} />
-              <path d={linePath} stroke={lineColor} strokeWidth={2} />
-            </g>
-          )}
-
-          {/* hit areas */}
-          {drawn.map((b, i) => {
-            const { px0, slot, w } = geometry[i];
-            if (w <= 0) return null;
-            return (
+      <svg
+        width={width}
+        height={height}
+        tabIndex={0}
+        role="group"
+        aria-label={label}
+        aria-describedby={descId}
+        className="absolute inset-0 block overflow-visible rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        onKeyDown={move}
+        onFocus={(e) => {
+          // only for keyboard focus; a click shows the bar under the pointer
+          if (active === null && focusable.length && e.currentTarget.matches(":focus-visible")) {
+            setKeyboard(true);
+            setActive(focusable[focusable.length - 1]);
+          }
+        }}
+        onBlur={() => {
+          setKeyboard(false);
+          setActive(null);
+        }}
+        onPointerLeave={() => !keyboard && setActive(null)}
+      >
+        {cut && (
+          <defs>
+            <linearGradient id={`${maskId}-g`} x1="0" y1={top} x2="0" y2={top + 10} gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="white" stopOpacity={0} />
+              <stop offset="1" stopColor="white" stopOpacity={1} />
+            </linearGradient>
+            <mask id={maskId}>
+              <rect x={geometry[0].bx - 1} y={top} width={geometry[0].w + 2} height={10} fill={`url(#${maskId}-g)`} />
               <rect
-                key={`h${i}`}
-                x={px0}
-                y={top}
-                width={slot}
-                height={bottom - top}
-                fill="transparent"
-                style={{ cursor: b.onActivate ? "pointer" : "default" }}
-                onPointerEnter={() => {
-                  setKeyboard(false);
-                  setActive(i);
-                }}
-                onClick={() => b.onActivate?.()}
+                x={geometry[0].bx - 1}
+                y={top + 10}
+                width={geometry[0].w + 2}
+                height={Math.max(0, bottom - (top + 10) + 1)}
+                fill="white"
               />
+            </mask>
+          </defs>
+        )}
+
+        {/* grid */}
+        {yTicks.map((t, i) => (
+          <g key={`y${t}`} fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
+            <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line-soft)"} />
+            <text x={left - 8} y={y(t)} dy="0.35em" textAnchor="end">
+              {yLabels[i]}
+            </text>
+            {line && (
+              <text x={right + 8} y={y(t)} dy="0.35em">
+                {lineLabels[i]}
+              </text>
+            )}
+          </g>
+        ))}
+        {[...(lead ? [{ at: left + leadSlot / 2, text: lead.label }] : []), ...xLabels].map((l) => (
+          <text key={`x${l.at}`} x={l.at} y={bottom + 15} textAnchor="middle" fontSize={LABEL_SIZE} fill="var(--ink-3)" className="tabular">
+            {l.text}
+          </text>
+        ))}
+
+        {/* running total area behind the bars */}
+        {areaPath && (
+          <path
+            d={areaPath}
+            fill="var(--ink)"
+            fillOpacity={0.05}
+            opacity={shown ? 1 : 0}
+            style={{ transition: "opacity var(--dur) var(--ease-out)" }}
+            pointerEvents="none"
+          />
+        )}
+
+        {/* bars */}
+        <g
+          style={{
+            transform: `scaleY(${shown ? 1 : 0})`,
+            transformOrigin: `0px ${bottom}px`,
+            transition: "transform var(--dur) var(--ease-out)",
+          }}
+        >
+          {drawn.map((b, i) => {
+            const { bx, w, radius } = geometry[i];
+            if (w <= 0) return null;
+            let base = 0;
+            const visible = b.segments.filter((s) => s.value > 0);
+            const dimmed = active !== null && active !== i;
+            return (
+              <g
+                key={i}
+                mask={cut && i === 0 ? `url(#${maskId})` : undefined}
+                style={{
+                  opacity: dimmed ? 0.45 : 1,
+                  transition: `opacity var(${active !== null ? "--dur-fast" : "--dur-quick"}) var(--ease-standard)`,
+                }}
+              >
+                {visible.map((s, j) => {
+                  const y0 = y(base);
+                  base += s.value;
+                  const y1 = Math.max(top, y(base));
+                  const h = Math.max(0, y0 - y1);
+                  const isTop = j === visible.length - 1;
+                  return (
+                    <g key={j}>
+                      {isTop ? (
+                        <path d={topRounded(bx, y1, w, h, radius)} fill={s.color} />
+                      ) : (
+                        <rect x={bx} y={y1} width={w} height={h} fill={s.color} />
+                      )}
+                      {!isTop && h >= 6 && <rect x={bx} y={y1} width={w} height={1} fill="var(--surface)" />}
+                    </g>
+                  );
+                })}
+              </g>
             );
           })}
-        </svg>
+        </g>
+        {cut && (
+          <text x={left + leadSlot / 2} y={top - 6} textAnchor="middle" fontSize={LABEL_SIZE} fontWeight={600} fill="var(--ink-2)" className="tabular">
+            {num(barTotal(lead))}
+          </text>
+        )}
+
+        {/* the line, on an edge in the panel's colour that parts it from the bars */}
+        {linePath && (
+          <g
+            fill="none"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            opacity={shown ? 1 : 0}
+            style={{ transition: "opacity var(--dur) var(--ease-out)" }}
+            pointerEvents="none"
+          >
+            <path d={linePath} stroke="var(--surface)" strokeWidth={3.5} />
+            <path d={linePath} stroke={lineColor} strokeWidth={1.5} />
+            {activeDot && (
+              <g>
+                <circle cx={activeDot.px} cy={activeDot.py} r={5.5} fill="var(--surface)" />
+                <circle cx={activeDot.px} cy={activeDot.py} r={3.5} fill={lineColor} />
+              </g>
+            )}
+          </g>
+        )}
+
+        {/* hit areas */}
+        {drawn.map((b, i) => {
+          const { px0, slot, w } = geometry[i];
+          if (w <= 0) return null;
+          return (
+            <rect
+              key={`h${i}`}
+              x={px0}
+              y={top}
+              width={slot}
+              height={bottom - top}
+              fill="transparent"
+              style={{ cursor: b.onActivate ? "pointer" : "default" }}
+              onPointerEnter={() => {
+                setKeyboard(false);
+                setActive(i);
+              }}
+              onClick={() => b.onActivate?.()}
+            />
+          );
+        })}
+      </svg>
       <p id={descId} className="sr-only">
         {ts("chartKeys")}
       </p>
@@ -443,7 +564,12 @@ export function BarChartBody({
         {keyboard && activeBar ? tipText(activeBar.tip) : ""}
       </p>
       {activeBar && activeGeom && (
-        <Floating x={activeGeom.px0 + activeGeom.slot / 2} y={activeTop} width={width}>
+        <Floating
+          slotStart={activeGeom.px0}
+          slotEnd={activeGeom.px0 + activeGeom.slot}
+          plotMid={(left + right) / 2}
+          width={width}
+        >
           <TipCard tip={activeBar.tip} hint={!!activeBar.onActivate} />
         </Floating>
       )}
@@ -470,7 +596,11 @@ export function Legend({ items }: { items: LegendItem[] }) {
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
       {items.map((item) => (
         <li key={item.label} className="inline-flex items-center gap-1.5">
-          <span className={item.line ? "h-0.5 w-3.5 rounded-full" : "size-2.5 rounded-[3px]"} style={{ background: item.color }} aria-hidden="true" />
+          <span
+            className={item.line ? "h-[1.5px] w-3.5 rounded-full" : "size-2.5 rounded-[3px]"}
+            style={{ background: item.color }}
+            aria-hidden="true"
+          />
           {item.label}
           {item.count !== undefined && <span className="tabular font-medium text-ink">{num(item.count)}</span>}
         </li>

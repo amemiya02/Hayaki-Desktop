@@ -101,8 +101,10 @@ function runningLine(bins: { x0: number; x1: number; value: number }[], running:
   if (bins.filter((b) => b.value > 0).length + (before ? 1 : 0) < 2) return undefined;
   const points: [number, number][] = [[bins[0].x0, before], ...bins.map((b, i): [number, number] => [b.x1, running[i]])];
   // Anki's last bin has no width; its Cards belong to the end of the bar before it.
-  return { points: points.filter(([x], i) => x !== points[i + 1]?.[0]) };
+  return { points: points.filter(([x], i) => x !== points[i + 1]?.[0]), area: true };
 }
+
+const runningTotalRow = (value: string) => ({ label: tr("statistics-running-total"), value, color: lineColor, line: true });
 
 const runningTotalKey = (): LegendItem => ({ label: tr("statistics-running-total"), color: lineColor, line: true });
 
@@ -222,13 +224,17 @@ export function FutureDueSection({ data, range, prefs, setPref, browse }: Sectio
   // The chart has one bar for all of those days, or they would leave the coming ones a sliver.
   const overdue = prefs.futureDueShowBacklog ? overdueCount(source) : 0;
   const coming = r && (buildFutureDue(source, range, false) ?? buildFutureDue({ ...source, dueCounts: new Map([[0, 0]]) }, range, false));
-  const dueLines = (cards: number, running: number) => [trs("statistics-cards-due", { cards }), `${tr("statistics-running-total")}: ${num(running)}`];
+  const dueTip = (title: string, cards: number, running: number): Tip => ({
+    title,
+    lines: [trs("statistics-cards-due", { cards })],
+    rows: [runningTotalRow(num(running))],
+  });
   const chart =
     coming &&
     histogramBars(
       coming.histogram,
       () => stateColor.young,
-      (b, running) => ({ title: dayLabel(...futureDueDays(b, coming.xMax)), lines: dueLines(b.value, running) }),
+      (b, running) => dueTip(dayLabel(...futureDueDays(b, coming.xMax)), b.value, running),
       (b) => futureDueQuery(b, coming.xMax),
       browse,
       overdue,
@@ -255,7 +261,7 @@ export function FutureDueSection({ data, range, prefs, setPref, browse }: Sectio
                 ? {
                     label: overdueLabel,
                     segments: [{ value: overdue, color: overdueColor }],
-                    tip: { title: overdueLabel, lines: dueLines(overdue, overdue) },
+                    tip: dueTip(overdueLabel, overdue, overdue),
                     onActivate: () => browse(OVERDUE_QUERY),
                   }
                 : undefined
@@ -406,7 +412,7 @@ export function ReviewsSection({ data, range }: SectionProps) {
           title: `${dayLabel(s, e)} · ${valueLabel(totalOf(b.totals))}`,
           rows: [
             ...REVIEW_KINDS.map((k) => ({ label: tr(k.label), value: valueLabel(b.totals[k.key]), color: k.color })),
-            { label: tr("statistics-running-total"), value: valueLabel(running[i]) },
+            runningTotalRow(valueLabel(running[i])),
           ],
         },
       };
@@ -589,7 +595,7 @@ function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean })
       color,
       (b, running) => ({
         title: intervalLabel(b.x0, b.x1, b.value, fsrs),
-        lines: [`${tr("statistics-running-total")}: ‎${num((running / r.histogram.total) * 100, 1)}%`],
+        rows: [runningTotalRow(`‎${num((running / r.histogram.total) * 100, 1)}%`)],
       }),
       (b) => intervalQuery(b, fsrs),
       browse,
@@ -606,7 +612,7 @@ function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean })
             label={title}
             bars={chart.bars}
             domain={r.histogram.domain}
-            line={chart.line && { points: chart.line.points.map(([day, cards]) => [day, cards / r.histogram.total]), share: true }}
+            line={chart.line && { ...chart.line, points: chart.line.points.map(([day, cards]) => [day, cards / r.histogram.total]), share: true }}
           />
           {chart.line && (
             <Legend
@@ -900,7 +906,6 @@ export function HoursSection({ data, range }: SectionProps) {
           label={tr("statistics-hours-title")}
           bars={bars}
           domain={[0, 24]}
-          gap={0.2}
           xTicks={r.hours.filter((h) => h.hour % 2 === 0).map((h) => ({ value: h.hour + 0.5, label: String(h.hour) }))}
           line={{ points, share: true, defined: (i) => r.hours[i].total > 0 }}
         />
@@ -962,7 +967,6 @@ export function ButtonsSection({ data, range }: SectionProps) {
           label={tr("statistics-answer-buttons-title")}
           bars={bars}
           domain={[0, 18]}
-          gap={0.16}
           xTicks={groups.map((g, i) => ({ value: i * 6 + 3, label: tr(GROUP_LABEL[g]) }))}
         />
         <Legend items={BUTTON_LABEL.map((key, i) => ({ label: tr(key), color: answerColor[i] }))} />
@@ -997,10 +1001,8 @@ export function AddedSection({ data, range, browse }: SectionProps) {
       () => stateColor.new,
       (b, running) => ({
         title: dayLabel(b.x0, b.x1),
-        lines: [
-          trs("statistics-cards", { cards: b.value }),
-          `${tr("statistics-running-total")}: ${trs("statistics-cards", { cards: running })}`,
-        ],
+        lines: [trs("statistics-cards", { cards: b.value })],
+        rows: [runningTotalRow(trs("statistics-cards", { cards: running }))],
       }),
       addedQuery,
       browse,
