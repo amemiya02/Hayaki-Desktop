@@ -138,13 +138,14 @@ describe("axes", () => {
     expect(texts.filter((text) => /\d\.\d/.test(text))).toEqual([]);
   });
 
-  it("puts a one-day bar's number under the middle of it, and names the ends", () => {
+  it("puts a one-day bar's number under the middle of it, names the ends, and uses plain positive past days", () => {
     const { chart, html } = draw(AddedSection, { added: { added: { 0: 2, [-3]: 1, [-9]: 4 } } });
     expect(chart.xEnds).toHaveLength(2);
     expect(html).toContain("statistics-days-ago-single");
     const bar = [...html.matchAll(/<rect x="([\d.]+)" y="12" width="([\d.]+)"[^>]*fill="transparent"/g)].map(([, x, w]) => +x + +w / 2);
-    const label = +html.match(/<text x="([\d.]+)"[^>]*>-10</)![1];
+    const label = +html.match(/<text x="([\d.]+)"[^>]*>10</)![1];
     expect(bar.some((middle) => Math.abs(middle - label) < 0.01)).toBe(true);
+    expect(html).not.toMatch(/<text[^>]*>-\d+</);
   });
 });
 
@@ -294,6 +295,26 @@ describe("Today", () => {
   it("lists only the kinds that were studied", () => {
     const kinds = draw(TodaySection, { today }).html.match(/card-stats-review-log-type-\w+ ?\d*/g);
     expect(kinds).toEqual(["card-stats-review-log-type-review"]);
+  });
+
+  it("draws Today outside a panel box as a single line of 13px figures", () => {
+    const { html } = draw(TodaySection, { today });
+    expect(html).not.toContain("bg-surface p-5");
+    expect(html).toContain("text-title font-semibold text-ink");
+    expect(html).toContain("text-control");
+  });
+
+  it("strips trailing full stop from panel descriptions, renders empty states without a grey block, and divides figures by space", () => {
+    const emptyHtml = draw(FutureDueSection, {}).html;
+    expect(emptyHtml).not.toContain("bg-surface-2");
+    expect(emptyHtml).toContain("No data for this period");
+    const withData = draw(FutureDueSection, { futureDue: { futureDue: { 0: 5, 1: 4 }, haveBacklog: false, dailyLoad: 2 } }).html;
+    expect(withData).not.toContain("border-t border-line pt-4");
+    expect(withData).toContain("gap-x-6");
+    expect(withData).toContain("text-title font-semibold text-ink");
+    const calHtml = draw(CalendarSection, {}).html;
+    expect(calHtml).toContain("Reviews on each day of the year<");
+    expect(calHtml).not.toContain("Reviews on each day of the year.<");
   });
 
   it("says so in the Engine's words when no mature Card was studied", () => {

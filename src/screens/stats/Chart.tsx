@@ -247,19 +247,24 @@ export interface BarChartProps {
   step?: RoundStep;
   yFormat?: (n: number, step: number) => string;
   line?: ChartLine;
+  /** Stretch up to 320px when paired with a taller non-chart panel; chart pairs keep 200px so baselines match. */
+  grow?: boolean;
   label: string;
 }
 
 /**
- * A bar chart that fills its container's width, and in a panel taller than its
- * content the free height. The drawing is out of the flow, so it never holds
- * the box open.
+ * A bar chart that fills its container's width, and when paired with a taller
+ * non-chart panel the free height up to 320px. The drawing is out of the flow,
+ * so it never holds the box open.
  */
 export function BarChart(props: BarChartProps) {
   const [box, { width, height }] = useSize<HTMLDivElement>();
   const shown = useShownOnce(box, width > 0);
   return (
-    <div ref={box} className="relative max-h-[320px] min-h-[200px] w-full flex-1 select-none">
+    <div
+      ref={box}
+      className={cn("relative w-full select-none", props.grow ? "max-h-[320px] min-h-[200px] flex-1" : "h-[200px] shrink-0")}
+    >
       {width > 0 && <BarChartBody {...props} width={width} height={height} shown={shown} />}
     </div>
   );
@@ -579,7 +584,7 @@ export function BarChartBody({
 
 /** Where a chart would be, while there is nothing to draw. */
 export function ChartEmpty({ children }: { children: ReactNode }) {
-  return <div className="grid min-h-[72px] flex-1 place-items-center rounded-[8px] bg-surface-2 text-control text-ink-3">{children}</div>;
+  return <div className="grid min-h-[72px] flex-1 place-items-center text-center text-control text-ink-3">{children}</div>;
 }
 
 export interface LegendItem {

@@ -96,6 +96,9 @@ const figureClass = (value: number, weight = "font-medium") => (value > 0 ? `${w
 /** The first and the last label of an axis of days. */
 const dayEnds = (first: number, last: number): [string, string] => [dayLabel(first, first + 1), dayLabel(last, last + 1)];
 
+/** Past days on an axis read as plain numbers, with "days ago" at the end. */
+const absDay = (n: number) => num(Math.abs(n));
+
 /** The total so far at the end of each bin, unless it would only repeat a single bar. */
 function runningLine(bins: { x0: number; x1: number; value: number }[], running: number[], before = 0): ChartLine | undefined {
   if (bins.filter((b) => b.value > 0).length + (before ? 1 : 0) < 2) return undefined;
@@ -134,10 +137,19 @@ export function TodaySection({ data }: SectionProps) {
   const t = buildToday(data);
   const own = hasOwnWords();
   const mature = t && trs("statistics-today-correct-mature", { correct: t.matureCorrect, total: t.matureCount, percent: t.maturePercent });
+  const kinds = t
+    ? [
+        { label: tr("card-stats-review-log-type-learn"), color: stateColor.learn, count: t.learnCount },
+        { label: tr("card-stats-review-log-type-review"), color: stateColor.young, count: t.reviewCount },
+        { label: tr("card-stats-review-log-type-relearn"), color: stateColor.relearn, count: t.relearnCount },
+        { label: tr("card-stats-review-log-type-filtered"), color: filteredColor, count: t.filteredCount },
+      ].filter((kind) => kind.count > 0)
+    : [];
   return (
-    <Panel title={tr("statistics-today-title")} description={ts("todayLead")} wide>
+    <section aria-label={tr("statistics-today-title")} className="min-w-0 @min-[1280px]:col-span-2">
+      <h2 className="text-title font-semibold text-ink">{tr("statistics-today-title")}</h2>
       {t ? (
-        <div className="selectable">
+        <div className="selectable mt-1.5">
           {/* Anki's sentences, for a screen reader; the figures are the same numbers to look at. */}
           <div className="sr-only">
             <p>{studiedLine(t.answerCount, t.answerSecs)}</p>
@@ -154,8 +166,8 @@ export function TodaySection({ data }: SectionProps) {
             </p>
             <p>{t.matureCount ? mature : tr("statistics-today-no-mature-cards")}</p>
           </div>
-          <div aria-hidden="true">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @min-[640px]:grid-cols-4">
+          <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-control text-ink-2">
+            <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
               <TodayFigure
                 label={own ? ts("studied") : tr("browsing-studied-today")}
                 value={num(t.answerCount)}
@@ -177,30 +189,32 @@ export function TodaySection({ data }: SectionProps) {
                 detail={t.matureCount ? `${num(t.maturePercent)}%` : tr("statistics-today-no-mature-cards")}
               />
             </dl>
-            <Legend
-              items={[
-                { label: tr("card-stats-review-log-type-learn"), color: stateColor.learn, count: t.learnCount },
-                { label: tr("card-stats-review-log-type-review"), color: stateColor.young, count: t.reviewCount },
-                { label: tr("card-stats-review-log-type-relearn"), color: stateColor.relearn, count: t.relearnCount },
-                { label: tr("card-stats-review-log-type-filtered"), color: filteredColor, count: t.filteredCount },
-              ].filter((kind) => kind.count > 0)}
-            />
+            {kinds.length > 0 && (
+              <ul className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-2">
+                {kinds.map((kind) => (
+                  <li key={kind.label} className="inline-flex items-center gap-1.5">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: kind.color }} aria-hidden="true" />
+                    {kind.label}
+                    <span className="tabular font-medium text-ink">{num(kind.count)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       ) : (
-        <p className="text-body text-ink-2">{tr("statistics-today-no-cards")}</p>
+        <p className="mt-1 text-control text-ink-2">{tr("statistics-today-no-cards")}</p>
       )}
-    </Panel>
+    </section>
   );
 }
 
 function TodayFigure({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    // The rows are shared, so the numbers stand in one line beside a label that takes two.
-    <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0">
-      <dt className="self-end text-caption text-ink-3">{label}</dt>
-      <dd className="mt-0.5 whitespace-nowrap text-headline font-semibold leading-tight tabular text-ink">{value}</dd>
-      <dd className="mt-0.5 text-caption tabular text-ink-2">{detail}</dd>
+    <div className="inline-flex items-baseline gap-1.5">
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="whitespace-nowrap font-semibold tabular text-ink">{value}</dd>
+      <dd className="whitespace-nowrap tabular text-ink-2">{detail}</dd>
     </div>
   );
 }
@@ -457,6 +471,7 @@ export function ReviewsSection({ data, range }: SectionProps) {
           bars={bars}
           domain={r.domain}
           xEnds={dayEnds(r.originalXMin, 0)}
+          xFormat={absDay}
           {...(showTime && { step: timeStep, yFormat: timeTick })}
           line={line}
         />
@@ -478,6 +493,7 @@ export function ReviewsSection({ data, range }: SectionProps) {
       controls={
         <Segmented
           label={tr("statistics-reviews-title")}
+          size="sm"
           value={showTime ? "time" : "count"}
           onChange={(v) => setShowTime(v === "time")}
           options={[
@@ -601,6 +617,7 @@ function IntervalRangeControl({ value, onChange }: { value: IntervalRange; onCha
   return (
     <Segmented
       label={ts("period")}
+      size="sm"
       value={value}
       onChange={onChange}
       options={[
@@ -643,6 +660,7 @@ function IntervalsLike({ data, browse, fsrs }: SectionProps & { fsrs: boolean })
             label={title}
             bars={chart.bars}
             domain={r.histogram.domain}
+            grow={!fsrs}
             line={chart.line && { ...chart.line, points: chart.line.points.map(([day, cards]) => [day, cards / r.histogram.total]), share: true }}
           />
           {chart.line && (
@@ -698,7 +716,7 @@ export function EaseSection({ data, browse }: SectionProps) {
     <Panel title={tr("statistics-card-ease-title")} description={tr("statistics-card-ease-subtitle")}>
       {h && chart ? (
         <>
-          <BarChart label={tr("statistics-card-ease-title")} bars={chart.bars} domain={h.domain} xFormat={pct} />
+          <BarChart label={tr("statistics-card-ease-title")} bars={chart.bars} domain={h.domain} xFormat={pct} grow />
           <Figures items={[{ label: tr("statistics-median-ease"), value: pct(data.eases?.average ?? 0) }]} />
         </>
       ) : (
@@ -712,6 +730,7 @@ function PercentageRangeControl({ value, onChange }: { value: PercentageRange; o
   return (
     <Segmented
       label={ts("period")}
+      size="sm"
       value={value}
       onChange={onChange}
       options={[
@@ -775,7 +794,7 @@ export function RetrievabilitySection({ data, browse }: SectionProps) {
     >
       {h && chart ? (
         <>
-          <BarChart label={tr("statistics-card-retrievability-title")} bars={chart.bars} domain={h.domain} xFormat={pct} />
+          <BarChart label={tr("statistics-card-retrievability-title")} bars={chart.bars} domain={h.domain} xFormat={pct} grow />
           <Figures
             items={[
               { label: tr("statistics-average-retrievability"), value: pct(r?.average ?? 0) },
@@ -1065,6 +1084,7 @@ export function AddedSection({ data, range, browse }: SectionProps) {
             bars={chart.bars}
             domain={r.histogram.domain}
             xEnds={dayEnds(r.histogram.domain[0], 0)}
+            xFormat={absDay}
             line={chart.line}
           />
           {chart.line && <Legend items={[runningTotalKey()]} />}

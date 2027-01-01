@@ -135,3 +135,11 @@ export function weekdayLabel(n: number, style: "narrow" | "long" = "narrow"): st
 export function percentFormat(ratio: number): string {
   return new Intl.NumberFormat(languages(), { minimumFractionDigits: 1, maximumFractionDigits: 1, style: "percent" }).format(ratio);
 }
+
+/** Splits a localized figure into its leading number and trailing unit/detail (e.g. "979 reviews" -> "979" + "reviews"). */
+export function splitFigure(text: string): { main: string; unit?: string } {
+  const match = text.match(/^([\d,.\u00a0\u202f/]+%?)(?:\s+(.+)|([^\d,.\u00a0\u202f/%].+))$/);
+  if (!match) return { main: text };
+  const unit = (match[2] ?? match[3])?.trim();
+  return unit ? { main: match[1], unit } : { main: text };
+}
