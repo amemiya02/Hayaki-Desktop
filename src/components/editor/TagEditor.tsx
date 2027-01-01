@@ -9,13 +9,14 @@
 import { Tag, X } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
+import { PathText } from "@/components/path-text";
 import { cn, menuRowClass, popoverSurface } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
-import { addTags, normalizeTag, splitTags, tagLevels } from "./tags";
+import { addTags, normalizeTag, splitTags } from "./tags";
 
 export interface TagEditorHandle {
   focus(): void;
@@ -41,20 +42,6 @@ interface Props {
 }
 
 const fromCollection = async (typed: string) => (await core.completeTag({ input: typed, matchLimit: 12 })).tags;
-
-function TagText({ tag }: { tag: string }) {
-  const levels = tagLevels(tag);
-  return (
-    <span className="truncate">
-      {levels.map((level, i) => (
-        <span key={i} className={i < levels.length - 1 ? "text-ink-3" : undefined}>
-          {level}
-          {i < levels.length - 1 && <span className="px-px text-ink-3">::</span>}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
   { tags, onChange, onBlur, className, id, complete = fromCollection, onTyping, onSubmit },
@@ -154,11 +141,11 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
             <button
               type="button"
               tabIndex={-1}
-              className="min-w-0 truncate text-start"
+              className="min-w-0 flex-1 text-start"
               title={te("editTag", { tag })}
               onClick={() => edit(i)}
             >
-              <TagText tag={tag} />
+              <PathText name={tag} title="" />
             </button>
             <button
               type="button"
@@ -291,7 +278,7 @@ export const TagEditor = forwardRef<TagEditorHandle, Props>(function TagEditor(
                 i === highlight && "bg-highlight",
               )}
             >
-              <TagText tag={tag} />
+              <PathText name={tag} />
             </li>
           ))}
         </ul>

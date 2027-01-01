@@ -10,6 +10,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { BookmarkMinus, ChevronDown, ChevronUp, CirclePause, Flag, Star } from "lucide-react";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
+import { PathText } from "@/components/path-text";
 import { cn, LateSpinner } from "@/components/ui";
 import {
   BrowserColumns_Sorting,
@@ -610,22 +611,24 @@ const Row = memo(function Row({
             <div
               key={key}
               role="gridcell"
-              title={text || undefined}
+              title={key === "deck" ? undefined : text || undefined}
               dir={cell?.isRtl ? "rtl" : undefined}
               className={cn(
                 "min-w-0",
-                i === 0 ? "flex items-center gap-2 ps-4 pe-3 text-ink" : "truncate px-3 text-ink-2",
+                i === 0 ? "flex items-center gap-2 ps-4 pe-3 text-ink" : "overflow-hidden px-3 text-ink-2",
                 end && (i === 0 ? "justify-end" : "text-end"),
               )}
               style={c?.usesCellFont && font ? { fontFamily: font } : undefined}
             >
               {i === 0 ? (
                 <>
-                  <span className={cn("min-w-0 flex-1 truncate", end && "text-end")}>{text}</span>
+                  <div className="min-w-0 flex-1 overflow-hidden">
+                    <CellContent columnKey={key} text={text} end={end} />
+                  </div>
                   {marker && <MarkerGlyph marker={marker} />}
                 </>
               ) : (
-                text
+                <CellContent columnKey={key} text={text} end={end} />
               )}
             </div>
           );
@@ -634,3 +637,20 @@ const Row = memo(function Row({
     </div>
   );
 });
+
+/** One cell's text: hierarchical Deck and Tag values follow the Path Rule, with tags 8px apart. */
+export function CellContent({ columnKey, text, end }: { columnKey: string; text: string; end: boolean }) {
+  if (!text) return null;
+  if (columnKey === "deck") return <PathText name={text} className={end ? "justify-end" : undefined} />;
+  if (columnKey === "noteTags") {
+    const tags = text.trim().split(/\s+/).filter(Boolean);
+    return (
+      <span className={cn("flex min-w-0 items-center gap-2 overflow-hidden", end && "justify-end")}>
+        {tags.map((tag, idx) => (
+          <PathText key={`${tag}-${idx}`} name={tag} className="max-w-full shrink-0" />
+        ))}
+      </span>
+    );
+  }
+  return <span className={cn("block min-w-0 truncate", end && "text-end")}>{text}</span>;
+}

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { carryFields, clozeNumbersIn, clozeSurround, mathSurround, nextClozeNumber, surroundText } from "./markup";
 import { displayToField, fieldToDisplay, isLocalMediaName, mediaReference, normalizeEmpty } from "./media-src";
 import { htmlToText, sanitizeHtml, textToHtml } from "./sanitize";
-import { addTags, normalizeTag, splitTags, tagLevels } from "./tags";
+import { addTags, normalizeTag, splitTags } from "./tags";
 
 const PREFIX = "http://media.localhost/";
 const urlFor = (name: string) => PREFIX + encodeURIComponent(name);
@@ -129,7 +129,6 @@ describe("tags", () => {
     expect(normalizeTag(" lang::ja ")).toBe("lang::ja");
     expect(normalizeTag("a:::b::")).toBe("a::b");
     expect(splitTags("a  b　c")).toEqual(["a", "b", "c"]);
-    expect(tagLevels("lang::ja::verbs")).toEqual(["lang", "ja", "verbs"]);
   });
 
   it("adds without case-insensitive duplicates", () => {

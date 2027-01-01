@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { PathText } from "@/components/path-text";
 import { Button, Dialog, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { tr } from "@/lib/i18n";
@@ -150,7 +151,7 @@ export function FindDuplicatesDialog({ onClose, onSearch }: { onClose: () => voi
                       className="flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-start text-control text-ink outline-none hover:bg-highlight focus-visible:shadow-ring-inset"
                     >
                       <span className="tabular shrink-0 text-ink-3">{tr("browsing-note-count", { count: g.noteIds.length })}</span>
-                      <span className="min-w-0 flex-1 truncate">{g.value}</span>
+                      <PathText name={g.value} className="flex-1" />
                     </button>
                   </li>
                 ))}

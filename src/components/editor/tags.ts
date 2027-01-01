@@ -32,11 +32,6 @@ export function addTags(tags: readonly string[], added: readonly string[]): stri
   return result;
 }
 
-/** The levels of a hierarchical tag: `lang::ja::verbs` → ["lang", "ja", "verbs"]. */
-export function tagLevels(tag: string): string[] {
-  return tag.split("::").filter((part) => part !== "");
-}
-
 /** Whether two tag lists hold the same tags in the same order. */
 export function sameTags(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((tag, i) => tag === b[i]);

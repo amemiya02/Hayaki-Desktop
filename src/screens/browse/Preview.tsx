@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
 import { Keys } from "@/components/keys";
+import { PathText } from "@/components/path-text";
 import { Button, Dialog, IconButton, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { direction, firstLanguage, tr } from "@/lib/i18n";
@@ -26,6 +27,7 @@ export function PreviewDialog({ cardIds, startIndex, onClose }: { cardIds: bigin
   const [answerHtml, setAnswerHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flag, setFlag] = useState(0);
+  const [deckName, setDeckName] = useState("");
 
   const cardId = cardIds[index];
 
@@ -38,10 +40,14 @@ export function PreviewDialog({ cardIds, startIndex, onClose }: { cardIds: bigin
     void (async () => {
       try {
         const card = await core.getCard({ cid: cardId });
-        const r = await renderCard(card, night);
+        const [r, deck] = await Promise.all([
+          renderCard(card, night),
+          core.getDeck({ did: card.originalDeckId || card.deckId }).catch(() => null),
+        ]);
         const answer = await renderAnswer(r, null);
         if (cancelled) return;
         setFlag(card.flags & 7);
+        setDeckName(deck?.name ?? "");
         setRendered(r);
         setAnswerHtml(answer);
       } catch (e) {
@@ -93,7 +99,13 @@ export function PreviewDialog({ cardIds, startIndex, onClose }: { cardIds: bigin
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={tr("actions-preview")} width={720}>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={tr("actions-preview")}
+      description={<PathText name={deckName || "\u00a0"} title={deckName} />}
+      width={720}
+    >
       <div
         // Holds the initial focus, so Space and the arrows work straight away.
         tabIndex={-1}
