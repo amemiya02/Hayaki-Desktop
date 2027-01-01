@@ -311,6 +311,8 @@ describe("Today", () => {
     const withData = draw(FutureDueSection, { futureDue: { futureDue: { 0: 5, 1: 4 }, haveBacklog: false, dailyLoad: 2 } }).html;
     expect(withData).not.toContain("border-t border-line pt-4");
     expect(withData).toContain("gap-x-6");
+    expect(withData).toContain("flex-wrap");
+    expect(withData).not.toContain("flex-nowrap");
     expect(withData).toContain("text-title font-semibold text-ink");
     const calHtml = draw(CalendarSection, {}).html;
     expect(calHtml).toContain("Reviews on each day of the year<");

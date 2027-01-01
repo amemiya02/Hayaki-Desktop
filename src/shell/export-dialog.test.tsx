@@ -67,10 +67,11 @@ describe("ExportDialog (T-06)", () => {
       { id: 2n, name: "日本語::文法::N2" },
     ]);
     expect(html).toContain('data-width="500"');
-    // File & Include groups (SettingsSection inDialog -> h3 + rounded-[10px])
+    // File & Include groups (SettingsSection inDialog -> h3 + rounded-[10px]) with full-width File note
     expect(html).toContain(">File<");
     expect(html).toContain(">Include<");
     expect(html).toContain("rounded-[10px]");
+    expect(html).toContain("max-w-[560px] text-pretty text-caption text-ink-2 mx-0");
     // 260px format control & PathText for nested Deck
     expect(html).toContain("w-[260px]");
     expect(html).toContain("flex-wrap-reverse");

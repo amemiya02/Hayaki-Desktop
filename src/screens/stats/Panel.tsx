@@ -55,9 +55,9 @@ export function Panel({
 export function Figures({ items }: { items: { label: string; value: string }[] }) {
   const half = Math.ceil(items.length / 2);
   return (
-    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 @min-[560px]/panel:flex-nowrap">
+    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
       {[items.slice(0, half), items.slice(half)].map((line, i) => (
-        <dl key={i} className="flex flex-wrap gap-x-6 gap-y-3 empty:hidden @min-[560px]/panel:flex-nowrap">
+        <dl key={i} className="flex flex-wrap gap-x-6 gap-y-3 empty:hidden">
           {line.map((item) => {
             const { prefix, main, unit } = splitFigure(item.value);
             return (

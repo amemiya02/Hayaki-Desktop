@@ -190,8 +190,8 @@ export function ExportDialog({ initialFormat = "apkg" }: { initialFormat?: Forma
       }
     >
       <div className="flex flex-col gap-5 pb-1">
-        <SettingsSection inDialog title={tt("exportFile")}>
-          <SettingsRow label={t("export.format")} hint={formatHint} htmlFor={formatId}>
+        <SettingsSection inDialog title={tt("exportFile")} note={formatHint}>
+          <SettingsRow label={t("export.format")} htmlFor={formatId}>
             <ChoiceField<Format>
               id={formatId}
               label={t("export.format")}

@@ -67,9 +67,11 @@ describe("Card Info (T-05)", () => {
     // Label column 12px ink-2, value column 13px ink
     expect(html).toContain("text-caption text-ink-2");
     expect(html).toContain("text-control text-ink");
-    // Review log table header: 28px (h-7), 11/600 (text-micro font-semibold text-ink-3)
+    // Review log table header: 28px (h-7), 11/600 (text-micro font-semibold text-ink-3), explicit start alignment on Date & Type
     expect(html).toContain("text-micro font-semibold text-ink-3");
     expect(html).toContain("h-7");
+    expect(html).toMatch(/<th scope="col" class="h-7 px-4 text-start font-semibold">[^<]*card-stats-review-log-date<\/th>/);
+    expect(html).toMatch(/<th scope="col" class="h-7 px-3 text-start font-semibold">[^<]*card-stats-review-log-type<\/th>/);
   });
 
   it("draws the forgetting curve with T-02 line, area, grid, 7px dot and TipCard", () => {

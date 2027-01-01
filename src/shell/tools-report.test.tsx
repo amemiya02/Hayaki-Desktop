@@ -137,6 +137,7 @@ describe("ReportDialog (T-07)", () => {
     await checkDatabase();
     const dbFail = renderToStaticMarkup(<ToolsHost />);
     expect(dbFail).toContain("text-danger");
+    expect(dbFail).toContain("selectable");
     expect(dbFail).toContain("database is locked");
     expect(dbFail).toContain('<button data-variant="secondary" data-size="md">Close</button>');
 

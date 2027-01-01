@@ -153,8 +153,8 @@ function StatusLine({ tone, title, detail }: { tone: "clean" | "alert" | "failed
     <div className="flex items-start gap-2.5">
       <Icon aria-hidden className={cn("mt-px size-5 shrink-0", color)} />
       <div className="min-w-0 flex-1">
-        <p className="text-body font-semibold text-ink">{title}</p>
-        {detail && <p className="mt-0.5 text-caption text-ink-2">{detail}</p>}
+        <p className="selectable text-body font-semibold text-ink">{title}</p>
+        {detail && <p className="selectable mt-0.5 text-caption text-ink-2">{detail}</p>}
       </div>
     </div>
   );
@@ -327,7 +327,7 @@ function DatabaseDialog({ report, onClose }: { report: DatabaseReport; onClose: 
               <SettingsRow key={i} label={message} />
             ))}
           </SettingsSection>
-          <ReportDetails text={messages.join("\n")} />
+          <ReportDetails key={messages.join("\n")} text={messages.join("\n")} />
         </>
       )}
       {/* Always there, so a screen reader says what appears in it. */}
@@ -404,6 +404,7 @@ export function ToolsHost() {
 
     return (
       <ReportDialog
+        key={report.kind}
         title={tr("media-check-window-title")}
         busy={report.busy}
         busyText={tt("checkingMedia")}
@@ -481,7 +482,7 @@ export function ToolsHost() {
                   </SettingsRow>
                 )}
               </SettingsSection>
-              <ReportDetails text={result.report} />
+              <ReportDetails key={result.report} text={result.report} />
             </>
           )
         )}
@@ -517,6 +518,7 @@ export function ToolsHost() {
 
   return (
     <ReportDialog
+      key={report.kind}
       title={tr("empty-cards-window-title")}
       busy={report.busy}
       busyText={tt("checkingEmpty")}
@@ -561,7 +563,7 @@ export function ToolsHost() {
                 />
               </SettingsRow>
             </SettingsSection>
-            {parsed && <ReportDetails text={parsed.plain} />}
+            {parsed && <ReportDetails key={parsed.plain} text={parsed.plain} />}
           </>
         ))
       )}

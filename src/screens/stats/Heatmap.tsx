@@ -128,6 +128,7 @@ export function HeatmapBody({
     if (!el) return;
     if (scrolls) el.scrollLeft = el.scrollWidth - el.clientWidth;
     else el.scrollLeft = 0;
+    setScrolled(el.scrollLeft);
   }, [periodLabel, width, scrolls]);
 
   const move = (e: KeyboardEvent) => {

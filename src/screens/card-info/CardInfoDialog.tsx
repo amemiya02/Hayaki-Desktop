@@ -126,8 +126,8 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
           <table className="tabular w-full border-collapse text-control">
             <thead className="sticky top-0 border-b border-line bg-surface-2">
               <tr className="text-start text-micro font-semibold text-ink-3">
-                <th scope="col" className="h-7 px-4 font-semibold">{tr("card-stats-review-log-date")}</th>
-                <th scope="col" className="h-7 px-3 font-semibold">{tr("card-stats-review-log-type")}</th>
+                <th scope="col" className="h-7 px-4 text-start font-semibold">{tr("card-stats-review-log-date")}</th>
+                <th scope="col" className="h-7 px-3 text-start font-semibold">{tr("card-stats-review-log-type")}</th>
                 <th scope="col" className="h-7 px-3 text-center font-semibold">{tr("card-stats-review-log-rating")}</th>
                 <th scope="col" className="h-7 px-3 text-end font-semibold">{tr("card-stats-interval")}</th>
                 <th scope="col" className="h-7 px-3 text-end font-semibold">{tr("card-stats-ease")}</th>
