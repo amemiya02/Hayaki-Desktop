@@ -55,7 +55,7 @@ function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
           {rows.map((row) => (
             <div
               key={row.key}
-              className="flex min-h-[38px] items-center gap-4 border-b border-line/60 px-4 py-2 sm:odd:border-r"
+              className="flex min-h-[38px] items-center gap-4 border-b border-line/60 px-4 py-2 sm:odd:border-e"
             >
               <dt className="w-[42%] shrink-0 text-caption text-ink-2">{row.label}</dt>
               <dd className="selectable tabular flex min-w-0 flex-1 items-center gap-1 text-control text-ink">
@@ -64,7 +64,7 @@ function CardInfoBody({ stats }: { stats: CardStatsResponse }) {
                   <IconButton
                     label={`${tci("copyId")} ${row.label}`}
                     size="sm"
-                    className="-my-1 ml-auto size-6 text-ink-3 [&_svg]:size-3.5 [&_svg]:stroke-[2.25]"
+                    className="-my-1 ms-auto size-6 text-ink-3 [&_svg]:size-3.5 [&_svg]:stroke-[2.25]"
                     onClick={() => {
                       void navigator.clipboard.writeText(row.value).then(() => toast.success(tci("copied")));
                     }}
@@ -113,14 +113,14 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
         <div className="max-h-[320px] overflow-auto rounded-[12px] border border-line bg-surface">
           <table className="tabular w-full border-collapse text-control">
             <thead className="sticky top-0 bg-surface-2">
-              <tr className="text-left text-caption font-medium text-ink-2">
+              <tr className="text-start text-caption font-medium text-ink-2">
                 <th scope="col" className="h-8 px-4 font-medium">{tr("card-stats-review-log-date")}</th>
                 <th scope="col" className="h-8 px-3 font-medium">{tr("card-stats-review-log-type")}</th>
                 <th scope="col" className="h-8 px-3 text-center font-medium">{tr("card-stats-review-log-rating")}</th>
-                <th scope="col" className="h-8 px-3 text-right font-medium">{tr("card-stats-interval")}</th>
-                <th scope="col" className="h-8 px-3 text-right font-medium">{tr("card-stats-ease")}</th>
-                <th scope="col" className="h-8 px-3 text-right font-medium">{tr("card-stats-review-log-elapsed-time")}</th>
-                <th scope="col" className="h-8 px-4 text-right font-medium">{tr("card-stats-review-log-time-taken")}</th>
+                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-interval")}</th>
+                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-ease")}</th>
+                <th scope="col" className="h-8 px-3 text-end font-medium">{tr("card-stats-review-log-elapsed-time")}</th>
+                <th scope="col" className="h-8 px-4 text-end font-medium">{tr("card-stats-review-log-time-taken")}</th>
               </tr>
             </thead>
             <tbody className="selectable">
@@ -128,14 +128,14 @@ function Revlog({ stats }: { stats: CardStatsResponse }) {
                 <tr key={row.key} className="h-8 border-t border-line/60">
                   <td className="whitespace-nowrap px-4">
                     <span className="font-medium text-ink">{row.date}</span>
-                    <span className="ml-1.5 text-ink-3">{row.time}</span>
+                    <span className="ms-1.5 text-ink-3">{row.time}</span>
                   </td>
                   <td className={cn("whitespace-nowrap px-3", toneClass[row.kindTone])}>{row.kind}</td>
                   <td className={cn("px-3 text-center font-semibold", ratingClass[row.rating] ?? "text-ink-3")}>{row.rating}</td>
-                  <td className="whitespace-nowrap px-3 text-right text-ink">{row.interval}</td>
-                  <td className="whitespace-nowrap px-3 text-right text-ink-2">{row.ease}</td>
-                  <td className="whitespace-nowrap px-3 text-right text-ink-2">{row.elapsed}</td>
-                  <td className="whitespace-nowrap px-4 text-right text-ink-2">{row.taken}</td>
+                  <td className="whitespace-nowrap px-3 text-end text-ink">{row.interval}</td>
+                  <td className="whitespace-nowrap px-3 text-end text-ink-2">{row.ease}</td>
+                  <td className="whitespace-nowrap px-3 text-end text-ink-2">{row.elapsed}</td>
+                  <td className="whitespace-nowrap px-4 text-end text-ink-2">{row.taken}</td>
                 </tr>
               ))}
             </tbody>

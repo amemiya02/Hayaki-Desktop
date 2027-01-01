@@ -51,6 +51,15 @@ function compare(find: Find, allowed: Record<string, number> = {}): string[] {
   });
 }
 
+/**
+ * One line for each file that has more than its upper limit. An entry may be
+ * too high, so that work that replaces a place need not come here as well.
+ */
+function compareLimits(find: Find, limits: Record<string, number> = {}): string[] {
+  const found = (file: string) => (sources[file] ? find(sources[file]).length : 0);
+  return compare(find, Object.fromEntries(Object.entries(limits).map(([file, limit]) => [file, Math.min(limit, found(file))])));
+}
+
 const isTextField = (element: Node) => /^(?:input|textarea|\w*TextField)$/.test(element.name.name);
 
 /** The browser's own dialogs, called or passed on. A `confirm` that is imported or declared is the app's. */
@@ -80,6 +89,12 @@ const hexColour = inStrings(/(?<![\w&]|url\(["']?|href=["']?)#(?:[\da-f]{8}|[\da
 const physicalSide = inStrings(
   /(?<![\w-])-?(?:(?:(?:scroll-)?[mp][lr]|left|right)-(?!1\/2)(?:\d|\[|\(|(?:auto|px|full)\b)[^\s"'`]*|(?:text|float|clear)-(?:left|right)\b|(?:border|rounded)-[lr]\b|rounded-[tb][lr]\b)/g,
 );
+
+const handDuration = inStrings(/\bduration-(?:\[[\d.]+m?s\]|[1-9])/g);
+
+const oddRadius = inStrings(/\brounded(?:-[a-z]{1,2})?-\[(?!(?:[45678]|1[024])px\])[^\]]*\]/g);
+
+const floatingShadow = inStrings(/\bshadow-pop\b/g);
 
 /**
  * Text fields whose own handler does something for the Enter that confirms a
@@ -141,6 +156,9 @@ describe("each check tells what breaks a rule from what only looks like it", () 
       ['"left-full"', '"ml-(--gap)"', '"float-left"', '"md:-ml-2"', '"scroll-pr-4"', '"rounded-tl-lg"', '"border-l-2"', '"right-[3px]"'],
       ['"start-full ms-(--gap) float-start"', '"left-1/2 -translate-x-1/2"', '"right-click"', '"pl-PL"', "const mid = left-1"],
     ],
+    ["a duration written by hand", handDuration, ['"duration-[80ms]"', '"hover:duration-[.2s]"', '"duration-150"'], ['"duration-[var(--dur-fast)]"', '"active:duration-0"']],
+    ["a radius off the scale", oddRadius, ['"rounded-[9px]"', '"rounded-t-[16px]"', '"rounded-ss-[3px]"'], ['"rounded-[10px]"', '"rounded-e-[7px]"', '"rounded-full"']],
+    ["the shadow of what floats", floatingShadow, ['"z-10 shadow-pop"', "const look = { boxShadow: `var(--shadow-pop)` }"], ['"shadow-ring"', "// shadow-pop"]],
     [
       "an Enter that may be confirming a candidate",
       unguardedEnter,
@@ -222,9 +240,7 @@ describe("what the app never does", () => {
 describe("what is left to clean up, by file", () => {
   it("a text size outside the scale", () => {
     expect(
-      compare(inStrings(/\btext-\[[\d.]+px\]/g), {
-        "screens/Decks.tsx": 1, // the Inspector's Deck name, which DESIGN.md keeps off the scale
-      }),
+      compare(inStrings(/\btext-\[[\d.]+px\]/g)),
       "Use the scale: text-micro 11, caption 12, control 13, body 14, title 15, heading 18, headline 22, display 28 (DESIGN.md › Hierarchy).",
     ).toEqual([]);
   });
@@ -233,19 +249,6 @@ describe("what is left to clean up, by file", () => {
     expect(
       compare(physicalSide, {
         "lib/pointer-drag.ts": 1, // placed from the window's corner
-        "screens/browse/Browse.tsx": 2, // a divider's grip, the same on both sides
-        "screens/browse/Preview.tsx": 1,
-        "screens/browse/Table.tsx": 1,
-        "screens/card-info/CardInfoDialog.tsx": 12,
-        "screens/card-info/ForgettingCurve.tsx": 1,
-        "screens/change-notetype/ChangeNotetype.tsx": 2,
-        "screens/import-csv/ImportLog.tsx": 2,
-        "screens/import-csv/index.tsx": 2,
-        "screens/notetypes/CardsTab.tsx": 5,
-        "screens/notetypes/Editor.tsx": 2,
-        "screens/notetypes/FieldsTab.tsx": 3,
-        "screens/notetypes/List.tsx": 3,
-        "screens/notetypes/TemplatePreview.tsx": 1,
       }),
       "Write the side the text starts or ends on: ms, me, ps, pe, text-start, float-start, border-s, border-e, rounded-s, rounded-e, start, end.",
     ).toEqual([]);
@@ -260,15 +263,8 @@ describe("what is left to clean up, by file", () => {
 
   it("a focus ring written by hand", () => {
     expect(
-      compare(inStrings(/\bfocus(?:-visible|-within)?(?:\/\w+)?:(?:shadow-\[|ring-)[^\s"'`]*/g), {
-        "screens/deck-options/Simulator.tsx": 3,
-        "screens/filtered/CustomStudyDialog.tsx": 1,
-        "screens/image-occlusion/MaskEditor.tsx": 5,
-        "screens/notetypes/CodeEditor.tsx": 1,
-        "screens/notetypes/List.tsx": 1,
-        "screens/notetypes/dialogs.tsx": 2,
-      }),
-      "Use shadow-ring, shadow-ring-inset inside a row, or shadow-ring-danger (DESIGN.md › Shadow Vocabulary).",
+      compare(inStrings(/\bfocus(?:-visible|-within)?(?:\/\w+)?:(?:shadow-\[|ring-)[^\s"'`]*/g)),
+      "Leave a control of its own to the outline that every one has. Use shadow-ring on a field, shadow-ring-danger on one with an error, shadow-ring-inset inside a row and shadow-ring-row on a selected one (DESIGN.md › Shadow Vocabulary).",
     ).toEqual([]);
   });
 
@@ -276,11 +272,48 @@ describe("what is left to clean up, by file", () => {
     expect(
       compare(errorMessageCopy, {
         "lib/dom.ts": 1, // errorMessage itself
-        "lib/updates.ts": 1,
-        "screens/change-notetype/ChangeNotetype.tsx": 1,
-        "shell/undo.ts": 1,
       }),
       "Import errorMessage from lib/dom.ts. A function that adds its own cases is no copy.",
+    ).toEqual([]);
+  });
+});
+
+describe("what has a token or a shared part", () => {
+  it("a duration written by hand", () => {
+    expect(
+      compareLimits(handDuration, {
+        "screens/study/AnswerArea.tsx": 1, // Show Answer
+        "screens/study/StudyStrip.tsx": 3, // the Undo chip
+      }),
+      "Use duration-[var(--dur-fast)] for hover and press, --dur-quick for menus, --dur for dialogs and --dur-slow for Statistics (DESIGN.md › Do).",
+    ).toEqual([]);
+  });
+
+  it("a radius that is no step of the scale", () => {
+    expect(
+      compareLimits(oddRadius, {
+        // Colour keys, bars and grips a few pixels wide.
+        "components/editor/AudioRecorder.tsx": 1,
+        "components/editor/ImageHandle.tsx": 2,
+        "screens/deck-options/Simulator.tsx": 1,
+        "screens/deck-options/sections.tsx": 1,
+        "screens/stats/Chart.tsx": 2,
+        "screens/stats/Heatmap.tsx": 1,
+        "screens/stats/sections.tsx": 1,
+        "screens/study/VoiceRecorder.tsx": 1,
+      }),
+      "A control's radius is a quarter of its height: 10, 8, 7, 6, 5 or 4px. Boxes take 14, 12, 10 or 6px (DESIGN.md › Shapes).",
+    ).toEqual([]);
+  });
+
+  it("the shadow of what floats", () => {
+    expect(
+      compareLimits((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {
+        "lib/pointer-drag.ts": 1, // what the pointer carries
+        "screens/add/AddScreen.tsx": 1, // the preview over a narrow window
+        "screens/notetypes/CodeEditor.tsx": 1, // CodeMirror's own tooltips
+      }),
+      "Use MenuContent, PopoverContent, Dialog or Tooltip from components/ui.tsx: they float, fade when they go, and take the look.",
     ).toEqual([]);
   });
 });

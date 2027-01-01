@@ -205,7 +205,7 @@ export function RecordVoiceDialog({ onClose }: { onClose: () => void }) {
             <span
               key={i}
               className={cn(
-                "flex-1 rounded-[1.5px] transition-colors duration-75",
+                "flex-1 rounded-[1.5px] transition-colors duration-[var(--dur-fast)]",
                 i / 24 < level ? (i >= 20 ? "bg-[var(--danger)]" : "bg-accent") : "bg-surface-3",
               )}
             />

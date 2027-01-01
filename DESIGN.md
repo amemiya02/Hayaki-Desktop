@@ -528,8 +528,8 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 ### Hierarchy
 - **Display** (600, 28px, 1.2, Display optical size): kept in the scale; no screen uses it since the Deck Overview went.
 - **Headline** (600, 22px, 1.3, Display optical size): the Finished headline, the profile chooser and welcome, the Inspector's counts.
-- **Heading** (600, 18px, 1.35): the error screen.
-- **Title** (15px, 1.4): dialog and sheet titles, the section headings of Deck Options and Note Types (600), the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2; the Inspector's Deck name is 17px / 600, the one size off the scale.
+- **Heading** (600, 18px, 1.35): the error screen and the Inspector's Deck name.
+- **Title** (15px, 1.4): dialog and sheet titles, the section headings of Deck Options and Note Types (600), the command palette input, Show Answer (500), the answer labels (600). The toolbar title is 15px / 600 at line-height 1.2.
 - **Body** (400, 14px, 1.5): Deck names in the outline (500 at the top level), command palette items, the Finished "when" line, large buttons.
 - **Control** (500, 13px, 1.45): buttons, toolbar items, menu items, fields, Segmented options, counts, the study strip; sidebar rows and Settings labels at 400, Settings group headings at 600.
 - **Caption** (400 to 600, 12px, 1.45, Small optical size): hints, legends, tooltips, menu shortcuts, intervals, the toolbar subtitle, the Undo chip, dialog section labels.

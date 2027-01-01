@@ -9,6 +9,7 @@ import * as core from "@/lib/anki/generated/core";
 import { BackendError_Kind } from "@/lib/anki/proto/anki/backend_pb";
 import type { UndoStatus } from "@/lib/anki/proto/anki/collection_pb";
 import { CoreError, onCollectionChange } from "@/lib/anki/transport";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { useSession } from "@/lib/study/session";
@@ -34,10 +35,6 @@ export function useUndoStatus(enabled: boolean) {
   });
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function isUndoEmpty(error: unknown): boolean {
   return error instanceof CoreError && error.kind === BackendError_Kind.UNDO_EMPTY;
 }
@@ -55,7 +52,7 @@ export async function runUndo(): Promise<void> {
     toast(tr("undo-action-undone", { action: out.operation }));
   } catch (error) {
     if (isUndoEmpty(error)) toast(tr("actions-nothing-to-undo"));
-    else toast.error(message(error));
+    else toast.error(errorMessage(error));
   }
 }
 
@@ -77,7 +74,7 @@ export async function undoableToast(text: string, undo: () => Promise<void> = ru
   const id = toast(text, {
     action: {
       label: tr("undo-undo"),
-      onClick: () => void isLast().then((last) => (last ? undo() : undefined)).catch((error: unknown) => toast.error(message(error))),
+      onClick: () => void isLast().then((last) => (last ? undo() : undefined)).catch((error: unknown) => toast.error(errorMessage(error))),
     },
     onDismiss: () => stop(),
     onAutoClose: () => stop(),
@@ -99,7 +96,7 @@ export async function runRedo(): Promise<void> {
   try {
     operation = (await core.redo()).operation;
   } catch (error) {
-    toast(isUndoEmpty(error) ? tr("actions-nothing-to-redo") : message(error) || tr("actions-nothing-to-redo"));
+    toast(isUndoEmpty(error) ? tr("actions-nothing-to-redo") : errorMessage(error) || tr("actions-nothing-to-redo"));
     return;
   }
   // The review queue was built before the step came back; a redone answer counts again.

@@ -1063,7 +1063,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
               <span
                 className={cn(
                   "absolute transition-colors duration-[var(--dur-fast)] group-hover:bg-line-strong",
-                  below ? "inset-x-0 -bottom-1 -top-1" : "inset-y-0 -left-1 -right-1",
+                  below ? "inset-x-0 -inset-y-1" : "-inset-x-1 inset-y-0",
                 )}
               />
             </div>

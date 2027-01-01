@@ -126,7 +126,7 @@ export function TemplatePreview({ working, loaded, index, initialSide }: { worki
         )}
         <Menu>
           <MenuTrigger asChild>
-            <IconButton label={tr("card-templates-preview-settings")} className="ml-auto">
+            <IconButton label={tr("card-templates-preview-settings")} className="ms-auto">
               <SlidersHorizontal />
             </IconButton>
           </MenuTrigger>

@@ -101,7 +101,7 @@ function Row({ label, help, htmlFor, children, below }: { label: string; help?: 
           </label>
           {help && <HelpButton title={label} text={help} />}
         </div>
-        {children && <div className="ml-auto flex items-center gap-1.5">{children}</div>}
+        {children && <div className="ms-auto flex items-center gap-1.5">{children}</div>}
       </div>
       {below && <div className="px-4 pb-3">{below}</div>}
     </div>
@@ -431,7 +431,7 @@ function CsvOptions({
                 <thead className="sticky top-0 bg-surface-2">
                   <tr>
                     {options.slice(1, MAX_PREVIEW_COLUMNS + 1).map((o) => (
-                      <th key={o.value} scope="col" className="max-w-[220px] truncate border-b border-line px-2.5 py-1.5 text-left font-medium text-ink-2">
+                      <th key={o.value} scope="col" className="max-w-[220px] truncate border-b border-line px-2.5 py-1.5 text-start font-medium text-ink-2">
                         {o.shortLabel ?? o.label}
                       </th>
                     ))}

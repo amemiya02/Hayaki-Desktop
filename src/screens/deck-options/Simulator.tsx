@@ -397,7 +397,7 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-2 px-3 text-start text-control font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+        className="flex h-10 w-full items-center gap-2 px-3 text-start text-control font-medium text-ink hover:bg-surface-2 outline-none focus-visible:shadow-ring-inset"
       >
         <ChevronRight aria-hidden className={cn("size-4 text-ink-3 transition-transform duration-[var(--dur-fast)]", open && "rotate-90")} />
         {title}
@@ -481,7 +481,7 @@ function RunList({
                     aria-pressed={!off}
                     aria-label={td("simToggleRun", { n: s.label })}
                     onClick={() => onToggle(s.label)}
-                    className="inline-flex h-7 items-center gap-2 rounded-[7px] px-1.5 -ms-1.5 hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+                    className="inline-flex h-7 items-center gap-2 rounded-[7px] px-1.5 -ms-1.5 hover:bg-surface-2"
                   >
                     <span
                       aria-hidden
@@ -625,7 +625,7 @@ function LineChart({
       onBlur={() => setHover(null)}
       onPointerMove={(e) => setHover(fromPointer(e.clientX))}
       onPointerLeave={() => setHover(null)}
-      className="relative w-full select-none rounded-[10px] border border-line bg-surface outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+      className="relative w-full select-none rounded-[10px] border border-line bg-surface"
       style={{ height: HEIGHT }}
     >
       {width > 0 && (

@@ -8,6 +8,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 
+import { errorMessage } from "./dom";
 import { beforeProfileClose } from "./lifecycle";
 
 export interface UpdateInfo {
@@ -40,10 +41,6 @@ export function downloadShare(downloaded: number, total: number | null): number 
   return Math.min(1, Math.max(0, downloaded / total));
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 interface Updates {
   status: UpdateStatus;
   /** Looks for a newer version; the update found, if any. */
@@ -65,7 +62,7 @@ export const useUpdates = create<Updates>((set, get) => ({
       set({ status: update ? { kind: "available", update } : { kind: "latest" } });
       return update;
     } catch (error) {
-      set({ status: { kind: "error", message: message(error) } });
+      set({ status: { kind: "error", message: errorMessage(error) } });
       throw error;
     }
   },
@@ -84,7 +81,7 @@ export const useUpdates = create<Updates>((set, get) => ({
       await invoke("update_download", { onProgress });
       set({ status: { kind: "ready", update } });
     } catch (error) {
-      set({ status: { kind: "error", message: message(error), update } });
+      set({ status: { kind: "error", message: errorMessage(error), update } });
       throw error;
     }
   },

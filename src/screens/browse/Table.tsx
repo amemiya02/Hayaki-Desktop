@@ -488,7 +488,7 @@ const Row = memo(function Row({
         backgroundColor: !selected && tint.background ? tint.background : undefined,
       }}
     >
-      {tint.stripe && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: tint.stripe }} />}
+      {tint.stripe && <span aria-hidden className="absolute inset-y-0 start-0 w-[3px]" style={{ background: tint.stripe }} />}
       {isError ? (
         <div role="gridcell" className="col-span-full truncate px-3 text-ink-3">
           {tr("browsing-row-deleted")}

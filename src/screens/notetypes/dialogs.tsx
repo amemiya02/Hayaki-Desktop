@@ -75,7 +75,6 @@ export function NameDialog({
           value={value}
           aria-invalid={!!error}
           aria-describedby={error ? "name-dialog-error" : undefined}
-          className={cn(error && "border-danger focus:border-danger focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--danger)_18%,transparent)]")}
           onChange={(e) => {
             setValue(e.target.value);
             setError(null);
@@ -121,7 +120,7 @@ export function TextArea({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           "w-full resize-y rounded-[8px] border border-line bg-surface px-2.5 py-2 text-caption text-ink outline-none",
-          "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
+          "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong focus:border-accent focus:shadow-ring",
           mono && "font-mono",
         )}
       />

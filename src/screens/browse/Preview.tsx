@@ -144,7 +144,7 @@ export function PreviewDialog({ cardIds, startIndex, onClose }: { cardIds: bigin
           <span className="tabular text-caption text-ink-3">
             {index + 1} / {cardIds.length}
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <Button
               size="sm"
               variant={side === "question" ? "primary" : "secondary"}

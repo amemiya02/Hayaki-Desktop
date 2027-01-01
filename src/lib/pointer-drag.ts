@@ -65,7 +65,7 @@ function showGhost(label: string): HTMLDivElement {
   ghost ??= document.createElement("div");
   ghost.setAttribute("aria-hidden", "true");
   ghost.className =
-    "pointer-events-none fixed left-0 top-0 z-[60] flex max-w-[280px] flex-col gap-0.5 rounded-[9px] border border-line bg-raised px-3 py-1.5 text-control shadow-pop";
+    "pointer-events-none fixed left-0 top-0 z-[60] flex max-w-[280px] flex-col gap-0.5 rounded-[10px] border border-line bg-raised px-3 py-1.5 text-control shadow-pop";
   ghost.replaceChildren();
   const name = document.createElement("span");
   name.className = "truncate font-medium text-ink";

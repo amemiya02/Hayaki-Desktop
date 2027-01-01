@@ -147,13 +147,13 @@ export function FieldsTab({
                   onClick={() => setSelected(i)}
                   onDoubleClick={() => setPrompt({ kind: "rename", index: i })}
                   className={cn(
-                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] pl-1.5 pr-2.5 text-control text-ink outline-offset-[-2px]",
+                    "flex h-9 cursor-default select-none items-center gap-2 rounded-[7px] ps-1.5 pe-2.5 text-control text-ink outline-offset-[-2px]",
                     i === index ? "bg-highlight" : "hover:bg-hover",
                     dragFrom === i && "opacity-50",
                   )}
                 >
                   <GripVertical className="size-4 shrink-0 cursor-grab text-ink-3" aria-hidden="true" />
-                  <span className="tabular w-5 shrink-0 text-right text-caption text-ink-3">{i + 1}</span>
+                  <span className="tabular w-5 shrink-0 text-end text-caption text-ink-3">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
                   {i === sortIdx && (
                     <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-caption font-medium text-ink-2">{tn("sortField")}</span>

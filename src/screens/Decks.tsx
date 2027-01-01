@@ -308,7 +308,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pb-5 pt-4">
       {parts.length > 1 && <p className="break-words text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
-      <h2 className="mt-0.5 text-[17px] font-semibold leading-snug text-ink text-balance">{parts[parts.length - 1]}</h2>
+      <h2 className="mt-0.5 text-heading font-semibold text-ink text-balance">{parts[parts.length - 1]}</h2>
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {counts.map((count) => (
@@ -321,7 +321,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
       <Button variant="primary" className="mt-4 w-full" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
         <Play />
-        {due > 0 ? tr("studying-study-now") : t("decks.nothingDue")}
+        {due > 0 ? tr("studying-study-now") : td("nothingDue")}
         {due > 0 && <Keys keys="S" onAccent />}
       </Button>
       {due === 0 && (

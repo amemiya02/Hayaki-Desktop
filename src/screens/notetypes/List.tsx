@@ -116,7 +116,7 @@ export function NotetypeList() {
             className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-surface"
           >
             {entries.map((entry) => (
-              <li key={String(entry.id)} className="group flex h-[52px] items-center gap-2 pl-1 pr-2 transition-colors duration-[var(--dur-fast)] hover:bg-surface-2">
+              <li key={String(entry.id)} className="group flex h-[52px] items-center gap-2 ps-1 pe-2 transition-colors duration-[var(--dur-fast)] hover:bg-surface-2">
                 <button
                   type="button"
                   data-row
@@ -130,7 +130,7 @@ export function NotetypeList() {
                       void remove(entry);
                     }
                   }}
-                  className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 text-left outline-offset-[-2px]"
+                  className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 text-start outline-offset-[-2px]"
                 >
                   <span className="min-w-0 flex-1 truncate text-body text-ink">{entry.name}</span>
                   <span className={cn("tabular shrink-0 text-caption", entry.useCount ? "text-ink-2" : "text-ink-3")}>
@@ -316,7 +316,7 @@ function AddDialog({ open, notetypes, onClose }: { open: boolean; notetypes: Not
             aria-label={tr("notetypes-add-note-type")}
             aria-activedescendant={current ? `add-choice-${current.key}` : undefined}
             onKeyDown={onKey}
-            className="max-h-[300px] overflow-y-auto rounded-[10px] border border-line bg-surface p-1 outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className="max-h-[300px] overflow-y-auto rounded-[10px] border border-line bg-surface p-1 outline-none focus-visible:border-accent focus-visible:shadow-ring"
           >
             {choices.map((choice, index) => (
               <div

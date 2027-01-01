@@ -68,8 +68,7 @@ function TagChips({
               aria-pressed={on}
               onClick={() => onToggle(tag)}
               className={cn(
-                "inline-flex h-7 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors duration-[var(--dur-fast)]",
-                "outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]",
+                "inline-flex h-7 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-caption outline-none transition-colors duration-[var(--dur-fast)] focus-visible:shadow-ring-inset",
                 on
                   ? tone === "include"
                     ? "border-transparent bg-accent-soft text-accent-ink"

@@ -16,6 +16,7 @@ import { Button, LoadError, Spinner } from "@/components/ui";
 import { withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { NotetypeNameId } from "@/lib/anki/proto/anki/notetypes_pb";
+import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tcn } from "@/lib/strings/change-notetype";
@@ -23,10 +24,6 @@ import { SelectField } from "@/screens/deck-options/controls";
 import { schemaModified } from "@/screens/notetypes/schema";
 
 import { fromInfo, mapFor, MapContext, newNames, oldNames, setOld, toRequest, unchanged, unusedItems, type MappingState } from "./model";
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
 
 export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
   const back = useNav((s) => s.back);
@@ -55,7 +52,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
       setState(fromInfo(info));
       setNeedsFullSync(!modified);
     } catch (e) {
-      setError(message(e));
+      setError(errorMessage(e));
     }
   }, [noteIds]);
 
@@ -73,7 +70,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
       const info = await core.getChangeNotetypeInfo({ oldNotetypeId: oldId, newNotetypeId: target.id });
       if (id === request.current) setState(fromInfo(info));
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     } finally {
       if (id === request.current) setSwitching(false);
     }
@@ -100,7 +97,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
       toast.success(tr("browsing-notes-updated", { count: noteIds.length }));
       back();
     } catch (e) {
-      toast.error(message(e));
+      toast.error(errorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -150,7 +147,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
           />
           {switching && <Spinner />}
         </div>
-        <span className="tabular ml-auto text-caption text-ink-3">{tr("browsing-note-count", { count: noteIds.length })}</span>
+        <span className="tabular ms-auto text-caption text-ink-3">{tr("browsing-note-count", { count: noteIds.length })}</span>
       </div>
 
       <div className="min-h-0 flex-1 basis-0 overflow-y-auto">
@@ -168,7 +165,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
 
       <footer className="flex h-[56px] shrink-0 items-center justify-end gap-3 border-t border-line bg-bg px-5">
         {saving && (
-          <span className="mr-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
+          <span className="me-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
             <Spinner />
             {tcn("applying")}
           </span>

@@ -237,7 +237,7 @@ export function CardsTab({
                 <MenuItem onSelect={() => setDeckDialog(true)}>
                   <FolderInput />
                   {tr("card-templates-deck-override")}
-                  <span className="ml-auto pl-4 text-caption text-ink-3">{config?.targetDeckId ? tr("card-templates-on") : tr("card-templates-off")}</span>
+                  <span className="ms-auto ps-4 text-caption text-ink-3">{config?.targetDeckId ? tr("card-templates-on") : tr("card-templates-off")}</span>
                 </MenuItem>
               </>
             )}
@@ -265,7 +265,7 @@ export function CardsTab({
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @min-[900px]:grid-cols-2 @min-[900px]:grid-rows-1">
-        <section aria-label={tr("card-templates-template-box")} className="flex min-h-0 flex-col gap-2 border-line px-5 pb-4 pt-3 @min-[900px]:border-r">
+        <section aria-label={tr("card-templates-template-box")} className="flex min-h-0 flex-col gap-2 border-line px-5 pb-4 pt-3 @min-[900px]:border-e">
           <div className="flex flex-wrap items-center gap-2">
             <Segmented
               label={tn("editing")}
@@ -280,7 +280,7 @@ export function CardsTab({
             {part !== "styling" && (
               <Menu>
                 <MenuTrigger asChild>
-                  <Button size="sm" variant="ghost" className="ml-auto">
+                  <Button size="sm" variant="ghost" className="ms-auto">
                     <Braces />
                     {tn("insertField")}
                     <ChevronDown className="text-ink-3" />
@@ -475,7 +475,7 @@ function BrowserAppearanceDialog({
           {plainLabel(tr("browsing-override-font"))}
         </Checkbox>
         {override && (
-          <div className="flex items-end gap-3 pl-6">
+          <div className="flex items-end gap-3 ps-6">
             <label className="block flex-1">
               <span className="mb-1.5 block text-caption text-ink-2">{tn("font")}</span>
               <TextField spellCheck={false} value={font} onChange={(e) => setFont(e.target.value)} />

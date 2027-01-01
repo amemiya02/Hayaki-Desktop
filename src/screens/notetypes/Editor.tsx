@@ -180,7 +180,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
       </div>
 
       <footer className="flex h-[56px] shrink-0 items-center gap-3 border-t border-line bg-bg px-5">
-        <div className="mr-auto flex min-w-0 items-center gap-2 text-caption text-ink-2" aria-live="polite">
+        <div className="me-auto flex min-w-0 items-center gap-2 text-caption text-ink-2" aria-live="polite">
           {saving ? (
             <>
               <Spinner />
@@ -192,7 +192,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
                 <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                 <span className="truncate">{t("common.edited")}</span>
                 {fullSync && (
-                  <span className="ml-2 flex min-w-0 items-center gap-1.5 text-ink-3">
+                  <span className="ms-2 flex min-w-0 items-center gap-1.5 text-ink-3">
                     <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{tn("fullSyncNotice")}</span>
                   </span>

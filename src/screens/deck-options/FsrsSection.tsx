@@ -257,7 +257,7 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
           aria-valuenow={Math.round(pct)}
           className="h-1 overflow-hidden rounded-full bg-surface-3"
         >
-          <div className="h-full rounded-full bg-accent transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-accent transition-[width] duration-[var(--dur)] ease-linear" style={{ width: `${pct}%` }} />
         </div>
       )}
     </Option>

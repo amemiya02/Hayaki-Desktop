@@ -120,7 +120,7 @@ export function ForgettingCurve({ revlog, desiredRetention, decay }: { revlog: R
   return (
     <section aria-labelledby={titleId}>
       <div className="mb-2 flex flex-wrap items-center gap-3 px-1">
-        <h3 id={titleId} className="mr-auto text-control font-semibold text-ink-2">
+        <h3 id={titleId} className="me-auto text-control font-semibold text-ink-2">
           {tr("card-stats-fsrs-forgetting-curve-title")}
         </h3>
         {ranges.length > 0 && (

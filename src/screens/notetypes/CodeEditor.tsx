@@ -256,7 +256,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
       ref={host}
       className={cn(
         "min-h-0 overflow-hidden rounded-[10px] border border-line bg-surface transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
-        "focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)]",
+        "focus-within:border-accent focus-within:shadow-ring",
         className,
       )}
     />

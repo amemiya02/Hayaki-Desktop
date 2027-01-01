@@ -77,7 +77,7 @@ export function ImportLog({ response, onBrowse, maxTableHeight = 420 }: { respon
           </h2>
           <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
             <div role="row" className="grid h-8 grid-cols-[56px_120px_1fr_44px] items-center border-b border-line bg-surface-2 px-2 text-caption font-medium text-ink-3">
-              <span role="columnheader" className="px-2 text-right">
+              <span role="columnheader" className="px-2 text-end">
                 #
               </span>
               <span role="columnheader" className="px-2">
@@ -100,7 +100,7 @@ export function ImportLog({ response, onBrowse, maxTableHeight = 420 }: { respon
                       className="absolute inset-x-0 grid grid-cols-[56px_120px_1fr_44px] items-center border-b border-line px-2 text-control last:border-b-0"
                       style={{ top: item.start, height: ROW }}
                     >
-                      <span role="cell" className="tabular px-2 text-right text-ink-3">
+                      <span role="cell" className="tabular px-2 text-end text-ink-3">
                         {item.index + 1}
                       </span>
                       <span role="cell" title={tr(row.queue.reason)} className={cn("truncate px-2", row.summary.kind === "failed" ? "text-danger" : "text-ink-2")}>
