@@ -140,7 +140,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
   return (
     <>
       <ToolbarItems>
-        <ToolbarButton prominent label={tr("actions-save")} keys="Ctrl+Enter" busy={saving} disabled={!ready || saving || switching} onClick={() => void save()}>
+        <ToolbarButton prominent label={tr("actions-save")} keys="Ctrl+Enter" busy={saving} disabled={!ready || switching} onClick={() => void save()}>
           {tr("actions-save")}
         </ToolbarButton>
       </ToolbarItems>

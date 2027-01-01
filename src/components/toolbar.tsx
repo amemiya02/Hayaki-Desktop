@@ -35,7 +35,7 @@ export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonEleme
   iconOnly?: boolean;
   /** The one action the area or page is for: an accent fill, with its key in a cap where the main window's toolbar has the room. */
   prominent?: boolean;
-  /** A prominent button at work: a spinner in the place of its key, so that nothing beside it moves. */
+  /** A prominent button at work: a spinner in the place of its key, or of its words where the key is left out, so that nothing beside it moves. */
   busy?: boolean;
 }
 
@@ -55,7 +55,8 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         "h-7 shrink-0 justify-center rounded-[7px] [&_svg]:size-4 [&_svg]:shrink-0",
         // In the narrowest window an icon gives up the 2px on each side that it can spare.
         iconOnly ? "w-8 @max-[700px]/toolbar:w-7" : "px-2.5 font-medium text-ink",
-        prominent ? ["font-semibold", buttonVariants.primary] : [toolStates, iconOnly ? toolIcon : toolIconByWords],
+        prominent ? ["relative font-semibold", buttonVariants.primary] : [toolStates, iconOnly ? toolIcon : toolIconByWords],
+        prominent && busy && "@max-[700px]/toolbar:text-transparent",
         className,
       )}
       {...props}
@@ -65,6 +66,11 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         <span className="relative -me-0.5 ms-0.5 grid shrink-0 place-items-center @max-[700px]/toolbar:hidden">
           <Keys keys={keys} onAccent className={busy ? "invisible" : undefined} />
           {busy && <Spinner className="absolute size-3.5! text-on-accent" />}
+        </span>
+      )}
+      {prominent && busy && (
+        <span className="absolute inset-0 hidden place-items-center @max-[700px]/toolbar:grid">
+          <Spinner className="size-3.5! text-on-accent" />
         </span>
       )}
     </button>
