@@ -2,17 +2,18 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /** The FSRS section: the switch, desired retention, parameters and the optimiser. */
-import { ChartLine, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button, cn, Spinner, TextField } from "@/components/ui";
+import { SettingsOpenRow } from "@/components/settings";
+import { Button, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
 import type { GetRetentionWorkloadResponse } from "@/lib/anki/proto/anki/deck_config_pb";
+import { errorMessage } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
-import { Message, Option, Row, Section, Switch } from "./controls";
+import { Option, Row, Section, Switch } from "./controls";
 import { SimulatorDialog } from "./Simulator";
 import { configChanged, currentConfig, defaultParamSearch, fsrsParams, setFlag, tabbedValue, updateConfig, type OptionsState } from "./model";
 import { isInterrupted, progressText, withProgress } from "./progress";
@@ -24,6 +25,9 @@ export interface FsrsSectionProps extends SectionProps {
   notify: (text: string) => void;
   /** Saves every change and optimises all presets (Anki's "Optimize All Presets"). */
   onOptimizeAll: () => void;
+  /** True while "Optimize All Presets" is running. */
+  optimizingAll?: boolean;
+  allProgress?: ComputeParamsProgress;
 }
 
 function ignoreBeforeMs(date: string): bigint {
@@ -73,7 +77,66 @@ function useWorkloadInfo(state: OptionsState, retention: number, show: boolean):
   return show ? info : "";
 }
 
-function ParamsRow({ state, saved, update, notify }: FsrsSectionProps) {
+/** A 3px bar flush with a row's lower edge, so running work never changes the row's height. */
+function RowProgress({ progress }: { progress?: ComputeParamsProgress }) {
+  const pct = progress && progress.total ? (progress.current / progress.total) * 100 : 0;
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden bg-surface-3"
+    >
+      <div className="h-full bg-accent transition-[width] duration-[var(--dur)] ease-linear" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** One FSRS action row: 28px secondary button, result/progress as hint, 3px bar at the bottom while running. */
+function ActionRow({
+  label,
+  buttonLabel,
+  hint,
+  running,
+  disabled,
+  progress,
+  messages,
+  onClick,
+}: {
+  label: string;
+  buttonLabel: string;
+  hint?: string;
+  running: boolean;
+  disabled?: boolean;
+  progress?: ComputeParamsProgress;
+  messages?: (w.Warning | null | undefined)[];
+  onClick: () => void;
+}) {
+  return (
+    <div className="relative">
+      <Row
+        label={label}
+        name={label}
+        hint={
+          hint ? (
+            <span className="selectable tabular" aria-live="polite">
+              {hint}
+            </span>
+          ) : undefined
+        }
+        messages={messages}
+      >
+        <Button size="sm" disabled={disabled} onClick={onClick}>
+          {running ? tr("actions-cancel") : buttonLabel}
+        </Button>
+      </Row>
+      {running && <RowProgress progress={progress} />}
+    </div>
+  );
+}
+
+function ParamsRows({ state, saved, update, notify }: FsrsSectionProps) {
   const config = currentConfig(state);
   const params = config.fsrsParams6;
   const [unlocked, setUnlocked] = useState(false);
@@ -81,13 +144,7 @@ function ParamsRow({ state, saved, update, notify }: FsrsSectionProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   const label = tr("deck-config-weights");
   const text = w.formatParams(params);
-
-  useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + 2}px`;
-  }, [draft, text]);
+  const searchLabel = td("optimizeSearch");
 
   const commit = () => {
     if (draft === null) return;
@@ -98,68 +155,94 @@ function ParamsRow({ state, saved, update, notify }: FsrsSectionProps) {
   };
 
   return (
-    <Row
-      label={label}
-      name={label}
-      help={tr("deck-config-weights-tooltip2") + "\n\n" + tr("deck-config-compute-optimal-weights-tooltip2")}
-      onRestore={params.length ? () => update((s) => updateConfig(s, { fsrsParams6: [] })) : undefined}
-      changed={configChanged(state, saved, "fsrsParams6") || configChanged(state, saved, "paramSearch")}
-      messages={[unlocked ? { key: "deck-config-manual-parameter-edit-warning", level: "danger" } : null]}
-      below={
-        <div className="space-y-2">
-          <textarea
-            ref={area}
-            aria-label={label}
-            rows={2}
-            spellCheck={false}
-            readOnly={!unlocked}
-            value={draft ?? text}
-            placeholder={tr("deck-config-placeholder-parameters")}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            className={cn(
-              "selectable tabular block w-full resize-none overflow-y-auto rounded-[8px] border border-line px-2.5 py-2 font-mono text-caption leading-relaxed outline-none",
-              unlocked
-                ? "bg-surface text-ink focus:border-accent focus:shadow-ring"
-                : "bg-surface-2 text-ink-2",
-            )}
-          />
-          <TextField
-            aria-label={`${label}: ${tr("actions-search")}`}
-            value={config.paramSearch}
-            placeholder={defaultParamSearch(state)}
-            spellCheck={false}
-            onChange={(e) => update((s) => updateConfig(s, { paramSearch: e.target.value }))}
-          />
-        </div>
-      }
-    >
-      {!unlocked && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setUnlocked(true);
-            requestAnimationFrame(() => area.current?.focus());
-          }}
-        >
-          <Pencil />
-          {td("editParams")}
-        </Button>
-      )}
-    </Row>
+    <>
+      <Row
+        label={label}
+        name={label}
+        help={tr("deck-config-weights-tooltip2") + "\n\n" + tr("deck-config-compute-optimal-weights-tooltip2")}
+        onRestore={params.length ? () => update((s) => updateConfig(s, { fsrsParams6: [] })) : undefined}
+        changed={configChanged(state, saved, "fsrsParams6")}
+        messages={[unlocked ? { key: "deck-config-manual-parameter-edit-warning", level: "danger" } : null]}
+        hint={
+          !unlocked ? (
+            params.length ? (
+              <span className="selectable tabular block truncate font-mono text-caption text-ink-2" title={text}>
+                {text}
+              </span>
+            ) : (
+              td("defaultParams")
+            )
+          ) : undefined
+        }
+        below={
+          unlocked && (
+            <textarea
+              ref={area}
+              aria-label={label}
+              spellCheck={false}
+              value={draft ?? text}
+              placeholder={tr("deck-config-placeholder-parameters")}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={commit}
+              className="selectable tabular block h-[72px] w-full resize-none overflow-y-auto rounded-[8px] border border-line bg-surface px-2.5 py-2 font-mono text-caption leading-relaxed text-ink outline-none focus:border-accent focus:shadow-ring"
+            />
+          )
+        }
+      >
+        {unlocked ? (
+          <Button
+            size="sm"
+            onClick={() => {
+              commit();
+              setUnlocked(false);
+            }}
+          >
+            {tr("actions-close")}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={() => {
+              setUnlocked(true);
+              requestAnimationFrame(() => area.current?.focus());
+            }}
+          >
+            {td("editParams")}
+          </Button>
+        )}
+      </Row>
+      <Row
+        label={searchLabel}
+        name={searchLabel}
+        id="fsrs-param-search"
+        changed={configChanged(state, saved, "paramSearch")}
+        onRestore={config.paramSearch ? () => update((s) => updateConfig(s, { paramSearch: "" })) : undefined}
+      >
+        <TextField
+          id="fsrs-param-search"
+          aria-label={searchLabel}
+          value={config.paramSearch}
+          placeholder={defaultParamSearch(state)}
+          spellCheck={false}
+          onChange={(e) => update((s) => updateConfig(s, { paramSearch: e.target.value }))}
+          className="w-[260px]"
+        />
+      </Row>
+    </>
   );
 }
 
-function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { onOptimized: () => void }) {
+function OptimizerRows({ state, update, notify, onOptimized, optimizingAll, allProgress, onOptimizeAll }: FsrsSectionProps & { onOptimized: () => void }) {
   const [running, setRunning] = useState<"optimize" | "evaluate" | null>(null);
   const [progress, setProgress] = useState<ComputeParamsProgress | undefined>();
-  const [reviews, setReviews] = useState<number | undefined>();
+  const [optimizeHint, setOptimizeHint] = useState<string>("");
+  const [evaluateHint, setEvaluateHint] = useState<string>("");
   const mounted = useRef(true);
   useEffect(() => () => void (mounted.current = false), []);
 
   const config = currentConfig(state);
   const search = config.paramSearch || defaultParamSearch(state);
+  const lastOptimization = w.timeToOptimize(state.daysSinceLastOptimization);
 
   const start = async (kind: "optimize" | "evaluate") => {
     if (running) {
@@ -208,6 +291,8 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
           update((s) => updateConfig(s, { fsrsParams6: resp.params }));
           onOptimized();
         }
+        const summary = last ? tr("statistics-reviews", { reviews: last.reviews }) : "";
+        setOptimizeHint([summary, optimal].filter(Boolean).join(" · "));
         if (message) notify(message);
       } else {
         const resp = await withProgress(
@@ -219,48 +304,50 @@ function Optimizer({ state, update, notify, onOptimized }: FsrsSectionProps & { 
             }),
           track,
         );
-        notify(
-          `Log loss: ${resp.logLoss.toFixed(4)}, RMSE(bins): ${(resp.rmseBins * 100).toFixed(2)}%. ${tr("deck-config-smaller-is-better")}`,
-        );
+        const text = `Log loss: ${resp.logLoss.toFixed(4)}, RMSE(bins): ${(resp.rmseBins * 100).toFixed(2)}%. ${tr("deck-config-smaller-is-better")}`;
+        setEvaluateHint(text);
+        notify(text);
       }
-      if (last) setReviews(last.reviews);
     } catch (error) {
-      if (!isInterrupted(error)) notify(error instanceof Error ? error.message : String(error));
+      if (!isInterrupted(error)) notify(errorMessage(error));
     } finally {
       if (mounted.current) setRunning(null);
     }
   };
 
-  const pct = progress && progress.total ? (progress.current / progress.total) * 100 : 0;
-  const status = running ? progressText(progress) : reviews !== undefined ? tr("statistics-reviews", { reviews }) : "";
-
   return (
-    <Option words={[tr("deck-config-optimize-button"), tr("deck-config-evaluate-button")]} className="space-y-3 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant={running === "optimize" ? "secondary" : "primary"} disabled={running === "evaluate"} onClick={() => void start("optimize")}>
-          {running === "optimize" && <Spinner />}
-          {running === "optimize" ? tr("actions-cancel") : tr("deck-config-optimize-button")}
-        </Button>
-        {state.legacyEvaluate && (
-          <Button disabled={running === "optimize"} onClick={() => void start("evaluate")}>
-            {running === "evaluate" && <Spinner />}
-            {running === "evaluate" ? tr("actions-cancel") : tr("deck-config-evaluate-button")}
-          </Button>
-        )}
-        {status && <span className="tabular text-caption text-ink-2" aria-live="polite">{status}</span>}
-      </div>
-      {running && (
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(pct)}
-          className="h-1 overflow-hidden rounded-full bg-surface-3"
-        >
-          <div className="h-full rounded-full bg-accent transition-[width] duration-[var(--dur)] ease-linear" style={{ width: `${pct}%` }} />
-        </div>
+    <>
+      <ActionRow
+        label={tr("deck-config-optimize-button")}
+        buttonLabel={td("optimize")}
+        hint={running === "optimize" ? progressText(progress) || tr("actions-processing") : optimizeHint || undefined}
+        running={running === "optimize"}
+        disabled={running === "evaluate" || !!optimizingAll}
+        progress={progress}
+        onClick={() => void start("optimize")}
+      />
+      {state.legacyEvaluate && (
+        <ActionRow
+          label={tr("deck-config-evaluate-button")}
+          buttonLabel={tr("deck-config-evaluate-button")}
+          hint={running === "evaluate" ? progressText(progress) || tr("actions-processing") : evaluateHint || undefined}
+          running={running === "evaluate"}
+          disabled={running === "optimize" || !!optimizingAll}
+          progress={progress}
+          onClick={() => void start("evaluate")}
+        />
       )}
-    </Option>
+      <ActionRow
+        label={tr("deck-config-save-and-optimize")}
+        buttonLabel={td("optimize")}
+        hint={optimizingAll ? progressText(allProgress) || td("optimizingAll") : undefined}
+        running={!!optimizingAll}
+        disabled={running !== null}
+        progress={allProgress}
+        messages={[lastOptimization]}
+        onClick={() => (optimizingAll ? void core.setWantsAbort() : onOptimizeAll())}
+      />
+    </>
   );
 }
 
@@ -269,6 +356,7 @@ export function FsrsSection(props: FsrsSectionProps) {
   const config = currentConfig(state);
   const fsrsLabel = "FSRS";
   const helpMeDecide = tr("deck-config-fsrs-desired-retention-help-me-decide-experimental");
+  const simulatorLabel = tr("deck-config-fsrs-simulator-experimental");
   // Anki shows the workload estimate once FSRS is newly enabled, retention focused, or parameters optimised.
   const [newlyEnabled, setNewlyEnabled] = useState(() => !state.fsrs);
   useEffect(() => {
@@ -279,7 +367,6 @@ export function FsrsSection(props: FsrsSectionProps) {
   const retention = state.fsrs ? tabbedValue(state, "retention") : config.desiredRetention;
   const workload = useWorkloadInfo(state, retention, state.fsrs && (newlyEnabled || focused || optimized));
   const retentionWarning = w.desiredRetentionWarning(retention);
-  const lastOptimization = w.timeToOptimize(state.daysSinceLastOptimization);
 
   // The simulators use saved parameters: after optimising, the preset has to be saved first.
   const [simulator, setSimulator] = useState<"review" | "workload" | null>(null);
@@ -302,16 +389,17 @@ export function FsrsSection(props: FsrsSectionProps) {
             {...props}
             kind="retention"
             label={tr("deck-config-desired-retention")}
+            hint={workload || undefined}
             help={tr("deck-config-desired-retention-tooltip") + "\n\n" + tr("deck-config-desired-retention-tooltip2")}
             defaultValue={state.defaults.desiredRetention}
             field={{ min: 0.7, max: 0.99, step: 0.01, percentage: true }}
             onFocus={() => setFocused(true)}
-            messages={[workload ? { key: "workload", level: "info", text: workload } : null, retentionWarning]}
+            messages={[retentionWarning]}
           />
-          <Option words={[helpMeDecide]} className="px-4 py-3">
-            <Button onClick={() => openSimulator("workload")}>{helpMeDecide}</Button>
+          <Option words={[helpMeDecide]}>
+            <SettingsOpenRow label={helpMeDecide} onClick={() => openSimulator("workload")} />
           </Option>
-          <ParamsRow {...props} />
+          <ParamsRows {...props} />
           <Row
             label={tr("deck-config-reschedule-cards-on-change")}
             name={tr("deck-config-reschedule-cards-on-change")}
@@ -343,16 +431,9 @@ export function FsrsSection(props: FsrsSectionProps) {
               onChange={(v) => update((s) => setFlag(s, "fsrsHealthCheck", v))}
             />
           </Row>
-          <Optimizer {...props} onOptimized={() => setOptimized(true)} />
-          <Option words={[tr("deck-config-save-and-optimize")]} className="space-y-2.5 px-4 py-3">
-            {lastOptimization && <Message warning={lastOptimization} />}
-            <Button onClick={props.onOptimizeAll}>{tr("deck-config-save-and-optimize")}</Button>
-          </Option>
-          <Option words={[tr("deck-config-fsrs-simulator-experimental")]} className="px-4 py-3">
-            <Button onClick={() => openSimulator("review")}>
-              <ChartLine />
-              {tr("deck-config-fsrs-simulator-experimental")}
-            </Button>
+          <OptimizerRows {...props} onOptimized={() => setOptimized(true)} />
+          <Option words={[simulatorLabel]}>
+            <SettingsOpenRow label={simulatorLabel} onClick={() => openSimulator("review")} />
           </Option>
           <SimulatorDialog
             open={simulator === "review"}

@@ -11,9 +11,11 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { confirm } from "@/components/confirm";
+import { SettingsSection } from "@/components/settings";
 import { Button, cn, Dialog, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { DeckConfig_Config_LeechAction as LeechAction, type DeckConfig_Config_ReviewCardOrder as ReviewOrder } from "@/lib/anki/proto/anki/deck_config_pb";
+import { errorMessage } from "@/lib/dom";
 import { languages, localizedDate, tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 import { tipText, TipCard, useWidth, type Tip } from "@/screens/stats/Chart";
@@ -162,7 +164,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
       }
       setRuns(label);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setRunning(false);
     }
@@ -247,12 +249,13 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
     >
       <div className="grid gap-5 pb-1 md:grid-cols-[320px_minmax(0,1fr)]">
         <div className="min-w-0 space-y-3">
-          <div className="divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface">
+          <SettingsSection inDialog>
             {numberRow(tr("deck-config-days-to-simulate"), "days", 1, 3650)}
             {numberRow(tr("deck-config-additional-new-cards-to-simulate"), "deckSize", 0, 100000)}
             {!workload && (
               <SimRow label={tr("deck-config-desired-retention")}>
                 <NumberField
+                  compact
                   label={tr("deck-config-desired-retention")}
                   value={settings.desiredRetention}
                   min={0.7}
@@ -265,7 +268,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
             )}
             {numberRow(tr("scheduling-new-cardsday"), "newLimit", 0, 9999)}
             {numberRow(tr("scheduling-maximum-reviewsday"), "reviewLimit", 0, 9999)}
-          </div>
+          </SettingsSection>
 
           <Disclosure title={tr("deck-config-easy-days-title")}>
             {days.map((day, index) => (
@@ -346,7 +349,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
           )}
 
           {series.length === 0 ? (
-            <div className="grid h-[280px] place-items-center rounded-[10px] border border-dashed border-line px-6 text-center text-control text-ink-3">
+            <div className="grid h-[280px] place-items-center rounded-[10px] border border-line bg-group px-6 text-center text-control text-ink-3">
               {running ? <Spinner className="size-5" /> : td("simEmpty")}
             </div>
           ) : workload ? (
@@ -380,7 +383,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
 
 function SimRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-[46px] items-center justify-between gap-3 px-3 py-1.5">
+    <div className="flex min-h-[44px] items-center justify-between gap-3 px-3 py-1.5">
       <span className="min-w-0 text-control leading-snug text-ink">{label}</span>
       <div className="shrink-0">{children}</div>
     </div>
@@ -391,15 +394,15 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
+    <div className="overflow-hidden rounded-[10px] border border-line bg-group">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-2 px-3 text-start text-control font-medium text-ink hover:bg-surface-2 outline-none focus-visible:shadow-ring-inset"
+        className="flex h-10 w-full items-center gap-2 px-3 text-start text-control font-medium text-ink outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset"
       >
-        <ChevronRight aria-hidden className={cn("size-4 text-ink-3 transition-transform duration-[var(--dur-fast)]", open && "rotate-90")} />
+        <ChevronRight aria-hidden className={cn("size-3.5 text-ink-3 transition-transform duration-[var(--dur-fast)]", open && "rotate-90")} />
         {title}
       </button>
       {open && (
@@ -452,18 +455,18 @@ function RunList({
   summary?: SimulateSubgraph;
 }) {
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
+    <div className="overflow-hidden rounded-[10px] border border-line bg-group">
       <table className="w-full border-collapse text-caption">
         {summary && (
           <thead>
-            <tr className="border-b border-line text-ink-3">
-              <th scope="col" className="px-3 py-1.5 text-start font-medium">
+            <tr className="h-7 border-b border-line text-micro font-semibold text-ink-3">
+              <th scope="col" className="px-3 text-start">
                 {td("simShown")}
               </th>
-              <th scope="col" className="px-3 py-1.5 text-end font-medium">
+              <th scope="col" className="px-3 text-end">
                 {tr("statistics-average")}
               </th>
-              <th scope="col" className="px-3 py-1.5 text-end font-medium">
+              <th scope="col" className="px-3 text-end">
                 {tr("statistics-total")}
               </th>
             </tr>
@@ -481,7 +484,7 @@ function RunList({
                     aria-pressed={!off}
                     aria-label={td("simToggleRun", { n: s.label })}
                     onClick={() => onToggle(s.label)}
-                    className="inline-flex h-7 items-center gap-2 rounded-[7px] px-1.5 -ms-1.5 hover:bg-surface-2"
+                    className="-ms-1.5 inline-flex h-7 items-center gap-2 rounded-[7px] px-1.5 transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0"
                   >
                     <span
                       aria-hidden

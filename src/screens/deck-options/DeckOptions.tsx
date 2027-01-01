@@ -365,7 +365,13 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
         <NewCardsSection {...sectionProps} />
         <LapsesSection {...sectionProps} />
         <DisplayOrderSection {...sectionProps} />
-        <FsrsSection {...sectionProps} notify={notify} onOptimizeAll={() => void optimizeAll()} />
+        <FsrsSection
+          {...sectionProps}
+          notify={notify}
+          onOptimizeAll={() => void optimizeAll()}
+          optimizingAll={saving === "optimize-all"}
+          allProgress={allProgress}
+        />
         <BurySection {...sectionProps} />
         <AudioSection {...sectionProps} />
         <TimerSection {...sectionProps} />
