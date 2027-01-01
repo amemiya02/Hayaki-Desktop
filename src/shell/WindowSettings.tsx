@@ -20,6 +20,7 @@ import { tp } from "@/lib/strings/preferences";
 import { ts } from "@/lib/strings/shell";
 import { preferencesSaved } from "@/screens/preferences/save";
 
+import { menuTurn } from "./native-menu";
 import { displayChord } from "./shortcuts";
 import { onWindowMessage, sendToMain, sendToWindow, type SecondaryMessage } from "./window-bridge";
 import { nextZoom, parseZoom, ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, type ZoomAction } from "./zoom";
@@ -62,7 +63,8 @@ export async function chooseLanguageForSettings(code: string | null): Promise<vo
   await tell("add", { kind: "language-changed" });
   // What was changed in Settings just before is still on its way to the collection.
   await preferencesSaved();
-  location.reload();
+  // Not under an open menu: the new page would ask for its menu bar while Tauri still waits for that menu.
+  await menuTurn(async () => location.reload());
 }
 
 export function LanguageRow() {
