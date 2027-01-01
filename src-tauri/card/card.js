@@ -223,7 +223,6 @@
     if (!(mac ? event.metaKey : event.ctrlKey && !event.metaKey) || event.getModifierState("AltGraph")) return false;
     // Forget, Create Copy, Previous Card Info.
     if (event.altKey) return /^Key[NEI]$/.test(event.code);
-    if (event.ctrlKey && event.metaKey && /^f$/i.test(event.key)) return true;
     // The palette, zoom, Flags, Set Due Date.
     return /^[k=+_0-]$/i.test(event.key) || /^Digit[1-7]$/.test(event.code) || (event.shiftKey && event.code === "KeyD");
   }

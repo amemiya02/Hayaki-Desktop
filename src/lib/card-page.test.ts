@@ -1,7 +1,7 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { commandFor } from "@/screens/study/keys";
 import { chordAction } from "@/shell/window-keys";
@@ -101,8 +101,12 @@ it("keys that edit the typed answer stay in it", () => {
   expect(leaveTheField(chords({ ctrlKey: true }).map((chord) => ({ ...chord, keyCode: 229 }))), "an input method is at work").toEqual([]);
 });
 
-it("full screen works in the typed answer on macOS", () => {
-  expect(leaveTheField(chords({ ctrlKey: true, metaKey: true }), "Macintosh; Intel Mac OS X 10_15_7")).toContain("Ctrl+Cmd+KeyF");
+it("full screen is left to the menu bar of macOS, which has it wherever a Card is shown", () => {
+  const { posted, press } = loadCardPage("Macintosh; Intel Mac OS X 10_15_7");
+  const preventDefault = vi.fn();
+  press({ key: "f", code: "KeyF", ctrlKey: true, metaKey: true, target: new Input(), preventDefault, getModifierState: () => false });
+  expect(posted.filter(({ type }) => type === "key")).toEqual([]);
+  expect(preventDefault).not.toHaveBeenCalled();
 });
 
 describe("when what the chord opened has closed", () => {
