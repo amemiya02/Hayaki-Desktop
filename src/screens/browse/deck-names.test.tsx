@@ -51,9 +51,23 @@ it("Change Deck opens beside the scope bar, which lists the Decks in its own way
   expect(new Set(getDeckNames.mock.calls.map(([request]) => request.includeFiltered))).toEqual(new Set([true, false]));
 
   // Active scope pills never shrink below their label + value + chevron in the scrollable bar.
+  const inactiveBar = render(<ScopeBar search="" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} view={null} />);
   const activeBar = render(<ScopeBar search="is:new flag:1 added:7 rated:1" onClause={() => undefined} onSave={() => undefined} flagLabels={undefined} view={null} />);
   expect(activeBar).toContain("group/scope relative inline-flex h-[26px] shrink-0");
   expect(activeBar).not.toContain("group/scope relative inline-flex h-[26px] min-w-0 shrink ");
+
+  // Every scope pop-up keeps the exact same wrapper element whether set or unset (stable Radix anchor on keepOpen toggles).
+  expect(inactiveBar.match(/group\/scope/g)).toHaveLength(6);
+  expect(activeBar.match(/group\/scope/g)).toHaveLength(6);
+
+  // Every scope trigger and clear button keeps a visible focus style, and the scroll container fills the 36px bar height.
+  expect(inactiveBar).toContain("flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto");
+  const allScopeButtons = [...inactiveBar.matchAll(/<button[^>]*class="([^"]*)"/g), ...activeBar.matchAll(/<button[^>]*class="([^"]*)"/g)].map(([, c]) => c);
+  for (const classes of allScopeButtons) {
+    if (classes.includes("outline-none")) {
+      expect(classes, "button with outline-none must provide a focus-visible ring").toContain("focus-visible:shadow-ring-inset");
+    }
+  }
 });
 
 describe("long hierarchical names everywhere in Browse (B-11)", () => {

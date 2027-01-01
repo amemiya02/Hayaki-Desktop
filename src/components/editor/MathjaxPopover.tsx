@@ -51,6 +51,12 @@ export function switchMathTab(source: string, from: MathTab, to: MathTab): { sou
   return { source: unwrapped, block: to === "block" };
 }
 
+/** Keeps focus on Segmented when switched via keyboard arrows; returns focus to source on pointer click. */
+export function shouldReturnFocusToSource(active: Element | null): boolean {
+  if (active?.closest?.('[role="radiogroup"]') && active.matches?.(":focus-visible")) return false;
+  return true;
+}
+
 /** 3 to 6 lines of 12px mono text (1.45 line-height) + 16px vertical padding + 2px border. */
 const SOURCE_MIN_H = 70;
 const SOURCE_MAX_H = 122;
@@ -93,7 +99,9 @@ export function MathjaxPopover({ chip, onChange, onRemove, onClose }: MathjaxPop
 
   const onTabChange = (nextTab: MathTab) => {
     const next = switchMathTab(source, tab, nextTab);
+    const focusSource = shouldReturnFocusToSource(document.activeElement);
     update(next.source, next.block, nextTab);
+    if (!focusSource) return;
     requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;

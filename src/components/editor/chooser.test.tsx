@@ -88,4 +88,21 @@ describe("Unified Chooser (B-08)", () => {
     expect(hit[0].id).toBe(2000n);
     expect(elapsed).toBeLessThan(16);
   });
+
+  it("keeps committed selection separate from pointer hover in dialog mode (commitOnClick=false)", () => {
+    const picked: bigint[] = [];
+    const list = renderToString(
+      <ChooserList
+        items={SIX_LEVEL}
+        value={1n}
+        searchLabel="Filter"
+        hierarchical
+        commitOnClick={false}
+        onPick={(item) => item && picked.push(item.id)}
+        onSelect={noop}
+      />,
+    );
+    expect(list).toContain("lucide-check");
+    expect(picked).toEqual([]);
+  });
 });

@@ -108,7 +108,7 @@ export function ChangeDeckDialog({ about, onClose, onSubmit }: { about: string; 
         loading={!data}
         listHeight={280}
         commitOnClick={false}
-        onActiveChange={setChosen}
+        onPick={setChosen}
         onSelect={(id) => submit(id)}
         className="rounded-[10px] border border-line bg-surface"
       />

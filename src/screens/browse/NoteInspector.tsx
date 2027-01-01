@@ -114,11 +114,17 @@ export function MultiSelectionPanel({
         <span className="tabular truncate">{title}</span>
       </div>
       <div className="@container min-h-0 flex-1 overflow-auto p-5">
-        <div className={cn(below ? "grid grid-cols-[repeat(auto-fit,minmax(216px,1fr))] gap-x-6 gap-y-3" : "flex flex-col gap-3")}>
+        <div className={cn(below ? "grid grid-cols-[repeat(auto-fit,minmax(176px,1fr))] gap-x-6 gap-y-3" : "flex flex-col gap-3")}>
           {groups.map((group, gi) => (
-            <div key={gi} className={cn("flex flex-col", !below && gi > 0 && "border-t border-line pt-3")}>
+            <div
+              key={gi}
+              className={cn(
+                "flex flex-col",
+                gi > 0 && (below ? "@max-[415px]:border-t @max-[415px]:border-line @max-[415px]:pt-3" : "border-t border-line pt-3"),
+              )}
+            >
               {gi === 0 && (
-                <div role="group" aria-label={tr("browsing-flag")} className="mb-1 flex h-8 items-center gap-0.5">
+                <div role="group" aria-label={tr("browsing-flag")} className="-ms-1.5 mb-1 flex h-8 items-center gap-0.5">
                   {flags.map((f) => (
                     <Tooltip key={f.id} content={f.label} keys={f.shortcut}>
                       <button

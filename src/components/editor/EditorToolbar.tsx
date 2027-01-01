@@ -437,7 +437,7 @@ function PopoverButton({ label, children }: { label: string; children: ReactNode
         aria-label={label}
         title={label}
         onMouseDown={(e) => e.preventDefault()}
-        className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+        className="grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
       >
         {children}
       </button>
@@ -501,7 +501,7 @@ function AlignmentControl({
               aria-label={tr("editing-alignment")}
               title={tr("editing-alignment")}
               onMouseDown={(e) => e.preventDefault()}
-              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
             >
               <Icon />
               <ChevronDown className="!size-3" />

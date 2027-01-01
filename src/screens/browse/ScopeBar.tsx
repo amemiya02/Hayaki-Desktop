@@ -10,7 +10,7 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkCheck, BookmarkPlus, ChevronDown, Columns3, Flag, FlagOff, Pencil, RotateCcw, Trash2, X } from "lucide-react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PathText } from "@/components/path-text";
@@ -19,7 +19,7 @@ import { cn, keepFocusTaken, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSep
 import * as core from "@/lib/anki/generated/core";
 import { SearchNode_CardState } from "@/lib/anki/proto/anki/search_pb";
 import { errorMessage } from "@/lib/dom";
-import { tr, trLabel } from "@/lib/i18n";
+import { direction, tr, trLabel } from "@/lib/i18n";
 import { tb } from "@/lib/strings/browse";
 
 import { FLAG_KEYS } from "./config";
@@ -143,10 +143,47 @@ export function ScopeBar({ search, onClause, onClearClauses, onFocusTable, onSav
     else for (const item of todayOn) onClause(item.kind, null);
   };
 
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+  const measureFade = () => {
+    const el = stripRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 1) {
+      setFade((prev) => (prev.start || prev.end ? { start: false, end: false } : prev));
+      return;
+    }
+    const pos = Math.abs(el.scrollLeft);
+    const start = pos > 1;
+    const end = pos < max - 1;
+    setFade((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  };
+  useLayoutEffect(() => {
+    measureFade();
+    const el = stripRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measureFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [search]);
+
+  const fadeMask = (() => {
+    if (!fade.start && !fade.end) return undefined;
+    const dir = direction() === "rtl" ? "to left" : "to right";
+    if (fade.start && fade.end) return `linear-gradient(${dir}, transparent, black 20px, black calc(100% - 20px), transparent)`;
+    if (fade.end) return `linear-gradient(${dir}, black calc(100% - 20px), transparent)`;
+    return `linear-gradient(${dir}, transparent, black 20px)`;
+  })();
+
   return (
     <div role="group" aria-label={tb("scope")} className="@container flex h-9 shrink-0 items-center gap-1 border-b border-line bg-bg ps-2 pe-3">
       {/* The six scope pop-ups scroll horizontally if a very narrow window or wide sidebar runs out of room, never wrapping or overflowing. */}
-      <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={stripRef}
+        onScroll={measureFade}
+        style={fadeMask ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined}
+        className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <ScopePop
           label={tr("decks-deck")}
           value={deckValue}
@@ -424,18 +461,32 @@ function ScopePop({
 
   return (
     <Menu>
-      {set ? (
-        <div className="group/scope relative inline-flex h-[26px] shrink-0 items-center rounded-[6px] bg-selected text-caption">
-          <MenuTrigger asChild>
-            <button
-              type="button"
-              title={valueTitle ? `${label}: ${valueTitle}` : label}
-              className="inline-flex h-full select-none items-center gap-1 whitespace-nowrap rounded-[6px] ps-2 pe-6 text-caption outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0"
-            >
-              <span className="shrink-0 text-ink-3">{label}</span>
+      <div
+        className={cn(
+          "group/scope relative inline-flex h-[26px] shrink-0 items-center rounded-[6px] text-caption",
+          set && "bg-selected",
+        )}
+      >
+        <MenuTrigger asChild>
+          <button
+            type="button"
+            title={set ? (valueTitle ? `${label}: ${valueTitle}` : label) : undefined}
+            className={cn(
+              "inline-flex h-full select-none items-center gap-1 whitespace-nowrap rounded-[6px] text-caption outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset",
+              set
+                ? "ps-2 pe-6"
+                : "px-2 text-ink-2 hover:text-ink [&[aria-expanded=true]]:bg-selected [&[aria-expanded=true]]:text-ink",
+            )}
+          >
+            <span className={cn("shrink-0", set && "text-ink-3")}>{label}</span>
+            {set ? (
               <span className="max-w-[140px] truncate font-medium text-ink">{value}</span>
-            </button>
-          </MenuTrigger>
+            ) : (
+              <ChevronDown aria-hidden className="size-3 shrink-0 text-ink-3" />
+            )}
+          </button>
+        </MenuTrigger>
+        {set && (
           <ChevronDown
             aria-hidden
             className={cn(
@@ -443,33 +494,23 @@ function ScopePop({
               onClear && "group-hover/scope:hidden group-focus-within/scope:hidden",
             )}
           />
-          {onClear && (
-            <button
-              type="button"
-              aria-label={tb("clearScope", { label })}
-              title={tb("clearScope", { label })}
-              onClick={(e) => {
-                e.stopPropagation();
-                onClear();
-                onFocusTable?.();
-              }}
-              className="absolute end-1 top-1/2 hidden size-4 -translate-y-1/2 place-items-center rounded-[4px] text-ink-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 group-hover/scope:grid group-focus-within/scope:grid"
-            >
-              <X aria-hidden className="size-3" />
-            </button>
-          )}
-        </div>
-      ) : (
-        <MenuTrigger asChild>
+        )}
+        {set && onClear && (
           <button
             type="button"
-            className="inline-flex h-[26px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-[6px] px-2 text-caption text-ink-2 outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 [&[aria-expanded=true]]:bg-selected [&[aria-expanded=true]]:text-ink"
+            aria-label={tb("clearScope", { label })}
+            title={tb("clearScope", { label })}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+              onFocusTable?.();
+            }}
+            className="absolute end-1 top-1/2 hidden size-4 -translate-y-1/2 place-items-center rounded-[4px] text-ink-3 outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0 focus-visible:shadow-ring-inset group-hover/scope:grid group-focus-within/scope:grid"
           >
-            <span className="shrink-0">{label}</span>
-            <ChevronDown aria-hidden className="size-3 shrink-0 text-ink-3" />
+            <X aria-hidden className="size-3" />
           </button>
-        </MenuTrigger>
-      )}
+        )}
+      </div>
       <MenuContent
         sideOffset={8}
         align="start"

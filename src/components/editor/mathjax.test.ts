@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { copiedMath, displayToMath, mathChip, mathSource, mathStored, mathToDisplay } from "./mathjax";
-import { mathTabOf, shortMathLabel, switchMathTab } from "./MathjaxPopover";
+import { mathTabOf, shortMathLabel, shouldReturnFocusToSource, switchMathTab } from "./MathjaxPopover";
 
 describe("MathJax chips", () => {
   it("round-trips inline, block and chemistry expressions", () => {
@@ -84,5 +84,19 @@ describe("MathJax chips", () => {
     expect(switchMathTab("\\ce{H2O}", "chemistry", "inline")).toEqual({ source: "H2O", block: false });
     expect(switchMathTab("\\ce{H2O}", "chemistry", "block")).toEqual({ source: "H2O", block: true });
     expect(switchMathTab("x^2", "inline", "block")).toEqual({ source: "x^2", block: true });
+  });
+
+  it("keeps focus on Segmented during keyboard arrow switching, returning focus only on pointer click", () => {
+    const keyboardRadio = {
+      closest: (sel: string) => (sel === '[role="radiogroup"]' ? {} : null),
+      matches: (sel: string) => sel === ":focus-visible",
+    } as unknown as Element;
+    const pointerRadio = {
+      closest: (sel: string) => (sel === '[role="radiogroup"]' ? {} : null),
+      matches: () => false,
+    } as unknown as Element;
+    expect(shouldReturnFocusToSource(keyboardRadio)).toBe(false);
+    expect(shouldReturnFocusToSource(pointerRadio)).toBe(true);
+    expect(shouldReturnFocusToSource(null)).toBe(true);
   });
 });

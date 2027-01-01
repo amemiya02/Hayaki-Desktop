@@ -351,7 +351,9 @@ it("lists every multi-selection inspector action from Browse's row menu and call
       <MultiSelectionPanel title="4 Cards selected" flags={flags} groups={groups} below onAction={(id) => called.push(id)} />
     </TooltipProvider>,
   );
-  expect(belowHtml).toContain("grid-cols-[repeat(auto-fit,minmax(216px,1fr))]");
+  expect(belowHtml).toContain("grid-cols-[repeat(auto-fit,minmax(176px,1fr))]");
+  expect(belowHtml).toContain("@max-[415px]:border-t");
+  expect(sideHtml).toContain("-ms-1.5");
 
   // Invoke every action button's onClick directly from the element tree to prove each calls its exact ActionId.
   const collect = (node: unknown): { "data-action"?: ActionId; onClick?: () => void }[] => {

@@ -52,7 +52,7 @@ export function ChooserList({
   listHeight,
   commitOnClick = true,
   onSelect,
-  onActiveChange,
+  onPick,
   onAction,
   className,
 }: {
@@ -65,10 +65,11 @@ export function ChooserList({
   inputId?: string;
   /** Fixed pixel height for dialog lists; defaults to at most 10 rows (280px). */
   listHeight?: number;
-  /** False in dialogs where single-click only highlights and Enter / double-click / footer confirms. */
+  /** False in dialogs where single-click picks and Enter / double-click / footer confirms. */
   commitOnClick?: boolean;
   onSelect: (id: bigint) => void;
-  onActiveChange?: (item: ChooserItem | null) => void;
+  /** Updates committed selection on initial load, filter, keyboard move or click — never on pointer hover. */
+  onPick?: (item: ChooserItem | null) => void;
   onAction?: (action: ChooserAction) => void;
   className?: string;
 }) {
@@ -94,15 +95,24 @@ export function ChooserList({
       queryRef.current = query;
       setActive(0);
       scroller.current?.scrollTo({ top: 0 });
+      onPick?.(filtered[0] ?? null);
     }
-  }, [query]);
+  }, [query, filtered, onPick]);
+
+  // Seed dialog selection once items arrive (or if the chosen item disappeared).
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!onPick) return;
+    if (!seeded.current && filtered.length > 0 && value === null) {
+      seeded.current = true;
+      onPick(filtered[0]);
+    } else if (filtered.length === 0 && value !== null) {
+      onPick(null);
+    }
+  }, [filtered, value, onPick]);
 
   // Clamp active index if the list shrinks.
   const clampedActive = totalCount === 0 ? -1 : Math.min(active, totalCount - 1);
-
-  useEffect(() => {
-    onActiveChange?.(clampedActive >= 0 && clampedActive < filtered.length ? filtered[clampedActive] : null);
-  }, [clampedActive, filtered, onActiveChange]);
 
   const virtualizer = useVirtualizer({
     count: filtered.length,
@@ -127,10 +137,17 @@ export function ChooserList({
     if (totalCount === 0) return;
     const wrapped = (next + totalCount) % totalCount;
     setActive(wrapped);
-    if (wrapped < filtered.length) virtualizer.scrollToIndex(wrapped, { align: "auto" });
+    if (wrapped < filtered.length) {
+      virtualizer.scrollToIndex(wrapped, { align: "auto" });
+      onPick?.(filtered[wrapped]);
+    }
   };
 
   const activate = (index: number) => {
+    if (!commitOnClick && value !== null && filtered.some((item) => item.id === value)) {
+      onSelect(value);
+      return;
+    }
     if (index < 0 || index >= totalCount) return;
     if (index < filtered.length) {
       onSelect(filtered[index].id);
@@ -205,9 +222,13 @@ export function ChooserList({
                   onClick={() => {
                     setActive(row.index);
                     if (commitOnClick) onSelect(item.id);
+                    else onPick?.(item);
                   }}
                   onDoubleClick={() => {
-                    if (!commitOnClick) onSelect(item.id);
+                    if (!commitOnClick) {
+                      onPick?.(item);
+                      onSelect(item.id);
+                    }
                   }}
                   style={{ height: ROW_HEIGHT, transform: `translateY(${row.start}px)` }}
                   className={cn(menuRowClass, "absolute inset-x-0 top-0", highlighted && "bg-highlight")}
