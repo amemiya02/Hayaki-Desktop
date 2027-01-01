@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
 import { Keys } from "@/components/keys";
+import { PathText } from "@/components/path-text";
 import { SidePane } from "@/components/side-pane";
 import { ToolbarButton } from "@/components/toolbar";
 import { Button, cn, LateSpinner, LoadError, PromptDialog } from "@/components/ui";
@@ -287,15 +288,15 @@ function TopLevelDropZone() {
 
 /* ------------------------------ Inspector ------------------------------ */
 
-function InspectorAction({ label, keyHint, onClick }: { label: string; keyHint: string; onClick: () => void }) {
+function InspectorAction({ label, keyHint, onClick }: { label: string; keyHint?: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 w-full items-center gap-2 rounded-[8px] px-2.5 text-start text-control text-ink outline-none hover:bg-selected-idle focus-visible:shadow-ring-inset"
+      className="flex h-8 w-full items-center gap-2 rounded-[8px] px-2.5 text-start text-control font-normal text-ink outline-none transition-colors duration-[var(--dur-fast)] ease-standard hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset"
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <Keys aria-hidden keys={keyHint} form="text" />
+      {keyHint && <Keys aria-hidden keys={keyHint} form="text" />}
     </button>
   );
 }
@@ -315,6 +316,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
   const parts = node.name.split("::");
   const due = dueOf(node);
   const normal = deck?.kind.case === "normal" ? deck.kind.value : undefined;
+  const hasDescription = !node.filtered && !!normal?.description?.trim();
   const fail = (error: unknown) => toast.error(errorMessage(error));
   const counts = [
     { label: t("decks.newCount"), value: node.newCount, kind: "new" as const },
@@ -323,15 +325,19 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pb-5 pt-4">
-      {parts.length > 1 && <p className="break-words text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
-      <h2 className="mt-0.5 text-heading font-semibold text-ink text-balance">{parts[parts.length - 1]}</h2>
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-5 pb-5 pt-4">
+      {parts.length > 1 && <PathText name={parts.slice(0, -1).join("::")} className="mb-0.5 text-caption text-ink-3" />}
+      <h2 className="line-clamp-3 text-heading font-semibold leading-6 text-ink text-balance" title={parts[parts.length - 1]}>
+        {parts[parts.length - 1]}
+      </h2>
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {counts.map((count) => (
           <div key={count.kind} className="flex flex-col-reverse">
-            <dt className={cn("text-micro", count.value > 0 ? "text-ink-2" : "text-ink-3")}>{count.label}</dt>
-            <dd className={cn("tabular text-headline", count.value > 0 ? cn("font-semibold", SIGNAL_TEXT[count.kind]) : "text-ink-3")}>{localizedNumber(count.value)}</dd>
+            <dt className="text-micro font-medium text-ink-2">{count.label}</dt>
+            <dd className={cn("tabular text-headline", count.value > 0 ? cn("font-semibold", SIGNAL_TEXT[count.kind]) : "font-normal text-ink-3")}>
+              {localizedNumber(count.value)}
+            </dd>
           </div>
         ))}
       </dl>
@@ -345,7 +351,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
         <p className="mt-2 text-caption text-ink-2">{congrats && congrats.learnRemaining > 0 ? td("learnBackToday") : td("comeBackTomorrow")}</p>
       )}
 
-      <div className="mt-3 flex flex-col gap-px">
+      <div className="-mx-2.5 mt-3 flex flex-col gap-px">
         {node.filtered ? (
           <>
             <InspectorAction label={tr("actions-rebuild")} keyHint="R" onClick={() => void rebuildFilteredDeck(node.deckId).catch(fail)} />
@@ -362,26 +368,18 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
         <InspectorAction label={t("nav.browse")} keyHint="B" onClick={() => go({ name: "browse", search: deckSearch(node.name) })} />
         <InspectorAction label={t("nav.stats")} keyHint="T" onClick={() => go({ name: "stats", deckId: node.deckId })} />
         {hasBuried(congrats) && <InspectorAction label={tr("studying-unbury")} keyHint="U" onClick={onUnbury} />}
+        {!node.filtered && <InspectorAction label={td("editDescription")} onClick={() => setEditing(true)} />}
       </div>
 
-      <div className="mt-4 border-t border-line pt-3">
-        {node.filtered ? (
-          <p className="text-caption leading-relaxed text-ink-2">{tr("studying-this-is-a-special-deck-for")}</p>
-        ) : normal?.description ? (
-          <DeckDescription className="text-caption" text={normal.description} markdown={normal.markdownDescription} />
-        ) : (
-          <p className="text-caption text-ink-3">{td("noDescription")}</p>
-        )}
-        {!node.filtered && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="mt-1.5 rounded-[6px] text-caption font-medium text-ink underline underline-offset-3"
-          >
-            {td("editDescription")}
-          </button>
-        )}
-      </div>
+      {(node.filtered || hasDescription) && (
+        <div className="mt-4 border-t border-line pt-3">
+          {node.filtered ? (
+            <p className="text-caption leading-[18px] text-ink-2">{tr("studying-this-is-a-special-deck-for")}</p>
+          ) : (
+            <DeckDescription className="text-caption leading-[18px]" text={normal!.description} markdown={normal!.markdownDescription} />
+          )}
+        </div>
+      )}
       <DeckDescriptionDialog deckId={editing ? node.deckId : null} onClose={() => setEditing(false)} />
     </div>
   );

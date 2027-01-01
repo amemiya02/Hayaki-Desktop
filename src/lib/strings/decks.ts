@@ -41,8 +41,7 @@ export const td = makeStrings({
     nothingDue: "Nothing due today",
     learnBackToday: "Learning Cards come back later today.",
     comeBackTomorrow: "Nothing more today. New Cards arrive tomorrow.",
-    editDescription: "Edit…",
-    noDescription: "No description.",
+    editDescription: "Edit Description…",
   },
   zh: {
     moveTo: "移动到…",
@@ -79,8 +78,7 @@ export const td = makeStrings({
     nothingDue: "今天没有待复习的卡片",
     learnBackToday: "学习中的卡片今天稍后会回来。",
     comeBackTomorrow: "今天没有更多卡片了，新卡片明天到来。",
-    editDescription: "编辑…",
-    noDescription: "没有描述。",
+    editDescription: "编辑描述…",
   },
   ja: {
     moveTo: "移動先…",
@@ -117,7 +115,6 @@ export const td = makeStrings({
     nothingDue: "今日の復習はありません",
     learnBackToday: "学習中のカードは今日中にまた出題されます。",
     comeBackTomorrow: "今日はここまでです。新しいカードは明日届きます。",
-    editDescription: "編集…",
-    noDescription: "説明はありません。",
+    editDescription: "説明を編集…",
   },
 });
