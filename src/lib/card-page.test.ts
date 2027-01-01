@@ -1,23 +1,38 @@
 // Copyright: Hayaki contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { commandFor } from "@/screens/study/keys";
+import { chordAction } from "@/shell/window-keys";
 
 import cardPage from "../../src-tauri/card/card.js?raw";
 
 class Input {
   id = "typeans";
   isContentEditable = false;
+  isConnected = true;
+  focused = 0;
+  focus() {
+    this.focused++;
+  }
 }
 
-/** Runs the card page's script on a page that holds nothing, and hands back its keydown listener and what it posts. */
-function loadCardPage() {
+/** Runs the card page's script on a page that holds nothing, and hands back its listeners and what it posts. */
+function loadCardPage(platform = "Windows NT 10.0") {
   const posted: { type: string; cmd?: string }[] = [];
-  let keydown: (event: object) => void = () => undefined;
-  const window = { parent: { postMessage: (message: { type: string }) => posted.push(message) }, addEventListener: () => undefined };
-  const document = { addEventListener: (type: string, listener: typeof keydown) => void (type === "keydown" && (keydown = listener)) };
-  new Function("window", "document", "HTMLInputElement", "HTMLTextAreaElement", "HTMLElement", cardPage)(window, document, Input, class {}, Input);
-  return { posted, press: (event: object) => keydown(event) };
+  const listeners: Record<string, (event: object) => void> = {};
+  const addEventListener = (type: string, listener: (event: object) => void) => void (listeners[type] = listener);
+  const window = { parent: { postMessage: (message: { type: string }) => posted.push(message) }, addEventListener };
+  const document = { body: {}, activeElement: {}, addEventListener, execCommand: () => true };
+  new Function("window", "document", "navigator", "HTMLInputElement", "HTMLTextAreaElement", "HTMLElement", cardPage)(window, document, { userAgent: platform }, Input, class {}, Input);
+  const send = (type: string, event: object = {}) => listeners[type]?.(event);
+  /** The focus comes back to the page, as the interface gives it: no field of the page has it. */
+  const focusPage = () => {
+    document.activeElement = document.body;
+    send("focus");
+  };
+  return { posted, press: (event: object) => send("keydown", event), send, focusPage };
 }
 
 it("Enter in the typed answer shows the answer, but not while it confirms a candidate", () => {
@@ -32,4 +47,91 @@ it("Enter in the typed answer shows the answer, but not while it confirms a cand
   expect(enter({ keyCode: 13, isComposing: false })).toEqual({ commands: ["ans"], prevented: 1 });
   expect(enter({ keyCode: 229, isComposing: true }), "Chromium, while the candidate is still open").toEqual({ commands: [], prevented: 0 });
   expect(enter({ keyCode: 229, isComposing: false }), "WKWebView, which has ended the composition by then").toEqual({ commands: [], prevented: 0 });
+});
+
+const KEYS = [
+  ...[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((letter) => ({ key: letter.toLowerCase(), code: `Key${letter}` })),
+  ...[..."0123456789"].map((digit) => ({ key: digit, code: `Digit${digit}` })),
+  ...[["=", "Equal"], ["-", "Minus"], ["/", "Slash"], [",", "Comma"], ["[", "BracketLeft"], ["\\", "Backslash"], [" ", "Space"]].map(([key, code]) => ({ key, code })),
+  ...["Enter", "Escape", "Tab", "Backspace", "Delete", "Insert", "Home", "End", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "F5", "F11"].map((key) => ({ key, code: key })),
+];
+type Chord = ReturnType<typeof chords>[number];
+/** Every key with these modifiers, with and without Shift. */
+const chords = (mods: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }) =>
+  [false, true].flatMap((shiftKey) =>
+    KEYS.map(({ key, code }) => ({ key: shiftKey ? key.toUpperCase() : key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey, repeat: false, keyCode: 0, isComposing: false, altGraph: false, ...mods })),
+  );
+const name = ({ ctrlKey, metaKey, altKey, shiftKey, code }: Chord) => [ctrlKey && "Ctrl", metaKey && "Cmd", altKey && "Alt", shiftKey && "Shift", code].filter(Boolean).join("+");
+
+/** Of these chords, pressed in the typed answer, those that reach the interface. Each is cancelled, or the menu bar would run it as well. */
+function leaveTheField(pressed: Chord[], platform?: string): string[] {
+  const { posted, press } = loadCardPage(platform);
+  return pressed
+    .filter((chord) => {
+      posted.length = 0;
+      let prevented = false;
+      press({ ...chord, target: new Input(), preventDefault: () => (prevented = true), getModifierState: (key: string) => key === "AltGraph" && chord.altGraph });
+      const sent = posted.filter(({ type }) => type === "key");
+      if (sent.length) expect([sent, prevented]).toEqual([[expect.objectContaining({ key: chord.key, code: chord.code, ctrlKey: chord.ctrlKey, metaKey: chord.metaKey })], true]);
+      return sent.length > 0;
+    })
+    .map(name);
+}
+/** What Study and the window do with Ctrl or Cmd, but for the chords that undo, redo and delete text. */
+const ofTheApp = (pressed: Chord[]) => pressed.filter((chord) => (chordAction(chord) || commandFor(chord, "question")) && !/^(?:KeyZ|KeyY|Delete|Backspace|Escape)$/.test(chord.code)).map(name);
+
+it.each([
+  ["Windows NT 10.0", { ctrlKey: true }],
+  ["X11; Linux x86_64", { ctrlKey: true }],
+  ["Macintosh; Intel Mac OS X 10_15_7", { metaKey: true }],
+])("the app's own chords work in the typed answer, and no other: %s", (platform, mods) => {
+  for (const pressed of [chords(mods), chords({ ...mods, altKey: true })]) {
+    expect(leaveTheField(pressed, platform)).toEqual(ofTheApp(pressed));
+  }
+  expect(leaveTheField(chords(mods), platform)).toEqual(expect.arrayContaining(Object.keys(mods).map((mod) => `${mod === "ctrlKey" ? "Ctrl" : "Cmd"}+KeyK`)));
+});
+
+it("keys that edit the typed answer stay in it", () => {
+  const mac = "Macintosh; Intel Mac OS X 10_15_7";
+  expect(leaveTheField(chords({}))).toEqual([]);
+  expect(leaveTheField(chords({ altKey: true }), mac)).toEqual([]);
+  expect(leaveTheField(chords({ ctrlKey: true }), mac), "Control+K deletes to the end of the line").toEqual([]);
+  expect(leaveTheField(chords({ ctrlKey: true, altKey: true }).map((chord) => ({ ...chord, altGraph: true }))), "AltGr+E types \u20ac").toEqual([]);
+  expect(leaveTheField(chords({ ctrlKey: true }).map((chord) => ({ ...chord, isComposing: true }))), "an input method is at work").toEqual([]);
+  expect(leaveTheField(chords({ ctrlKey: true }).map((chord) => ({ ...chord, keyCode: 229 }))), "an input method is at work").toEqual([]);
+});
+
+it("full screen works in the typed answer on macOS", () => {
+  expect(leaveTheField(chords({ ctrlKey: true, metaKey: true }), "Macintosh; Intel Mac OS X 10_15_7")).toContain("Ctrl+Cmd+KeyF");
+});
+
+describe("when what the chord opened has closed", () => {
+  const ctrl = (key: string, field: Input) => ({ key, code: `Key${key.toUpperCase()}`, ctrlKey: true, target: field, preventDefault: () => undefined, getModifierState: () => false });
+  const opened = () => {
+    const page = loadCardPage();
+    const field = new Input();
+    page.press(ctrl("k", field));
+    return { ...page, field };
+  };
+
+  it("the typed answer has the focus again, once", () => {
+    const { field, focusPage } = opened();
+    focusPage();
+    focusPage();
+    expect(field.focused).toBe(1);
+  });
+
+  it("nothing takes the focus from what the person chose on the Card since", () => {
+    const { field, send, focusPage } = opened();
+    send("pointerdown");
+    focusPage();
+    expect(field.focused).toBe(0);
+  });
+
+  it("a Card that is gone does not get it", () => {
+    const { field, focusPage } = opened();
+    field.isConnected = false;
+    focusPage();
+    expect(field.focused).toBe(0);
+  });
 });

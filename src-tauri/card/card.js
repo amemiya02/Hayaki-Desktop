@@ -210,6 +210,33 @@
     }
   });
 
+  const mac = /Mac OS X|Macintosh/i.test(navigator.userAgent);
+
+  /**
+   * Whether a chord pressed in a text field is one of the interface's own, such
+   * as the command palette's. All others are left to the field: they edit its
+   * text, or nothing hears them. On macOS that holds for every chord with
+   * Control alone (Control+K deletes to the end of the line), and AltGr, which
+   * may read as Ctrl+Alt, types characters.
+   */
+  function leavesField(event) {
+    if (!(mac ? event.metaKey : event.ctrlKey && !event.metaKey) || event.getModifierState("AltGraph")) return false;
+    // Forget, Create Copy, Previous Card Info.
+    if (event.altKey) return /^Key[NEI]$/.test(event.code);
+    if (event.ctrlKey && event.metaKey && /^f$/i.test(event.key)) return true;
+    // The palette, zoom, Flags, Set Due Date.
+    return /^[k=+_0-]$/i.test(event.key) || /^Digit[1-7]$/.test(event.code) || (event.shiftKey && event.code === "KeyD");
+  }
+
+  // The field such a chord was pressed in. What the chord opens takes the focus
+  // and then gives it back to the page, which no longer knows the field.
+  let leftField = null;
+  window.addEventListener("focus", () => {
+    if (leftField?.isConnected && document.activeElement === document.body) leftField.focus({ preventScroll: true });
+    leftField = null;
+  });
+  document.addEventListener("pointerdown", () => (leftField = null), true);
+
   // Keys pressed while the card has focus go to the interface's shortcuts,
   // except typing inside a field the template provides.
   document.addEventListener(
@@ -221,6 +248,7 @@
         target instanceof HTMLTextAreaElement ||
         (target instanceof HTMLElement && target.isContentEditable);
       const mod = event.ctrlKey || event.metaKey;
+      leftField = null;
       if (typing) {
         // The Enter that confirms an IME candidate is not the answer yet; from
         // WKWebView it comes with keyCode 229 and isComposing already false.
@@ -235,7 +263,10 @@
           event.preventDefault();
           document.execCommand(event.shiftKey ? "redo" : "undo");
         }
-        return;
+        if (composing || !leavesField(event)) return;
+        // Or the menu bar would run it as well.
+        event.preventDefault();
+        leftField = target;
       }
       post({
         type: "key",
