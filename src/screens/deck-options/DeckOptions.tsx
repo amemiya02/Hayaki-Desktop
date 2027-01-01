@@ -257,7 +257,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
                 disabled={!!saving}
                 aria-label={`${td("preset")}: ${current.name}`}
                 title={`${current.name} · ${tr("deck-config-used-by-decks", { decks: current.useCount })}`}
-                className="max-w-[220px] max-[999px]:max-w-[120px] max-[999px]:[&>span:first-child]:hidden"
+                className="max-w-[220px] max-[1000px]:max-w-[120px] max-[1000px]:[&>span:first-child]:hidden"
               />
             </MenuTrigger>
             <MenuContent sideOffset={8} className="max-h-[min(420px,var(--radix-popper-available-height))] min-w-[280px]">
@@ -613,7 +613,7 @@ function Body({ onTyping, filterField, children }: { onTyping: (typing: boolean)
                     onClick={() => jump(id)}
                     className={cn(
                       "flex h-[30px] w-full items-center truncate rounded-[7px] px-2.5 text-start text-control transition-colors duration-[var(--dur-fast)]",
-                      current ? "font-medium text-ink" : "font-normal text-ink-2 hover:bg-hover hover:text-ink",
+                      current ? "font-medium text-ink" : "font-normal text-ink-2 hover:bg-hover hover:text-ink active:bg-press active:duration-0",
                     )}
                   >
                     <span className="truncate">{title}</span>

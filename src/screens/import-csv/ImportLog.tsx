@@ -58,7 +58,7 @@ export function ImportLog({
   const nonEmpty = list.filter((summary) => summaryCount(summary) > 0);
 
   return (
-    <div className={cn("flex flex-col", inDialog ? "gap-4" : "gap-6")}>
+    <div className={inDialog ? "flex flex-col gap-4" : undefined}>
       <div className="flex items-start gap-2.5" role="status">
         <StatusIcon aria-hidden className={cn("mt-0.5 size-5 shrink-0", failedCount > 0 ? "text-ink" : "text-ink-2")} />
         <div className="min-w-0">

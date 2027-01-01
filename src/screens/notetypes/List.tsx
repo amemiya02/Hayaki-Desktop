@@ -110,7 +110,7 @@ export function NotetypeList() {
   const onListKey = (e: KeyboardEvent<HTMLUListElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
     const rows = Array.from(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
-    const index = rows.findIndex((row) => row.contains(document.activeElement));
+    const index = rows.findIndex((row) => row.closest("li")?.contains(document.activeElement));
     const next =
       e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));
     e.preventDefault();

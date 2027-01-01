@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui";
 import { ComputeParamsProgressSchema } from "@/lib/anki/proto/anki/collection_pb";
 import { DeckConfig_ConfigSchema, DeckConfigsForUpdateSchema } from "@/lib/anki/proto/anki/deck_config_pb";
 
+import { OptionFilter } from "./controls";
 import { FsrsSection } from "./FsrsSection";
 import { fromServer, type OptionsState } from "./model";
 
@@ -79,5 +80,31 @@ describe("FSRS section", () => {
     expect(html).toContain('role="progressbar"');
     expect(html).toContain("h-[3px]");
     expect(html).toContain("bottom-0");
+  });
+
+  it("keeps ActionRow options as direct groupBox children so filtering hides dividers and progress together", () => {
+    const state = sampleState([], true);
+    const html = renderToStaticMarkup(
+      <TooltipProvider>
+        <OptionFilter.Provider value="Simulator">
+          <FsrsSection
+            state={state}
+            saved={state}
+            update={() => undefined}
+            notify={() => undefined}
+            onOptimizeAll={() => undefined}
+            optimizingAll
+            allProgress={create(ComputeParamsProgressSchema, { current: 50, total: 100, reviews: 400 })}
+          />
+        </OptionFilter.Provider>
+      </TooltipProvider>,
+    );
+    // No bare `<div class="relative"><div data-option` wrapper sits around ActionRow.
+    expect(html).not.toMatch(/<div class="relative"><div data-option/);
+    // The progress bar renders inside the hidden Optimize All option, so it hides with the row.
+    expect(html).toMatch(/<div data-option="true" hidden="" class="relative">[\s\S]*?role="progressbar"/);
+    // Only the matching Simulator option is visible (not hidden), with no unhidden wrapper before it.
+    expect(html).toMatch(/<div data-option="true">[\s\S]*?simulator/i);
+    expect((html.match(/<div data-option="true">/g) ?? []).length).toBe(1);
   });
 });

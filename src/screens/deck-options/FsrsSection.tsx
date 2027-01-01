@@ -114,25 +114,24 @@ function ActionRow({
   onClick: () => void;
 }) {
   return (
-    <div className="relative">
-      <Row
-        label={title}
-        name={title}
-        hint={
-          hint ? (
-            <span className="selectable tabular" aria-live="polite">
-              {hint}
-            </span>
-          ) : undefined
-        }
-        messages={messages}
-      >
-        <Button size="sm" disabled={disabled} onClick={onClick}>
-          {running ? tr("actions-cancel") : buttonLabel}
-        </Button>
-      </Row>
-      {running && <RowProgress progress={progress} />}
-    </div>
+    <Row
+      label={title}
+      name={title}
+      className="relative"
+      hint={
+        hint ? (
+          <span className="selectable tabular" aria-live="polite">
+            {hint}
+          </span>
+        ) : undefined
+      }
+      messages={messages}
+      overlay={running ? <RowProgress progress={progress} /> : undefined}
+    >
+      <Button size="sm" disabled={disabled} onClick={onClick}>
+        {running ? tr("actions-cancel") : buttonLabel}
+      </Button>
+    </Row>
   );
 }
 

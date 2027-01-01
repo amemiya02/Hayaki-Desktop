@@ -69,4 +69,9 @@ test("turns core template error HTML into plain text and a safe More link", () =
   expect(parsePreviewError("Problem<br><a href='javascript:alert(1)'>Bad</a>")).toEqual({
     headline: "Problem",
   });
+
+  // Out-of-range numeric entities must never throw RangeError.
+  expect(parsePreviewError("Bad entity &#9999999; and &#x110000;")).toEqual({
+    headline: "Bad entity &#9999999; and &#x110000;",
+  });
 });

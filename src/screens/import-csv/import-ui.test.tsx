@@ -25,6 +25,7 @@ describe("ImportLog", () => {
     expect(html).toContain("min-h-[44px]");
     expect(html).toContain("border-line bg-surface");
     expect(html).toContain("h-7");
+    expect(html).not.toContain("gap-6");
 
     const withFailed = create(ImportResponseSchema, {
       log: create(ImportResponse_LogSchema, {
@@ -36,5 +37,6 @@ describe("ImportLog", () => {
     const failedHtml = renderToStaticMarkup(<ImportLog response={withFailed} onBrowse={() => undefined} inDialog />);
     expect(failedHtml).toContain("lucide-circle-alert");
     expect(failedHtml).toContain("rounded-[10px]");
+    expect(failedHtml).toContain("flex flex-col gap-4");
   });
 });

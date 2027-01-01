@@ -69,6 +69,9 @@ export interface RowProps {
   children?: ReactNode;
   /** Content shown under the row, full width. */
   below?: ReactNode;
+  /** Content anchored to the option's frame (for example a progress bar along its lower edge). */
+  overlay?: ReactNode;
+  className?: string;
   id?: string;
 }
 
@@ -94,10 +97,10 @@ function LabelText({ text }: { text: string }) {
   );
 }
 
-export function Row({ label, name, hint, help, global, messages, onRestore, changed, children, below, id }: RowProps) {
+export function Row({ label, name, hint, help, global, messages, onRestore, changed, children, below, overlay, className, id }: RowProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   return (
-    <Option words={[name, help ? helpPlain(help) : ""]}>
+    <Option words={[name, help ? helpPlain(help) : ""]} className={className}>
       <div className="group/row flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-1.5 @max-[680px]:gap-x-2">
         <div className="min-w-[100px] flex-1">
           <div className="relative flex items-center gap-1">
@@ -132,6 +135,7 @@ export function Row({ label, name, hint, help, global, messages, onRestore, chan
       </div>
       {below && <div className="px-4 pb-3">{below}</div>}
       <Messages messages={messages} />
+      {overlay}
     </Option>
   );
 }
