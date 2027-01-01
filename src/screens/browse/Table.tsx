@@ -384,17 +384,17 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
         onKeyDown={onKeyDown}
         onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
         onBlur={(e) => e.target === e.currentTarget && setFocused(false)}
-        className="group/table tabular relative h-full overflow-auto outline-none [contain:strict]"
+        className="group/table tabular @container relative h-full overflow-auto outline-none [contain:strict]"
         style={{ "--row-h": `${rowHeight}px`, "--cell-font": `${13 * zoom}px`, "--head-font": `${11 * zoom}px` } as CSSProperties}
       >
         <div style={{ minWidth: total, height: ids && list.length > 0 ? virtualizer.getTotalSize() : "100%" }} className="relative">
           {header}
           {ids === null ? (
-            <div aria-busy className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center">
+            <InView busy>
               <LateSpinner className="size-5" />
-            </div>
+            </InView>
           ) : list.length === 0 ? (
-            <div className="absolute inset-x-0 bottom-0 top-[var(--row-h)] grid place-items-center px-6">{empty}</div>
+            <InView>{empty}</InView>
           ) : (
             <CtxRoot>
               <CtxTrigger asChild onContextMenu={onMenu}>
@@ -432,6 +432,15 @@ export const Table = forwardRef<TableHandle, Props>(function Table(
     </div>
   );
 });
+
+/** What stands in place of rows: in the middle of what is seen of the table, however wide its columns are and wherever it is scrolled. */
+function InView({ busy, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div aria-busy={busy} className="absolute inset-x-0 bottom-0 top-[var(--row-h)]">
+      <div className="sticky start-0 grid h-full w-[100cqw] place-items-center px-6">{children}</div>
+    </div>
+  );
+}
 
 const Row = memo(function Row({
   id,

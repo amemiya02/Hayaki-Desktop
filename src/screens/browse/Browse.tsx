@@ -903,7 +903,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
       </p>
       {!collectionEmpty && (
         <>
-          <p className="selectable mt-2 break-words font-mono text-caption text-ink-3">{active}</p>
+          <p className="selectable mt-2 wrap-anywhere font-mono text-caption text-ink-3">{active}</p>
           <Button size="sm" className="mt-4" onClick={() => submitSearch("")}>
             {tr("browsing-empty-clear-search")}
           </Button>

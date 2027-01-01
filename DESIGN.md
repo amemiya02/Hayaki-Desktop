@@ -630,7 +630,7 @@ Quiet and compact, native in proportion.
 - **Rows that open something:** the whole row is the button; it takes `hover` and `press` and ends in a 14px `ink-3` chevron. What fills the first or last row of a group to its edge, such as its focus ring, has the group's corners less the border (`--row-corner`).
 
 ### Empty States
-Where there is nothing to show, a centred column of at most 360px stands at 44% of the height: a 24px `ink-3` icon, 12px, a title at 15px / 600, 6px, a balanced 13px `ink-2` text on 20px lines, 16px, and its actions side by side, 8px apart, secondary unless the screen has no other purpose. No tile, no card, no fill. In panes and popovers it is one balanced 13px `ink-3` line of at most 24em, without an icon. `EmptyState` in `components/empty-state.tsx` draws both.
+Where there is nothing to show, a centred column of at most 360px stands at 44% of the height: a 24px `ink-3` icon, 12px, a title at 15px / 600, 6px, a balanced 13px `ink-2` text on 20px lines, 16px, and its actions side by side, 8px apart, secondary unless the screen has no other purpose. No tile, no card, no fill. In panes and popovers it is one balanced 13px `ink-3` line of at most 24em, without an icon. In a table it is centred in what is seen of it, 24px from its sides, not in the width of its columns. `EmptyState` in `components/empty-state.tsx` draws both.
 
 ### Inputs / Fields
 - **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar's search is a 28px, 220px field on `surface-2` with a ⌘F key hint, and opens Browse with the query; Browse's own is 28px. The glyph in every search field is 16px, 8px from its start.
