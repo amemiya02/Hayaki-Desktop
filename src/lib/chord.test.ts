@@ -60,8 +60,9 @@ describe("a chord as it is read", () => {
     expect(displayChord("Ctrl+Cmd+F", true)).toBe("\u2303\u2318F");
   });
 
-  it("calls the space bar what Anki calls it, except on macOS, which has a sign for it", () => {
-    expect(displayChord("Space", true)).toBe("\u2423");
+  it("calls the space bar what Anki calls it, on macOS too, whose sign for it is a hairline in an empty cap", () => {
+    expect(displayChord("Space", true)).toBe("studying-space");
+    expect(displayChord("Shift+Space", true)).toBe("\u21E7studying-space");
     expect(displayChord("Space", false)).toBe("studying-space");
   });
 

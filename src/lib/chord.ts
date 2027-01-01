@@ -29,7 +29,7 @@ const NAMED: Record<string, [mac: string, pc: string, aria: string]> = {
   Right: ["\u2192", "Right", "ArrowRight"],
   Enter: ["\u21A9", "Enter", "Enter"],
   Tab: ["\u21E5", "Tab", "Tab"],
-  Space: ["\u2423", "Space", "Space"],
+  Space: ["Space", "Space", "Space"],
   Esc: ["\u238B", "Esc", "Escape"],
   Del: ["\u2326", "Del", "Delete"],
   Home: ["\u2196", "Home", "Home"],
@@ -48,13 +48,14 @@ NAMED.Delete = NAMED.Del;
 function displayKeys(chord: string, mac: boolean = isMacPlatform()): string[] {
   const keys = splitChord(chord);
   // Anki's own word for the one key that has no lettering.
-  if (!mac) return keys.map((k) => (k === "Space" ? tr("studying-space") : (NAMED[k]?.[1] ?? k)));
+  const name = (k: string, column: 0 | 1) => (k === "Space" ? tr("studying-space") : (NAMED[k]?.[column] ?? k));
+  if (!mac) return keys.map((k) => name(k, 1));
   const hasCmd = keys.includes("Cmd");
   const norm = keys.map((k) => (k === "Ctrl" ? (hasCmd ? "Control" : "Cmd") : k));
   const mods = MAC_MOD_ORDER.filter((m) => norm.includes(m));
   const rest = norm.filter((k) => !MAC_MOD_ORDER.includes(k));
   // With Command it is the Delete every Mac keyboard has, above Return; the other one deletes forwards.
-  const written = (k: string) => (NAMED[k] === NAMED.Del && norm.includes("Cmd") ? "\u232B" : (NAMED[k]?.[0] ?? k));
+  const written = (k: string) => (NAMED[k] === NAMED.Del && norm.includes("Cmd") ? "\u232B" : name(k, 0));
   return [...mods.map((m) => MAC_GLYPH[m]), ...rest.map(written)];
 }
 
