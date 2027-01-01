@@ -11,6 +11,7 @@ import { announceChanges } from "@/lib/anki/transport";
 import { saveDrafts } from "./note-draft";
 import { te } from "./strings/editor";
 import { tsg } from "./strings/shared-guids";
+import { withoutCollectionSync } from "./sync";
 
 /** How many Notes have a GUID that another Note has too. */
 export function countSharedGuids(): Promise<number> {
@@ -18,12 +19,14 @@ export function countSharedGuids(): Promise<number> {
 }
 
 /** Gives every Note that shares a GUID one of its own, as one step to undo. Says how many got one. */
-export async function giveOwnGuids(): Promise<number> {
-  // An editor saves its Note with the GUID it read. So what was typed goes first, and the
-  // editor reads the Note again after the change; text that stays behind would bring the old GUID back.
-  if (!(await saveDrafts())) throw new Error(te("leftUnsaved"));
-  const reply = await invoke<ArrayBuffer>("shared_guids_repair", { step: tsg("step") });
-  const { count, changes } = fromBinary(OpChangesWithCountSchema, new Uint8Array(reply));
-  if (changes) announceChanges(changes);
-  return count;
+export function giveOwnGuids(): Promise<number> {
+  return withoutCollectionSync(async () => {
+    // An editor saves its Note with the GUID it read. So what was typed goes first, and the
+    // editor reads the Note again after the change; text that stays behind would bring the old GUID back.
+    if (!(await saveDrafts())) throw new Error(te("leftUnsaved"));
+    const reply = await invoke<ArrayBuffer>("shared_guids_repair", { step: tsg("step") });
+    const { count, changes } = fromBinary(OpChangesWithCountSchema, new Uint8Array(reply));
+    if (changes) announceChanges(changes);
+    return count;
+  });
 }

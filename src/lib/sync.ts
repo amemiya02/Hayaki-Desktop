@@ -128,6 +128,25 @@ function isSyncProgress(p: Awaited<ReturnType<typeof core.latestProgress>>): boo
   return p.value.case === "normalSync" || p.value.case === "fullSync" || p.value.case === "mediaSync";
 }
 
+/** Multi-step local writes (such as shared-GUID repair) that must not overlap a collection sync. */
+const exclusive = new Set<Promise<unknown>>();
+
+/**
+ * Runs `work` without overlapping a collection sync. Refuses while a collection
+ * sync is running so a read-modify-write never overwrites freshly merged Notes
+ * or runs against a newly downloaded collection.
+ */
+export async function withoutCollectionSync<T>(work: () => Promise<T>): Promise<T> {
+  if (useSync.getState().phase === "syncing") throw new Error(tr("sync-must-wait-for-end"));
+  const run = work();
+  exclusive.add(run);
+  try {
+    return await run;
+  } finally {
+    exclusive.delete(run);
+  }
+}
+
 export const useSync = create<SyncState>((set, get) => {
   let poller: ReturnType<typeof setInterval> | null = null;
   /** A core call that holds the collection is running, or waiting for its turn. */
@@ -299,6 +318,8 @@ export const useSync = create<SyncState>((set, get) => {
       set({ phase: "syncing", lastError: null });
       startPolling();
       try {
+        // Any in-flight multi-step local write finishes before sync reads or merges the collection.
+        while (exclusive.size > 0) await Promise.allSettled([...exclusive]);
         // Text still on its way to the collection goes with this sync.
         await saveDrafts();
         const result = await holdingCollection(() => core.syncCollection({ auth: auth(account), syncMedia: false }));
