@@ -54,7 +54,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         toolBase,
         "h-7 shrink-0 justify-center rounded-[7px] [&_svg]:size-4 [&_svg]:shrink-0",
         // In the narrowest window an icon gives up the 2px on each side that it can spare.
-        iconOnly ? "w-8 @max-[700px]/toolbar:w-7" : "px-2.5 text-ink",
+        iconOnly ? "w-8 @max-[700px]/toolbar:w-7" : "px-2.5 font-medium text-ink",
         prominent ? ["font-semibold", buttonVariants.primary] : [toolStates, iconOnly ? toolIcon : toolIconByWords],
         className,
       )}

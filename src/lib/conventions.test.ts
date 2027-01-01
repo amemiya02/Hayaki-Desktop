@@ -324,6 +324,14 @@ describe("what has a token or a shared part", () => {
     expect(layers.filter(({ inside }) => !/^[^<]*\basChild\b[\s\S]*<Layer\b/.test(inside)).map(({ file, name }) => `${file}: ${name}`)).toEqual([]);
   });
 
+  it("the line of a toolbar's words: a part of it with a size or a line of its own stands higher or lower than the words beside it", () => {
+    const buttons = Object.entries(sources).flatMap(([file, { text }]) => [...text.matchAll(/<(Toolbar(?:Menu)?Button)\b(?:(?!<\/\1>)[\s\S])*<\/\1>/g)].map(([button]) => ({ file, button })));
+    expect(buttons.length).toBeGreaterThan(4);
+    const own = ({ file, button }: (typeof buttons)[number]) =>
+      [...button.matchAll(/<span className=[{"][^>]*>/g)].flatMap(([span]) => (span.match(/(?<![\w-])(?:leading-|h-[\d[]|text-(?:micro|caption|body|title)\b)[\w.[\]]*/g) ?? []).map((name) => `${file}: ${name}`));
+    expect(buttons.flatMap(own)).toEqual([]);
+  });
+
   it("the shadow of what floats", () => {
     expect(
       compareLimits((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {

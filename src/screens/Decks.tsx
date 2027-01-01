@@ -384,9 +384,10 @@ function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: 
       <SyncButton />
       <ToolbarButton label={tr("actions-add")} keys="A" className="@max-[550px]/toolbar:min-w-8 @max-[550px]/toolbar:shrink" onClick={() => void openAddWindow()}>
         <Plus />
-        {/* Whole or not at all: a word too long for the narrowest toolbar, as some languages have, wraps out of its line's box. */}
-        <span className="flex h-5 min-w-0 flex-wrap items-center overflow-hidden before:h-5">
-          <span className="leading-5">{tr("actions-add")}</span>
+        {/* Whole or not at all: a word too long for the narrowest toolbar, as some languages have, wraps out of the box.
+            That is one line of the words beside it high, so that they stand level. */}
+        <span className="flex h-lh min-w-0 flex-wrap overflow-hidden before:h-lh">
+          <span>{tr("actions-add")}</span>
         </span>
       </ToolbarButton>
       <ToolbarMenuButton
