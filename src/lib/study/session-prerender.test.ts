@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const core = vi.hoisted(() => ({
   addNoteTags: vi.fn(),
   answerCard: vi.fn(),
+  buryOrSuspendCards: vi.fn(),
   describeNextStates: vi.fn(),
   extractAvTags: vi.fn(),
   getCard: vi.fn(),
@@ -18,6 +19,11 @@ const core = vi.hoisted(() => ({
   getQueuedCards: vi.fn(),
   getUndoStatus: vi.fn(),
   mergeUndoEntries: vi.fn(),
+  removeNoteTags: vi.fn(),
+  removeNotes: vi.fn(),
+  scheduleCardsAsNew: vi.fn(),
+  setDueDate: vi.fn(),
+  setFlag: vi.fn(),
   undo: vi.fn(),
   renderExistingCard: vi.fn(),
   setCurrentDeck: vi.fn(),
@@ -69,6 +75,13 @@ beforeEach(() => {
   for (const fn of Object.values(core)) fn.mockReset();
   fronts = { "1": "first", "2": "second" };
   core.answerCard.mockResolvedValue({});
+  core.buryOrSuspendCards.mockResolvedValue({ count: 1 });
+  core.removeNotes.mockResolvedValue({ count: 1 });
+  core.removeNoteTags.mockResolvedValue({});
+  core.addNoteTags.mockResolvedValue({});
+  core.scheduleCardsAsNew.mockResolvedValue({});
+  core.setDueDate.mockResolvedValue({});
+  core.setFlag.mockResolvedValue({ count: 1 });
   core.describeNextStates.mockImplementation((s: SchedulingStates) => Promise.resolve({ vals: [`${goodDays(s)}d`] }));
   core.extractAvTags.mockImplementation(({ text }: { text: string }) => Promise.resolve({ text, avTags: [] }));
   core.getCard.mockImplementation(({ cid }: { cid: bigint }) => Promise.resolve(queued(cid).card));
@@ -488,5 +501,74 @@ describe("the timebox", () => {
     after(LIMIT_SECS + 1);
     await answer(queued(1n));
     expect(session()).toMatchObject({ phase: "timebox", timeboxNotice: { cards: 2, minutes: 10 } });
+  });
+});
+
+describe("the Undo chip for Card actions", () => {
+  it("shows the bury notice, replaces it with Good on the next answer, and clears on undo", async () => {
+    await session().start(1n, false);
+    core.getUndoStatus.mockResolvedValue({ undo: "Bury", lastStep: 11 });
+    core.getQueuedCards.mockResolvedValue(queue(queued(2n)));
+    await session().bury("card");
+    expect(session()).toMatchObject({
+      lastAnswer: null,
+      lastNotice: { text: "studying-cards-buried", step: 11 },
+    });
+
+    // Answering Good replaces the bury notice with Good.
+    await session().reveal(null);
+    core.getUndoStatus.mockResolvedValue({ undo: "Answer Card", lastStep: 12 });
+    core.getQueuedCards.mockResolvedValue(queue(queued(1n)));
+    await session().answer(Rating.GOOD);
+    expect(session()).toMatchObject({
+      lastNotice: null,
+      lastAnswer: { rating: Rating.GOOD, step: 12 },
+    });
+
+    // Bury again, then undo the bury: no chip remains.
+    core.getUndoStatus.mockResolvedValue({ undo: "Bury", lastStep: 13 });
+    core.getQueuedCards.mockResolvedValue(queue(queued(2n)));
+    await session().bury("card");
+    expect(session().lastNotice).toEqual({ text: "studying-cards-buried", step: 13 });
+
+    core.undo.mockResolvedValue({ operation: "Bury", changes: { studyQueues: true } });
+    core.getQueuedCards.mockResolvedValue(queue(queued(1n)));
+    await session().undo();
+    expect(session().lastNotice).toBeNull();
+    expect(session().lastAnswer).toBeNull();
+  });
+
+  it("shows the action in the Undo chip for flag, mark, suspend, reset, set due date and delete", async () => {
+    await session().start(1n, false);
+    core.getUndoStatus.mockResolvedValue({ undo: "Flag", lastStep: 20 });
+    await session().setFlag(1);
+    expect(session().lastNotice).toMatchObject({ step: 20 });
+    expect(session().lastNotice?.text).toBeTruthy();
+
+    core.getUndoStatus.mockResolvedValue({ undo: "Mark", lastStep: 21 });
+    await session().toggleMark();
+    expect(session().lastNotice).toMatchObject({ step: 21 });
+    expect(session().lastNotice?.text).toBeTruthy();
+
+    core.getUndoStatus.mockResolvedValue({ undo: "Suspend", lastStep: 22 });
+    await session().suspend("card");
+    expect(session().lastNotice).toEqual({ text: "studying-card-suspended", step: 22 });
+
+    core.getUndoStatus.mockResolvedValue({ undo: "Forget", lastStep: 23 });
+    await session().forget(false, false);
+    expect(session().lastNotice).toEqual({ text: "scheduling-forgot-cards", step: 23 });
+
+    core.getUndoStatus.mockResolvedValue({ undo: "Set Due Date", lastStep: 24 });
+    await session().setDueDate("1");
+    expect(session().lastNotice).toEqual({ text: "scheduling-set-due-date-done", step: 24 });
+
+    core.getUndoStatus.mockResolvedValue({ undo: "Delete", lastStep: 25 });
+    await session().deleteNote();
+    expect(session().lastNotice).toEqual({ text: "browsing-cards-deleted", step: 25 });
+
+    // An external step drops the chip.
+    core.getUndoStatus.mockResolvedValue({ undo: "Update Preferences", lastStep: 26 });
+    await session().confirmLastAnswer();
+    expect(session().lastNotice).toBeNull();
   });
 });

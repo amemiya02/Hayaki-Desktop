@@ -43,8 +43,9 @@ export async function runUndo(): Promise<void> {
   // In Study the session undoes, so an undone answer leaves its count and time too
   // (it says itself when there is nothing to undo).
   if (useNav.getState().route.name === "study") {
-    const operation = await useSession.getState().undo();
-    if (operation !== null) toast(tr("undo-action-undone", { action: operation }));
+    const { lastAnswer, lastNotice, undo } = useSession.getState();
+    const operation = await undo();
+    if (operation !== null && !lastAnswer && !lastNotice) toast(tr("undo-action-undone", { action: operation }));
     return;
   }
   try {

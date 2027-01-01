@@ -25,6 +25,7 @@ import { ConfigKey_String } from "../anki/proto/anki/config_pb";
 import { CoreError } from "../anki/transport";
 import { deckIsGone, isDeckChoice, makeCurrent } from "../current-deck";
 import { tr } from "../i18n";
+import { tstudy } from "../strings/study";
 import { renderAnswer, renderCard, type RenderedCard } from "./render";
 import { intervalSecs } from "./time-text";
 import { emitReviewerEvent } from "./reviewer-events";
@@ -53,6 +54,26 @@ export interface LastAnswer {
   /** The core's undo step for this answer, read with the next queue. */
   step: number | null;
 }
+
+/**
+ * An undoable Card or Note action (bury, suspend, delete, flag, mark, reset,
+ * set due date) shown in the Undo chip while it is still the last undo step.
+ */
+export interface LastNotice {
+  text: string;
+  step: number | null;
+}
+
+const FLAG_KEYS = [
+  "",
+  "actions-flag-red",
+  "actions-flag-orange",
+  "actions-flag-green",
+  "actions-flag-blue",
+  "actions-flag-pink",
+  "actions-flag-turquoise",
+  "actions-flag-purple",
+] as const;
 
 /** The Deck the session studies, as the Finished screen and the study strip name it. */
 export interface SessionDeck {
@@ -87,6 +108,8 @@ interface SessionState {
   studiedMs: number;
   /** The last Rating, for the Undo chip; null once something else happened. */
   lastAnswer: LastAnswer | null;
+  /** The last undoable Card or Note action, for the Undo chip; cleared by an answer. */
+  lastNotice: LastNotice | null;
   /** The Deck being studied; null until it is known. */
   deck: SessionDeck | null;
   /** When the question appeared (`performance.now()`); the answer timer starts here. */
@@ -236,6 +259,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         reviewCount: queue.reviewCount,
       };
       const lastAnswer = stillLastStep(get().lastAnswer, undoStatus);
+      const lastNotice = stillLastStep(get().lastNotice, undoStatus);
       const [first, second] = queue.cards;
       const shownId = get().queued?.card?.id ?? null;
       if (!first?.card) {
@@ -248,6 +272,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
           counts,
           // The chip stays: a wrong key may have ended the session.
           lastAnswer,
+          lastNotice,
           previousCardId: shownId ?? get().previousCardId,
         });
         return;
@@ -283,6 +308,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         flag: card.flags & 0b111,
         error: null,
         lastAnswer,
+        lastNotice,
         previousCardId: shownId !== null && shownId !== card.id ? shownId : get().previousCardId,
         ...(stays && { typed: before.typed, shownAt: before.shownAt, revealedAt: before.revealedAt, marked: before.marked }),
       });
@@ -337,21 +363,40 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
   }
 
   /** Runs an operation that changes the queue, then shows whatever comes next. */
-  async function changeQueue(op: (ids: { cardId: bigint; noteId: bigint }) => Promise<unknown>): Promise<void> {
+  async function changeQueue<T>(op: (ids: { cardId: bigint; noteId: bigint }) => Promise<T>, notice: (result: T) => string): Promise<void> {
     const ids = currentIds();
     if (!ids) return;
-    await op(ids);
-    set({ lastAnswer: null });
+    const result = await op(ids);
+    set({ lastAnswer: null, lastNotice: { text: notice(result), step: null } });
     ahead = null;
     await load();
   }
 
+  /** Shows an in-place Card/Note action in the Undo chip and records its undo step. */
+  async function recordNotice(text: string): Promise<void> {
+    const notice: LastNotice = { text, step: null };
+    set({ lastAnswer: null, lastNotice: notice });
+    try {
+      const status = await core.getUndoStatus();
+      if (get().lastNotice === notice) set({ lastNotice: stillLastStep(notice, status) });
+    } catch {
+      // Checked on the next queue or external change.
+    }
+  }
+
   async function buryOrSuspend(scope: "card" | "note", mode: BuryOrSuspendCardsRequest_Mode): Promise<void> {
-    await changeQueue((ids) =>
-      core.buryOrSuspendCards(
-        { cardIds: scope === "card" ? [ids.cardId] : [], noteIds: scope === "note" ? [ids.noteId] : [], mode },
-        ORIGIN,
-      ),
+    await changeQueue(
+      (ids) =>
+        core.buryOrSuspendCards(
+          { cardIds: scope === "card" ? [ids.cardId] : [], noteIds: scope === "note" ? [ids.noteId] : [], mode },
+          ORIGIN,
+        ),
+      (out) =>
+        mode === BuryOrSuspendCardsRequest_Mode.BURY_USER
+          ? tr("studying-cards-buried", { count: Math.max(1, out.count) })
+          : scope === "card"
+            ? tr("studying-card-suspended")
+            : tr("studying-note-suspended"),
     );
   }
 
@@ -368,6 +413,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     answered: 0,
     studiedMs: 0,
     lastAnswer: null,
+    lastNotice: null,
     deck: null,
     shownAt: 0,
     revealedAt: null,
@@ -402,6 +448,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         answered: 0,
         studiedMs: 0,
         lastAnswer: null,
+        lastNotice: null,
         error: null,
         previousCardId: null,
         autoAdvance: false,
@@ -447,7 +494,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         if (get().queued?.card?.id !== card.id || get().phase !== phase) return;
         ahead = null;
         // The Note was edited, which is now the step Undo would revert.
-        set({ rendered, answerHtml, marked, flag: card.flags & 0b111, lastAnswer: null });
+        set({ rendered, answerHtml, marked, flag: card.flags & 0b111, lastAnswer: null, lastNotice: null });
       } catch {
         // The Card or its Note is gone: show what the queue offers now.
         ahead = null;
@@ -456,7 +503,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
 
     forgetLastAnswer() {
-      set({ lastAnswer: null });
+      set({ lastAnswer: null, lastNotice: null });
     },
 
     setNightMode(night) {
@@ -514,6 +561,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         answered: reps,
         studiedMs: get().studiedMs + taken,
         lastAnswer: { rating, interval: intervals[rating] ?? "", secs: intervalSecs(newState), step: null },
+        lastNotice: null,
       });
       const leech = rating === CardAnswer_Rating.AGAIN ? leechOutcome(card.id, newState) : Promise.resolve({ leech: false, suspended: false });
       const reached = timeboxReached(get().timebox, get().prefs.timeLimitSecs, Date.now(), reps);
@@ -553,13 +601,13 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
         undone = await core.undo(ORIGIN);
       } catch (error) {
         // Whatever the chip named is gone: a sync, for one, empties the undo queue.
-        set({ lastAnswer: null });
+        set({ lastAnswer: null, lastNotice: null });
         if (error instanceof CoreError && error.kind === BackendError_Kind.UNDO_EMPTY) toast(tr("actions-nothing-to-undo"));
         else toast.error(error instanceof Error ? error.message : String(error));
         return null;
       }
       ahead = null;
-      set({ lastAnswer: null });
+      set({ lastAnswer: null, lastNotice: null });
       // A Deck deleted before this session comes back as the current one, and this one is studied on.
       const own = get().deckId ?? get().deck?.id;
       if (own !== undefined && undone.changes?.config) {
@@ -618,17 +666,22 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
     },
 
     async confirmLastAnswer() {
-      const last = get().lastAnswer;
-      // An answer whose step is not recorded yet is checked by the queue now loading.
-      if (!last || last.step === null) return;
+      const lastAnswer = get().lastAnswer;
+      const lastNotice = get().lastNotice;
+      // An entry whose step is not recorded yet is checked by the queue or action now running.
+      const checkAnswer = !!lastAnswer && lastAnswer.step !== null;
+      const checkNotice = !!lastNotice && lastNotice.step !== null;
+      if (!checkAnswer && !checkNotice) return;
       let status: UndoStatus;
       try {
         status = await core.getUndoStatus();
       } catch {
         return;
       }
-      if (get().lastAnswer !== last) return;
-      set({ lastAnswer: stillLastStep(last, status) });
+      const next: Partial<SessionState> = {};
+      if (checkAnswer && get().lastAnswer === lastAnswer) next.lastAnswer = stillLastStep(lastAnswer, status);
+      if (checkNotice && get().lastNotice === lastNotice) next.lastNotice = stillLastStep(lastNotice, status);
+      if ("lastAnswer" in next || "lastNotice" in next) set(next);
     },
 
     async setFlag(flag) {
@@ -636,7 +689,8 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       if (!ids) return;
       const next = get().flag === flag ? 0 : flag;
       await core.setFlag({ cardIds: [ids.cardId], flag: next }, ORIGIN);
-      set({ flag: next, lastAnswer: null });
+      set({ flag: next });
+      await recordNotice(next ? tstudy("flagged", { flag: tr(FLAG_KEYS[next]) }) : tstudy("flagCleared"));
     },
 
     async toggleMark() {
@@ -646,32 +700,40 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
       const request = { noteIds: [ids.noteId], tags: "marked" };
       if (marked) await core.removeNoteTags(request, ORIGIN);
       else await core.addNoteTags(request, ORIGIN);
-      set({ marked: !marked, lastAnswer: null });
+      set({ marked: !marked });
+      await recordNotice(marked ? tstudy("unmarked") : tstudy("marked"));
     },
 
     bury: (scope) => buryOrSuspend(scope, BuryOrSuspendCardsRequest_Mode.BURY_USER),
     suspend: (scope) => buryOrSuspend(scope, BuryOrSuspendCardsRequest_Mode.SUSPEND),
 
     forget: (restorePosition, resetCounts) =>
-      changeQueue((ids) =>
-        core.scheduleCardsAsNew(
-          {
-            cardIds: [ids.cardId],
-            log: true,
-            restorePosition,
-            resetCounts,
-            context: ScheduleCardsAsNewRequest_Context.REVIEWER,
-          },
-          ORIGIN,
-        ),
+      changeQueue(
+        (ids) =>
+          core.scheduleCardsAsNew(
+            {
+              cardIds: [ids.cardId],
+              log: true,
+              restorePosition,
+              resetCounts,
+              context: ScheduleCardsAsNewRequest_Context.REVIEWER,
+            },
+            ORIGIN,
+          ),
+        () => tr("scheduling-forgot-cards", { cards: 1 }),
       ),
 
     setDueDate: (days) =>
-      changeQueue((ids) =>
-        core.setDueDate({ cardIds: [ids.cardId], days, configKey: { key: ConfigKey_String.SET_DUE_REVIEWER } }, ORIGIN),
+      changeQueue(
+        (ids) => core.setDueDate({ cardIds: [ids.cardId], days, configKey: { key: ConfigKey_String.SET_DUE_REVIEWER } }, ORIGIN),
+        () => tr("scheduling-set-due-date-done", { cards: 1 }),
       ),
 
-    deleteNote: () => changeQueue((ids) => core.removeNotes({ noteIds: [ids.noteId], cardIds: [] }, ORIGIN)),
+    deleteNote: () =>
+      changeQueue(
+        (ids) => core.removeNotes({ noteIds: [ids.noteId], cardIds: [] }, ORIGIN),
+        (out) => tr("browsing-cards-deleted", { count: Math.max(1, out.count) }),
+      ),
 
     toggleAutoAdvance() {
       const on = !get().autoAdvance;
@@ -693,7 +755,7 @@ export const useSession = create<SessionState & SessionActions>((set, get) => {
  * empties the queue without starting a step, so the counter alone would not
  * tell.
  */
-export function stillLastStep(last: LastAnswer | null, status: Pick<UndoStatus, "undo" | "lastStep">): LastAnswer | null {
+export function stillLastStep<T extends { step: number | null }>(last: T | null, status: Pick<UndoStatus, "undo" | "lastStep">): T | null {
   if (!last || !status.undo) return null;
   if (last.step === null) return { ...last, step: status.lastStep };
   return last.step === status.lastStep ? last : null;

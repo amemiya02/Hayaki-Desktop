@@ -8,7 +8,7 @@ import { LateSpinner, LoadError } from "@/components/ui";
 import { handledByPage } from "@/lib/handled-keys";
 import { useInjections, withInjections } from "@/lib/plugins/injection";
 import { onCollectionChange } from "@/lib/anki/transport";
-import { direction, firstLanguage, t, tr } from "@/lib/i18n";
+import { direction, firstLanguage, t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { cardFrameVars, usePrefs } from "@/lib/prefs";
 import { useResolvedAppearance } from "@/lib/useAppearance";
@@ -17,7 +17,6 @@ import { useSession } from "@/lib/study/session";
 import { useSync } from "@/lib/sync";
 
 import { handleWindowChord } from "@/shell/WindowHost";
-import { undoableToast } from "@/shell/undo";
 
 import { Finished } from "./Finished";
 import { AnswerArea } from "./study/AnswerArea";
@@ -54,6 +53,15 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   useEffect(() => {
     useSession.getState().setNightMode(night);
   }, [night]);
+
+  // Nothing floats over the 88px answer band: Study notices stand 8px above it.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--toast-bottom", "96px");
+    return () => {
+      root.style.removeProperty("--toast-bottom");
+    };
+  }, []);
 
   const injections = useInjections((st) => st.byPlugin);
   const baseContent = useMemo<CardFrameContent | null>(() => {
@@ -212,16 +220,10 @@ export function StudyScreen({ deckId }: { deckId: bigint | null }) {
       {s.phase === "timebox" && s.timeboxNotice && (
         <TimeboxDialog notice={s.timeboxNotice} onContinue={() => void s.continueAfterTimebox()} onFinish={() => go({ name: "decks" })} />
       )}
-      {dialog?.kind === "setDue" && <SetDueDialog onClose={closeDialog} onSubmit={(days) => s.setDueDate(days).then(() => doneToast("scheduling-set-due-date-done"))} />}
-      {dialog?.kind === "forget" && (
-        <ForgetDialog onClose={closeDialog} onSubmit={(restore, reset) => s.forget(restore, reset).then(() => doneToast("scheduling-forgot-cards"))} />
-      )}
+      {dialog?.kind === "setDue" && <SetDueDialog onClose={closeDialog} onSubmit={(days) => s.setDueDate(days)} />}
+      {dialog?.kind === "forget" && <ForgetDialog onClose={closeDialog} onSubmit={(restore, reset) => s.forget(restore, reset)} />}
       {dialog?.kind === "edit" && <EditCurrentDialog noteId={dialog.noteId} onClose={closeDialog} />}
       {dialog?.kind === "record" && <RecordVoiceDialog onClose={closeDialog} />}
     </div>
   );
-}
-
-function doneToast(key: string): void {
-  void undoableToast(tr(key, { cards: 1 }));
 }

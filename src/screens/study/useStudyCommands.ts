@@ -18,7 +18,7 @@ import type { AutoAdvanceAction } from "@/lib/study/review-flow";
 import { Rating, useSession } from "@/lib/study/session";
 import { openAddCopy } from "@/screens/add/prefill";
 import { openCardInfo } from "@/screens/card-info";
-import { runUndo, undoableToast } from "@/shell/undo";
+import { runUndo } from "@/shell/undo";
 
 import type { StudyCommand } from "./keys";
 import { reminderText } from "./useAutoAdvance";
@@ -36,11 +36,10 @@ interface Hooks {
   openMenu(): void;
 }
 
-/** Runs a change, then says what happened with an Undo button. */
-async function withToast(action: () => Promise<void>, message?: string): Promise<void> {
+/** Runs an undoable Study action; the session reports it in the Undo chip, and only failures raise a notice. */
+async function runAction(action: () => Promise<void>): Promise<void> {
   try {
     await action();
-    if (message) await undoableToast(message);
   } catch (error) {
     toast.error(errorMessage(error));
   }
@@ -126,8 +125,8 @@ export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
           void answerCard(ratings[command.ease - 1]);
           return;
         case "undo":
-          // The chip names the answer it takes back; anything else says what it was, as Edit ▸ Undo does.
-          void (st.lastAnswer ? st.undo() : runUndo());
+          // The chip names the step it takes back; anything else says what it was, as Edit ▸ Undo does.
+          void (st.lastAnswer || st.lastNotice ? st.undo() : runUndo());
           return;
         case "pauseAudio":
           togglePause();
@@ -146,7 +145,7 @@ export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
           openDialog({ kind: "record" });
           return;
         case "toggleAutoAdvance":
-          toast(st.toggleAutoAdvance() ? tr("actions-auto-advance-activated") : tr("actions-auto-advance-deactivated"));
+          st.toggleAutoAdvance();
           return;
         case "previousCardInfo":
           if (st.previousCardId !== null) openCardInfo(st.previousCardId);
@@ -155,22 +154,19 @@ export function useStudyCommands({ reveal, openDialog, openMenu }: Hooks) {
       if (!card) return;
       switch (command.id) {
         case "flag":
-          void withToast(() => st.setFlag(command.flag));
+          void runAction(() => st.setFlag(command.flag));
           return;
         case "mark":
-          void withToast(() => st.toggleMark());
+          void runAction(() => st.toggleMark());
           return;
         case "deleteNote":
-          void withToast(() => st.deleteNote(), tr("browsing-cards-deleted", { count: 1 }));
+          void runAction(() => st.deleteNote());
           return;
         case "bury":
-          void withToast(() => st.bury(command.scope), tr("studying-cards-buried", { count: 1 }));
+          void runAction(() => st.bury(command.scope));
           return;
         case "suspend":
-          void withToast(
-            () => st.suspend(command.scope),
-            command.scope === "card" ? tr("studying-card-suspended") : tr("studying-note-suspended"),
-          );
+          void runAction(() => st.suspend(command.scope));
           return;
         case "edit":
           void editNote(card.noteId, openDialog);

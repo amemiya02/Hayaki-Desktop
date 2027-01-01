@@ -16,7 +16,7 @@ import { cn, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } fro
 import { QueuedCards_Queue } from "@/lib/anki/proto/anki/scheduler_pb";
 import { t, tr } from "@/lib/i18n";
 import { tstudy } from "@/lib/strings/study";
-import { useSession, type LastAnswer } from "@/lib/study/session";
+import { useSession, type LastAnswer, type LastNotice } from "@/lib/study/session";
 import { spokenInterval } from "@/lib/study/time-text";
 import { SyncIndicator } from "@/shell/SyncIndicator";
 
@@ -70,26 +70,35 @@ function chipLabel(last: LastAnswer, showIntervals: boolean): string {
     : tstudy("answered", { rating });
 }
 
+type ChipEntry = { kind: "answer"; value: LastAnswer } | { kind: "notice"; value: LastNotice };
+
 /**
- * "↶ Good · 3d" after each Rating. Clicking it undoes the answer, as
- * Ctrl+Z and U do. It fades in and out with CSS only; under Reduce Motion
- * app.css zeroes the transitions, so it simply appears and goes.
+ * "↶ Good · 3d" after each Rating, or "↶ Card buried." after an undoable
+ * Card or Note action. Clicking it undoes, as Ctrl+Z and U do. It fades in
+ * over --dur and leaves over --dur-quick; under Reduce Motion app.css zeroes
+ * the transitions, so it simply appears and goes.
  */
 function UndoChip({ onUndo }: { onUndo: () => void }) {
-  const last = useSession((s) => s.lastAnswer);
+  const lastAnswer = useSession((s) => s.lastAnswer);
+  const lastNotice = useSession((s) => s.lastNotice);
   const showIntervals = useSession((s) => s.prefs.showIntervals);
+  const current: ChipEntry | null = lastAnswer
+    ? { kind: "answer", value: lastAnswer }
+    : lastNotice
+      ? { kind: "notice", value: lastNotice }
+      : null;
   // The chip keeps its last words while it fades out, and keeps its width so nothing beside it moves.
-  const kept = useRef<LastAnswer | null>(null);
-  if (last) kept.current = last;
+  const kept = useRef<ChipEntry | null>(null);
+  if (current) kept.current = current;
   const shown = kept.current;
   if (!shown) return null;
-  const rating = RATINGS[shown.rating];
-  const label = chipLabel(shown, showIntervals);
-  const visible = last !== null;
+  const visible = current !== null;
+  const label = shown.kind === "answer" ? chipLabel(shown.value, showIntervals) : shown.value.text;
+  const tooltip = shown.kind === "answer" ? t("study.undo") : shown.value.text;
 
   return (
     <>
-      <Tooltip content={t("study.undo")} keys="Ctrl+Z">
+      <Tooltip content={tooltip} keys="Ctrl+Z">
         <button
           type="button"
           aria-label={label}
@@ -98,22 +107,28 @@ function UndoChip({ onUndo }: { onUndo: () => void }) {
           tabIndex={visible ? undefined : -1}
           onClick={onUndo}
           className={cn(
-            "me-1 inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption text-ink-2",
-            "transition-[opacity,background-color] ease-out hover:bg-selected-idle active:bg-selected",
-            visible ? "opacity-100 duration-[180ms]" : "pointer-events-none opacity-0 duration-[220ms]",
+            "inline-flex h-6 max-w-[220px] max-[999px]:max-w-[160px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption text-ink-2",
+            "transition-[opacity,background-color] hover:bg-hover active:bg-press active:duration-0",
+            visible ? "opacity-100 duration-[var(--dur)] ease-out" : "pointer-events-none opacity-0 duration-[var(--dur-quick)] ease-standard",
           )}
         >
-          <Undo2 className="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-          <span className={cn("font-semibold", rating.text)}>{rating.label()}</span>
-          {showIntervals && shown.interval && (
+          <Undo2 className="size-3.5 shrink-0 text-ink-2 rtl:-scale-x-100" aria-hidden="true" />
+          {shown.kind === "answer" ? (
             <>
-              <span aria-hidden="true">·</span>
-              <span className="tabular">{shown.interval}</span>
+              <span className={cn("font-semibold", RATINGS[shown.value.rating].text)}>{RATINGS[shown.value.rating].label()}</span>
+              {showIntervals && shown.value.interval && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular">{shown.value.interval}</span>
+                </>
+              )}
             </>
+          ) : (
+            <span className="min-w-0 truncate font-medium text-ink">{shown.value.text}</span>
           )}
         </button>
       </Tooltip>
-      {/* Screen readers hear each Rating once, as it lands. */}
+      {/* Screen readers hear each Rating or action once, as it lands. */}
       <span className="sr-only" aria-live="polite">
         {visible ? label : ""}
       </span>
@@ -124,19 +139,41 @@ function UndoChip({ onUndo }: { onUndo: () => void }) {
 /** Shown while auto advance runs, so a Card moving on by itself never surprises. */
 function AutoAdvanceBadge({ onTurnOff }: { onTurnOff: () => void }) {
   const on = useSession((s) => s.autoAdvance);
-  if (!on) return null;
+  const seen = useRef(false);
+  if (on) seen.current = true;
   return (
-    <Tooltip content={tstudy("autoAdvanceOn")} keys={STUDY_KEYS.toggleAutoAdvance}>
-      <button
-        type="button"
-        aria-pressed
-        onClick={onTurnOff}
-        className="me-1 inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption font-medium text-ink-2 transition-colors duration-[80ms] hover:bg-selected-idle active:bg-selected"
-      >
-        <FastForward className="size-3.5" aria-hidden="true" />
-        {tr("actions-auto-advance")}
-      </button>
-    </Tooltip>
+    <>
+      {seen.current && (
+        <div
+          inert={!on}
+          aria-hidden={!on}
+          className={cn(
+            "-m-[3px] grid transition-[grid-template-columns,opacity,margin]",
+            on
+              ? "grid-cols-[1fr] opacity-100 duration-[var(--dur)] ease-out starting:grid-cols-[0fr] starting:opacity-0"
+              : "-me-[7px] grid-cols-[0fr] opacity-0 duration-[var(--dur-quick)] ease-standard",
+          )}
+        >
+          <div className="overflow-hidden p-[3px]">
+            <Tooltip content={tstudy("autoAdvanceOn")} keys={STUDY_KEYS.toggleAutoAdvance}>
+              <button
+                type="button"
+                aria-pressed
+                tabIndex={on ? undefined : -1}
+                onClick={onTurnOff}
+                className="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-bg px-2.5 text-caption font-medium text-ink-2 transition-colors duration-[var(--dur-fast)] ease-standard hover:bg-hover hover:text-ink active:bg-press active:duration-0"
+              >
+                <FastForward className="size-3.5 shrink-0" aria-hidden="true" />
+                {tr("actions-auto-advance")}
+              </button>
+            </Tooltip>
+          </div>
+        </div>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {seen.current ? (on ? tr("actions-auto-advance-activated") : tr("actions-auto-advance-deactivated")) : ""}
+      </span>
+    </>
   );
 }
 

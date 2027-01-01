@@ -9,9 +9,13 @@ export const tstudy = makeStrings({
   en: {
     timer: "Time on this Card",
     autoAdvanceOn: "Auto Advance is on. Select to turn it off.",
-    // The Undo chip: what the last Rating did, as its accessible name.
+    // The Undo chip: what the last Rating or action did.
     answered: "Answered {rating}",
     answeredNext: "Answered {rating}, next in {interval}",
+    flagged: "Flagged {flag}",
+    flagCleared: "Flag removed",
+    marked: "Note marked",
+    unmarked: "Mark removed",
     // Finished.
     doneToday: "{deck} is done for today",
     caughtUp: "You're caught up",
@@ -32,6 +36,10 @@ export const tstudy = makeStrings({
     autoAdvanceOn: "自动前进已开启。点按可关闭。",
     answered: "已选择「{rating}」",
     answeredNext: "已选择「{rating}」，{interval}后再次出现",
+    flagged: "已标记{flag}旗帜",
+    flagCleared: "已移除旗帜",
+    marked: "已标记笔记",
+    unmarked: "已取消标记",
     doneToday: "「{deck}」今天已完成",
     caughtUp: "所有卡片都学完了",
     nextCardIn: "下一张卡片 {time}后到期",
@@ -50,6 +58,10 @@ export const tstudy = makeStrings({
     autoAdvanceOn: "自動進行がオンです。選択するとオフになります。",
     answered: "「{rating}」で回答しました",
     answeredNext: "「{rating}」で回答しました。次は {interval}後",
+    flagged: "{flag}フラグを設定",
+    flagCleared: "フラグを解除",
+    marked: "ノートをマーク",
+    unmarked: "マークを解除",
     doneToday: "「{deck}」は今日の分が完了しました",
     caughtUp: "すべて完了しました",
     nextCardIn: "次のカードは {time}後",
