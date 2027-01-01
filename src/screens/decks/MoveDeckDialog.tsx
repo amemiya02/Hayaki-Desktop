@@ -78,7 +78,7 @@ export function MoveDeckDialog({ deck, root, onClose }: { deck: DeckTreeNode | n
         ref={listRef}
         role="listbox"
         aria-label={td("moveTo")}
-        className="mt-3 max-h-[300px] overflow-y-auto rounded-[9px] border border-line bg-surface p-1"
+        className="mt-3 max-h-[300px] overflow-y-auto rounded-[10px] border border-line bg-surface p-1"
       >
         {targets.length === 0 && <li className="px-3 py-6 text-center text-control text-ink-3">{td("moveNone")}</li>}
         {targets.map((target, i) => (

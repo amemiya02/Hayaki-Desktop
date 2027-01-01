@@ -5,7 +5,7 @@
 import { Check as CheckIcon, Minus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, cn, Dialog, LoadError, NumberField, Spinner, TextField } from "@/components/ui";
+import { Button, cn, Dialog, LoadError, NumberField, Radio, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CustomStudyDefaultsResponse } from "@/lib/anki/proto/anki/scheduler_pb";
 import { errorMessage, isComposing } from "@/lib/dom";
@@ -41,43 +41,6 @@ const CRAM_LABELS = [
   "custom-study-all-review-cards-in-random-order",
   "custom-study-all-cards-in-random-order-dont",
 ];
-
-/** A vertical radio list with arrow-key movement, like Qt's radio buttons. */
-function RadioList({ label, options, value, onChange }: { label: string; options: string[]; value: number; onChange: (index: number) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col">
-      {options.map((option, index) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === index}
-          tabIndex={value === index ? 0 : -1}
-          onClick={() => onChange(index)}
-          onKeyDown={(e) => {
-            const delta = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-            if (!delta) return;
-            e.preventDefault();
-            const next = (index + delta + options.length) % options.length;
-            onChange(next);
-            (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
-          }}
-          className="group flex min-h-8 items-center gap-2.5 rounded-[7px] px-1.5 text-left text-control text-ink outline-none hover:bg-surface-2 focus-visible:shadow-[0_0_0_2px_var(--accent)]"
-        >
-          <span
-            className={cn(
-              "grid size-4 shrink-0 place-items-center rounded-full border transition-colors duration-[var(--dur-fast)]",
-              value === index ? "border-accent bg-accent" : "border-line-strong bg-surface",
-            )}
-          >
-            {value === index && <span className="size-1.5 rounded-full bg-[var(--on-accent)]" />}
-          </span>
-          {option}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function TagChips({
   title,
@@ -235,7 +198,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
             }
           }}
         >
-          <RadioList label={tr("actions-custom-study")} options={STUDY_MODES.map((m) => tr(MODE_LABELS[m]))} value={modeIndex} onChange={chooseMode} />
+          <Radio label={tr("actions-custom-study")} options={STUDY_MODES.map((m, value) => ({ value, label: tr(MODE_LABELS[m]) }))} value={modeIndex} onChange={chooseMode} className="-mx-2" />
 
           <div className="flex flex-col gap-2.5 rounded-[10px] bg-surface-2 px-3.5 py-3">
             {hint && <p className="tabular text-caption text-ink-2">{hint}</p>}
@@ -258,7 +221,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
 
           {mode === "cram" && (
             <>
-              <RadioList label={tf("cardState")} options={CRAM_LABELS.map((k) => tr(k))} value={cramIndex} onChange={setCramIndex} />
+              <Radio label={tf("cardState")} options={CRAM_LABELS.map((k, value) => ({ value, label: tr(k) }))} value={cramIndex} onChange={setCramIndex} className="-mx-2" />
               <div className="flex flex-col gap-3 border-t border-line pt-3">
                 <div className="flex items-center gap-3">
                   <h3 className="flex-1 text-control font-semibold text-ink">{tr("custom-study-selective-study")}</h3>
@@ -269,7 +232,7 @@ export function CustomStudyDialog({ deckId, onClose }: { deckId: bigint; onClose
                       value={tagFilter}
                       onChange={(e) => setTagFilter(e.target.value)}
                       onKeyDown={(e) => e.key === "Escape" && tagFilter && (e.stopPropagation(), setTagFilter(""))}
-                      className="h-7 w-[180px]"
+                      className="h-7 w-[180px] rounded-[7px]"
                     />
                   )}
                 </div>

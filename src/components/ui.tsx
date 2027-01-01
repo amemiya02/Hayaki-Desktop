@@ -5,7 +5,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, X } from "lucide-react";
 import { DropdownMenu, Dialog as RadixDialog, Select, Tooltip as RadixTooltip } from "radix-ui";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type SelectHTMLAttributes, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -22,7 +22,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ["micro", "caption", "control", "body", "title", "heading", "headline", "display"],
-      shadow: ["pop", "thumb", "knob", "ring", "ring-danger", "ring-inset"],
+      shadow: ["pop", "thumb", "knob", "ring", "ring-danger", "ring-inset", "ring-row"],
       animate: ["fade-in", "pop-in", "dialog-in"],
     },
   },
@@ -39,14 +39,19 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const buttonBase =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none " +
-  "transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-[var(--dur-fast)] ease-standard " +
+  // A press shows in the same frame and lets go over --dur-fast. Nothing moves or scales.
+  "transition-[background-color,border-color,color,opacity] duration-[var(--dur-fast)] ease-standard active:duration-0 " +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
 
-const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
-  secondary: "bg-surface text-ink border border-line hover:bg-surface-2 hover:border-line-strong",
-  ghost: "text-ink-2 hover:bg-hover hover:text-ink",
-  danger: "bg-danger text-on-danger hover:bg-danger-hover",
+/** Exported for its test: every variant answers a hover and a press. */
+export const buttonVariants: Record<ButtonVariant, string> = {
+  primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-press",
+  secondary: "border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2 active:border-line-strong active:bg-surface-3",
+  // `aria-haspopup` tells a button whose menu is open from one that opened a part of the page.
+  ghost:
+    "text-ink-2 hover:bg-hover hover:text-ink active:bg-press active:text-ink aria-pressed:bg-selected aria-pressed:text-ink " +
+    "[&[aria-haspopup][aria-expanded=true]]:bg-press [&[aria-haspopup][aria-expanded=true]]:text-ink",
+  danger: "bg-danger text-on-danger hover:bg-danger-hover active:bg-danger-press",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -141,7 +146,7 @@ export function Tooltip({ content, children, side = "bottom" }: { content: React
 
 /** The field look, shared by inputs, selects and other one-line controls. */
 export const fieldClass =
-  "h-8 w-full rounded-[8px] border border-line bg-surface px-2.5 text-control text-ink " +
+  "h-8 w-full rounded-[8px] border border-line bg-surface px-2.5 text-control font-normal text-ink " +
   "placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-[var(--dur-fast)] " +
   "hover:border-line-strong focus:border-accent focus:shadow-ring focus-visible:outline-none " +
   "aria-[invalid=true]:border-danger aria-[invalid=true]:focus:border-danger aria-[invalid=true]:focus:shadow-ring-danger " +
@@ -171,8 +176,9 @@ export interface Choice<T extends string | number> {
 }
 
 /**
- * A pop-up of a few choices, as wide as the one chosen. `SelectField` is for
- * lists that may run to hundreds, which this one would draw in full.
+ * A pop-up of a few choices. All are equally wide, so that they line up down a
+ * page. `SelectField` is for lists that may run to hundreds, which this one
+ * would draw in full.
  */
 export function ChoiceField<T extends string | number>({
   value,
@@ -181,6 +187,7 @@ export function ChoiceField<T extends string | number>({
   label,
   id,
   disabled,
+  inDialog,
 }: {
   value: T;
   choices: Choice<T>[];
@@ -188,6 +195,8 @@ export function ChoiceField<T extends string | number>({
   label: string;
   id?: string;
   disabled?: boolean;
+  /** Narrower, for the rows of a dialog. */
+  inDialog?: boolean;
 }) {
   // Items are known by their place, as Radix takes no empty value.
   return (
@@ -201,7 +210,8 @@ export function ChoiceField<T extends string | number>({
           e.currentTarget.title = text.scrollWidth > text.clientWidth ? (text.textContent ?? "") : "";
         }}
         className={cn(
-          "inline-flex h-8 w-fit min-w-[160px] max-w-[min(320px,100%)] items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control text-ink outline-none",
+          "inline-flex h-8 max-w-full shrink-0 items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control font-normal text-ink outline-none",
+          inDialog ? "w-[220px]" : "w-[260px]",
           "transition-[border-color,box-shadow] duration-[var(--dur-fast)] hover:border-line-strong disabled:opacity-45",
           "focus-visible:border-accent focus-visible:shadow-ring focus-visible:outline-none data-[state=open]:border-accent",
         )}
@@ -258,6 +268,8 @@ export interface NumberFieldProps {
   /** What the number counts, such as "mins". */
   unit?: string;
   disabled?: boolean;
+  /** 112px wide instead of 144, where the label needs the room. */
+  compact?: boolean;
   onFocus?: () => void;
 }
 
@@ -265,9 +277,11 @@ export interface NumberFieldProps {
  * A spin box like Anki's: type a number and it commits on blur or Enter,
  * clamped to its range; the arrow keys and the steppers move one step, ten
  * with Shift (PageUp and PageDown too). Figures are tabular so values do not
- * shift as they change.
+ * shift as they change. All are equally wide; only a long unit, such as another
+ * language's word for days, widens one, because the number keeps room for five
+ * figures, its padding and the caret.
  */
-export function NumberField({ value, onChange, label, id, min = 0, max = 9999, step = 1, percentage, unit = percentage ? "%" : undefined, disabled, onFocus }: NumberFieldProps) {
+export function NumberField({ value, onChange, label, id, min = 0, max = 9999, step = 1, percentage, unit = percentage ? "%" : undefined, disabled, compact, onFocus }: NumberFieldProps) {
   const multiplier = percentage ? 100 : 1;
   const range = { min, max, step };
   const shownPlaces = Math.max(0, placesOf(step) - (percentage ? 2 : 0));
@@ -304,8 +318,8 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
         onClick={(e) => nudge(direction, e.shiftKey)}
         className={cn(
           "grid size-6 place-items-center rounded-[6px] text-ink-3",
-          "transition-colors duration-[var(--dur-fast)] hover:bg-surface-3 hover:text-ink active:bg-line",
-          "disabled:pointer-events-none disabled:opacity-40",
+          "transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press active:duration-0",
+          "disabled:pointer-events-none disabled:opacity-45",
         )}
       >
         {direction === 1 ? <ChevronUp className="size-3.5" strokeWidth={2.25} /> : <ChevronDown className="size-3.5" strokeWidth={2.25} />}
@@ -317,7 +331,8 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
     // A label, so a click anywhere in the field but its steppers reaches the input.
     <label
       className={cn(
-        "flex h-8 w-fit shrink-0 items-center gap-1.5 rounded-[8px] border border-line bg-surface pe-1 text-control text-ink transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
+        "flex h-8 w-fit shrink-0 items-center gap-1 rounded-[8px] border border-line bg-surface pe-1 text-control font-normal text-ink transition-[border-color,box-shadow] duration-[var(--dur-fast)]",
+        compact ? "min-w-28" : "min-w-36",
         "hover:border-line-strong focus-within:border-accent focus-within:shadow-ring",
         disabled && "opacity-45",
       )}
@@ -342,7 +357,7 @@ export function NumberField({ value, onChange, label, id, min = 0, max = 9999, s
           else if (e.key === "ArrowDown" || e.key === "PageDown") (e.preventDefault(), nudge(-1, e.shiftKey || e.key === "PageDown"));
           else if (e.key === "Escape" && draft !== null) (e.stopPropagation(), setDraft(null));
         }}
-        className="tabular h-full w-16 min-w-0 bg-transparent ps-2.5 text-end outline-none focus-visible:outline-none"
+        className="tabular h-full w-[calc(5ch+11px)] grow bg-transparent ps-2.5 text-end outline-none focus-visible:outline-none"
       />
       {unit && (
         <span aria-hidden className="text-caption text-ink-2">
@@ -413,10 +428,70 @@ export function Checkbox({ checked, onChange, children, disabled, className }: {
             !checked && !disabled && "group-hover/check:border-ink-2 group-active/check:bg-ink/6",
           )}
         />
-        {checked && <Check aria-hidden strokeWidth={3} className="pointer-events-none absolute size-3 text-on-accent" />}
+        {checked && <Check aria-hidden strokeWidth={2.5} className="pointer-events-none absolute size-3 text-on-accent" />}
       </span>
       <span className="min-w-0">{children}</span>
     </label>
+  );
+}
+
+/** One of a few, each on a line of its own. The arrow keys move the choice, as in the system's own. */
+export function Radio<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  options: { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const rtl = document.documentElement.dir === "rtl";
+    const ahead = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    const step = e.key === "ArrowDown" || e.key === ahead ? 1 : e.key === "ArrowUp" || e.key === back ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next].value);
+    (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label={label} className={cn("flex flex-col", className)}>
+      {options.map((option, index) => {
+        const chosen = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            tabIndex={chosen ? 0 : -1}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(e) => onKeyDown(e, index)}
+            className={cn(
+              "group/radio flex min-h-8 items-center gap-2 rounded-[8px] px-2 py-1 text-start text-control font-normal text-ink outline-none",
+              "transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-4 shrink-0 place-items-center rounded-full border transition-colors duration-[var(--dur-fast)]",
+                chosen ? "border-accent bg-accent" : "border-ink-3 bg-surface group-hover/radio:border-ink-2",
+              )}
+            >
+              <span className={cn("size-1.5 rounded-full bg-on-accent transition-[scale] duration-[var(--dur-quick)] ease-out", !chosen && "scale-0")} />
+            </span>
+            <span className="min-w-0">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -464,7 +539,7 @@ export function MenuContent({ children, align = "end", side }: { children: React
 
 export const menuItemClass =
   "relative flex h-8 cursor-default select-none items-center gap-2.5 rounded-[6px] px-2.5 text-control text-ink outline-none " +
-  "data-[highlighted]:bg-highlight data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2";
+  "data-[highlighted]:bg-highlight data-[disabled]:opacity-45 [&_svg]:size-4 [&_svg]:text-ink-2";
 
 export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cn("tabular ms-auto ps-6 text-caption text-ink-3", className)}>{typeof children === "string" ? displayChord(children) : children}</span>;
@@ -894,7 +969,7 @@ export function Segmented<T extends string>({
 }) {
   const activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
     let next = -1;
     if (e.key === "ArrowRight") next = (idx + (rtl ? -1 : 1) + options.length) % options.length;
@@ -912,7 +987,8 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("shrink-0 rounded-[9px] bg-surface-3 p-[3px]", stretch ? "flex w-full" : "inline-flex", className)}
+      // As high as the fields and buttons beside it, 32px or 28.
+      className={cn("shrink-0 bg-surface-3", size === "sm" ? "rounded-[7px] p-[2px]" : "rounded-[8px] p-[3px]", stretch ? "flex w-full" : "inline-flex", className)}
     >
       {options.map((option, idx) => {
         const selected = value === option.value;
@@ -927,14 +1003,14 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => onKeyDown(e, idx)}
             className={cn(
-              "relative shrink-0 whitespace-nowrap rounded-[7px] font-medium transition-colors duration-[var(--dur-fast)]",
-              size === "sm" ? "h-6 px-2.5 text-caption" : "h-7 px-3 text-control",
+              "relative shrink-0 whitespace-nowrap rounded-[5px] font-medium transition-colors duration-[var(--dur-fast)]",
+              size === "sm" ? "h-6 px-2.5 text-caption" : "h-[26px] px-3 text-control",
               stretch && "min-w-0 flex-1 truncate",
               selected ? "text-ink" : "text-ink-2 hover:text-ink",
             )}
           >
             {/* A native segmented control moves its selection without travel. */}
-            {selected && <span className="pointer-events-none absolute inset-0 rounded-[7px] bg-thumb shadow-thumb" />}
+            {selected && <span className="pointer-events-none absolute inset-0 rounded-[5px] bg-thumb shadow-thumb" />}
             <span className="relative z-10">{option.label}</span>
           </button>
         );

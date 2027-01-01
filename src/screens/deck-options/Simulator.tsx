@@ -215,7 +215,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
 
   const numberRow = (label: string, key: "days" | "deckSize" | "newLimit" | "reviewLimit" | "maxInterval" | "leechThreshold", min: number, max: number) => (
     <SimRow label={label}>
-      <NumberField label={label} value={settings[key]} min={min} max={max} onChange={(v) => set(key, v)} />
+      <NumberField compact label={label} value={settings[key]} min={min} max={max} onChange={(v) => set(key, v)} />
     </SimRow>
   );
 
@@ -289,6 +289,7 @@ export function SimulatorDialog({ open, onOpenChange, workload = false, state, u
             <div className="space-y-1.5 px-3 py-2.5">
               <div className="text-control text-ink">{tr("deck-config-review-sort-order")}</div>
               <SelectField<ReviewOrder>
+                inDialog
                 label={tr("deck-config-review-sort-order")}
                 value={settings.reviewOrder}
                 choices={reviewOrderChoices(state.fsrs)}
@@ -480,7 +481,7 @@ function RunList({
                     aria-pressed={!off}
                     aria-label={td("simToggleRun", { n: s.label })}
                     onClick={() => onToggle(s.label)}
-                    className="inline-flex h-7 items-center gap-2 rounded-[6px] px-1.5 -ms-1.5 hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+                    className="inline-flex h-7 items-center gap-2 rounded-[7px] px-1.5 -ms-1.5 hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
                   >
                     <span
                       aria-hidden

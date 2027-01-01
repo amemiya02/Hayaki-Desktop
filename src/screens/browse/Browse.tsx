@@ -106,7 +106,7 @@ import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
-import { ToolIconButton, toolSegmented } from "./toolbar";
+import { ToolIconButton } from "./toolbar";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
 
@@ -923,14 +923,14 @@ export function BrowseScreen({ search }: { search?: string }) {
               aria-invalid={!!searchError}
               aria-describedby={searchError ? "browse-search-error" : undefined}
               spellCheck={false}
-              className="h-7 ps-7 pe-7"
+              className="h-7 rounded-[7px] ps-7 pe-7"
             />
             <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
           </form>
           <Segmented
             label={tr("browsing-toggle-showing-cards-notes")}
             size="sm"
-            className={cn("ms-1", toolSegmented)}
+            className="ms-1"
             value={mode ?? "cards"}
             onChange={(m) => void switchMode(m)}
             options={[

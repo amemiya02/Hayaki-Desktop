@@ -9,6 +9,8 @@ colors:
   accent-ink: "#253655"
   accent-hover: "#2b3e5f"
   accent-hover-dark: "#eef0f4"
+  accent-press: "#293958"
+  accent-press-dark: "#cacdd1"
   sidebar: "#e8edf3"
   sidebar-dark: "#1b1f27"
   sidebar-black: "#0b0d10"
@@ -189,7 +191,6 @@ rounded:
   sm: "6px"
   control-sm: "7px"
   control: "8px"
-  track: "9px"
   popover: "10px"
   group: "12px"
   dialog: "14px"
@@ -223,6 +224,8 @@ components:
     height: "32px"
   button-primary-hover:
     backgroundColor: "{colors.accent-hover}"
+  button-primary-press:
+    backgroundColor: "{colors.accent-press}"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -232,12 +235,18 @@ components:
     height: "32px"
   button-secondary-hover:
     backgroundColor: "{colors.surface-2}"
+  button-secondary-press:
+    backgroundColor: "{colors.surface-3}"
   button-ghost:
     textColor: "{colors.ink-2}"
     typography: "{typography.control}"
     rounded: "{rounded.control}"
     padding: "0 14px"
     height: "32px"
+  button-ghost-hover:
+    backgroundColor: "{colors.hover}"
+  button-ghost-press:
+    backgroundColor: "{colors.press}"
   button-danger:
     backgroundColor: "{colors.danger}"
     textColor: "{colors.on-danger}"
@@ -283,7 +292,7 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.control}"
     rounded: "{rounded.control}"
-    width: "124px"
+    width: "144px"
     height: "32px"
   number-field-stepper:
     textColor: "{colors.ink-3}"
@@ -307,20 +316,30 @@ components:
     textColor: "{colors.on-accent}"
     rounded: "4px"
     size: "16px"
+  radio:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.full}"
+    size: "16px"
   segmented:
     backgroundColor: "{colors.surface-3}"
     textColor: "{colors.ink-2}"
-    rounded: "{rounded.track}"
+    rounded: "{rounded.control}"
     padding: "3px"
+    height: "32px"
+  segmented-sm:
+    rounded: "{rounded.control-sm}"
+    padding: "2px"
+    height: "28px"
   segmented-option-selected:
     backgroundColor: "{colors.thumb}"
     textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.control-sm}"
-    height: "28px"
+    rounded: "{rounded.xs}"
+    height: "26px"
   segmented-option-sm:
     typography: "{typography.caption}"
-    rounded: "{rounded.control-sm}"
+    rounded: "{rounded.xs}"
     height: "24px"
   kbd:
     backgroundColor: "{colors.surface-2}"
@@ -332,7 +351,7 @@ components:
   nav-item:
     textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control-sm}"
     padding: "0 8px"
     height: "28px"
   nav-item-active:
@@ -564,7 +583,7 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
 - **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.
-- **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets.
+- **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets. **Ring Row** (`shadow-ring-row`, 1px): the same on a row already filled as selected.
 - **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs, the shortcuts sheet and the command palette, without blur.
 
 ### Named Rules
@@ -574,18 +593,20 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 
 ## Shapes
 
-Gently rounded and consistent by scale: 4px for the Checkbox, 5px for Kbd keys and the outline's disclosure button, 6px for sidebar rows, menu items, tooltips, NumberField steppers, scope bar pop-ups and the focus ring, 7px for small buttons, palette items and Segmented options, 8px for standard and toolbar buttons, fields, outline rows, Inspector actions, Settings pane tabs, Theme swatches and tool-rail buttons, 9px for the Segmented track (8px in toolbars), 10px for large buttons, menus, popovers, settings and dialog groups, Show Answer, the answer buttons, the code editor and toasts, 12px for grouped containers on pages, Statistics panels, the Card preview frame and Add's chooser lists, 14px for dialogs, the command palette and the shortcuts sheet. Chips, the Today bar's segments, the Switch, the editor's colour swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
+**The Quarter Rule.** A control's radius is a quarter of its height, 10px at most. Inside a box it is the box's radius less the padding.
+
+So a large button, an answer button and Show Answer have 10px, palette items and the outline's Decks 8px, buttons, fields and rows of 32px 8px, everything of 28px 7px, scope bar items, chips and field tools of 24 and 26px 6px, a key cap 5px and the Checkbox 4px. Boxes: 14px for dialogs, the command palette and the shortcuts sheet, 12px for groups on pages, Statistics panels and the Card preview frame, 10px for menus, popovers, groups in dialogs, the code editor and toasts, 6px for tooltips. So a menu of 10px with 4px padding has items of 6px. The focus outline follows the corners of its control. Status chips, the Today bar's segments, the Switch, the editor's colour swatches, the avatar and the Finished check are fully round. Borders are 1px hairlines everywhere, except Good's 1.5px answer border; no outline is thicker than the 2px focus ring.
 
 ## Components
 
 ### Buttons
 Quiet and compact, native in proportion.
-- **Shape:** 8px corners at the standard 32px height (7px at 28px small, 10px at 40px large; large sets 14px text).
-- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding; hover goes to `accent-hover`.
-- **Secondary (default):** `surface` with a `line` border; hover goes to `surface-2` and `line-strong`.
-- **Ghost:** `ink-2` text, no border; hover fills with the sidebar hover tint and turns `ink`.
+- **Shape:** a quarter of the height: 10px at 40, 8px at 32, 7px at 28, 6px at 24 and 26. Large (40px) sets 14px text.
+- **Primary:** accent fill, `on-accent` text, 13px / 500, 14px side padding; hover goes to `accent-hover`, press goes to `accent-press`.
+- **Secondary (default):** `surface` with a `line` border; hover goes to `surface-2` and `line-strong`, press to `surface-3`.
+- **Ghost:** `ink-2` text, no border; hover fills with `hover`, press with `press`, and both turn `ink`. It keeps `press` while its menu is open and wears `selected` while it is switched on.
 - **Danger:** `danger` fill with `on-danger` text; hover and press as the primary, from `danger`.
-- **Press / disabled:** colours change over 90ms (`--ease-standard`); nothing scales. Disabled is 45% opacity.
+- **Press / disabled:** A press answers at once and lets go over 90ms; nothing scales. Hover changes colours over 90ms (`--ease-standard`). Disabled is 45% opacity.
 - **Toolbar Button:** 28px, 8px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only); plain until hovered (`selected-idle`), `selected` while pressed or open. The prominent style is an accent fill with `on-accent` text at 600.
 - **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action and its shortcut.
 - **Kbd:** an 18px `surface-2` key with a hairline and 11px `ink-3` text; inside a primary button it becomes `on-accent` at 18% with no border.
@@ -605,11 +626,12 @@ Quiet and compact, native in proportion.
 - **Style:** 32px, 8px corners, `surface` with a `line` border, 13px text, `ink-3` placeholder, accent caret; hover turns the border `line-strong`. The toolbar's search is a 28px, 220px field on `surface-2` with a ⌘F key hint, and opens Browse with the query; Browse's own is 28px and 240px, down to 140px in a narrow window.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
-- **NumberField:** the one number control, a spin box like Anki's. Right-aligned tabular figures, about 124px wide, then its `unit` in 12px `ink-2` (`%` for percentages, Anki's "mins"), which widens the field, and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `surface-3`). No native spin arrows anywhere. In Deck Options all are 144px, and pop-ups and text fields 260px, so their edges line up; only a longer unit widens one, as in French, because five figures always show whole. Beside tabs on a narrow page it is 112px, which leaves the label room for one line. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
-- **Select:** `ChoiceField` for a few choices, as wide as the one chosen between 160 and 320px; past that the text is cut and its tooltip has the whole. Its list is a page menu with the check in the icon column. `SelectField`, the system's own menu, for lists that may run to hundreds (Decks, fields).
+- **NumberField:** the one number control, a spin box like Anki's. 144px wide, with right-aligned tabular figures, its `unit` in 12px `ink-2` (`%` for percentages, Anki's "mins") and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `hover`). No native spin arrows anywhere. Only a long unit widens one, as in French, because five figures always show whole. It is 112px where its label needs the room: in a narrow column, and beside tabs on a narrow page. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
+- **Select:** `ChoiceField` for a few choices, 260px wide and 220px in a dialog, so that the fields of a page line up; past that the text is cut and its tooltip has the whole. Text fields beside it take its width. Its list is a page menu with the check in the icon column. `SelectField`, the system's own menu, for lists that may run to hundreds (Decks, fields).
 - **Checkbox:** a 16px box with 4px corners, a 1px `ink-3` border (`ink-2` on hover) on `surface`; ticked, an accent fill with a 12px `on-accent` check. Its label row, 28px at least, takes the click.
+- **Radio:** one of a few, each on a 32px row with 8px corners that fills with `hover`. A 16px circle with a 1px `ink-3` border (`ink-2` on hover); chosen, an accent fill whose 6px `on-accent` dot scales in over 140ms. The arrow keys move the choice.
 - **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
-- **Segmented:** a `surface-3` track (9px, 3px inset) of 28px options (24px with 12px text at `sm`); `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel. Easy Days sets seven of them, one a day, whose options are bars filled as far as the day is; the level's name is below.
+- **Segmented:** a `surface-3` track, 32px high, 3px inset, options with 5px corners (28px and 2px at `sm`, with 12px text), so it lines up with the fields and buttons beside it; `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel. Easy Days sets seven of them, one a day, whose options are bars filled as far as the day is; the level's name is below.
 - **Theme swatches** (Settings ▸ General): five to a row under their label, 64px tall, each a small window in the current Appearance: the Theme's canvas, a `surface` card with a line of ink, and its accent as a pill, over its name in 12px `ink-2`. The chosen one has a 2px accent ring at a 2px offset and its name in 600 `ink`. It is a radio group: a click or an arrow key applies the Theme at once, up and down move by a row.
 - **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
 

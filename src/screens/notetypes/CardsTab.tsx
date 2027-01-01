@@ -442,7 +442,7 @@ function DeckOverrideDialog({
       }
     >
       <div className="pb-2">
-        <SelectField label={tn("deckOverride")} value={value} choices={choices} onChange={setChoice} />
+        <SelectField inDialog label={tn("deckOverride")} value={value} choices={choices} onChange={setChoice} />
       </div>
     </Dialog>
   );
@@ -499,7 +499,7 @@ function BrowserAppearanceDialog({
             </label>
             <div>
               <span className="mb-1.5 block text-caption text-ink-2">{tn("fontSize")}</span>
-              <NumberField label={tn("fontSize")} min={1} max={300} value={size} onChange={setSize} />
+              <NumberField compact label={tn("fontSize")} min={1} max={300} value={size} onChange={setSize} />
             </div>
           </div>
         )}

@@ -239,7 +239,6 @@ describe("what is left to clean up, by file", () => {
         "screens/card-info/CardInfoDialog.tsx": 12,
         "screens/card-info/ForgettingCurve.tsx": 1,
         "screens/change-notetype/ChangeNotetype.tsx": 2,
-        "screens/filtered/CustomStudyDialog.tsx": 1,
         "screens/import-csv/ImportLog.tsx": 2,
         "screens/import-csv/index.tsx": 2,
         "screens/notetypes/CardsTab.tsx": 8,
@@ -263,7 +262,7 @@ describe("what is left to clean up, by file", () => {
     expect(
       compare(inStrings(/\bfocus(?:-visible|-within)?(?:\/\w+)?:(?:shadow-\[|ring-)[^\s"'`]*/g), {
         "screens/deck-options/Simulator.tsx": 3,
-        "screens/filtered/CustomStudyDialog.tsx": 2,
+        "screens/filtered/CustomStudyDialog.tsx": 1,
         "screens/image-occlusion/MaskEditor.tsx": 5,
         "screens/notetypes/CodeEditor.tsx": 1,
         "screens/notetypes/List.tsx": 1,

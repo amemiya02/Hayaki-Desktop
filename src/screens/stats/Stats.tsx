@@ -16,7 +16,7 @@ import { trLabel, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
 import { ts } from "@/lib/strings/stats";
-import { PopUpButton, toolSegmented } from "@/screens/browse/toolbar";
+import { PopUpButton } from "@/screens/browse/toolbar";
 import { handledByPage } from "@/shell/accelerators-hook";
 import { ToolbarItems } from "@/shell/toolbar-slot";
 
@@ -237,7 +237,7 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
               )}
             </MenuContent>
           </Menu>
-          <Segmented<GraphRange> label={ts("period")} size="sm" className={toolSegmented} value={range} onChange={setRange} options={periods} />
+          <Segmented<GraphRange> label={ts("period")} size="sm" value={range} onChange={setRange} options={periods} />
         </div>
       </ToolbarItems>
 

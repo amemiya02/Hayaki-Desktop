@@ -48,6 +48,3 @@ export const PopUpButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
     );
   },
 );
-
-/** The segmented control's look at toolbar height. */
-export const toolSegmented = "rounded-[8px] p-[2px]";

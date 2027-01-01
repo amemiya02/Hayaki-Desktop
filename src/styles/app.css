@@ -155,6 +155,8 @@
   --ring-danger: 0 0 0 3px color-mix(in oklab, var(--danger) var(--tint-halo), transparent);
   /* The focus ring drawn inside rows and list items, where an outline would be clipped. */
   --ring-inset: inset 0 0 0 2px var(--accent);
+  /* The same on a row that is already filled as selected. */
+  --ring-row: inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, var(--selected));
 
   /* Window material. Opaque unless the shell confirms an OS backdrop (Mica on
      Windows 11, vibrancy on macOS), and always opaque in Black. */
@@ -428,6 +430,7 @@
   --shadow-ring: var(--ring);
   --shadow-ring-danger: var(--ring-danger);
   --shadow-ring-inset: var(--ring-inset);
+  --shadow-ring-row: var(--ring-row);
   --ease-out: var(--ease-out);
   --ease-standard: var(--ease-standard);
 }
@@ -530,7 +533,6 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 6px;
   }
 
   button {

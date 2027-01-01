@@ -663,7 +663,8 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         </ToolbarButton>
         <Button
           variant="primary"
-          className="ms-1.5 h-7 shrink-0 gap-1.5 rounded-[8px] px-2.5 shadow-none"
+          size="sm"
+          className="ms-1.5 shrink-0 gap-1.5"
           // Busy rather than disabled: a disabled button would drop the focus.
           disabled={!template || io}
           aria-busy={adding}

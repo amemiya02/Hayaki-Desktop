@@ -95,7 +95,7 @@ function ToolButton({
         onClick={onClick}
         className={cn(
           "grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)]",
-          "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
+          "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4",
           pressed && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
           className,
         )}
@@ -167,7 +167,7 @@ function MenuRow({
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:text-ink-2"
+      className="flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-start text-control text-ink hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-ink-2"
     >
       {icon}
       <span className="flex-1">{label}</span>
@@ -503,7 +503,7 @@ function AlignmentControl({
               aria-label={tr("editing-alignment")}
               title={tr("editing-alignment")}
               onMouseDown={(e) => e.preventDefault()}
-              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
+              className="flex h-7 items-center gap-0.5 rounded-[7px] px-1 text-ink-2 hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink [&_svg]:size-4"
             >
               <Icon />
               <ChevronDown className="!size-3" />

@@ -69,18 +69,8 @@ export interface RowProps {
   id?: string;
 }
 
-/**
- * Every number field has one width and every other field another, so their edges line up down the page.
- * But a number field grows for a long unit, such as another language's word for days: the number keeps
- * room for five figures, its 10px padding and the caret.
- */
-const fieldWidths = cn(
-  "[&_label:has([role=spinbutton])]:min-w-36 [&_label:has([role=spinbutton])]:gap-1",
-  // Beside tabs on a narrow page it leaves the room that it does not need to the row's label.
-  "@max-[680px]:[&_[role=radiogroup]~label:has([role=spinbutton])]:min-w-28",
-  "[&_[role=spinbutton]]:w-[calc(5ch+11px)] [&_[role=spinbutton]]:grow",
-  "[&_[role=combobox]]:w-[260px]",
-);
+/** Beside tabs on a narrow page a number field leaves the room that it does not need to the row's label. */
+const fieldWidths = "@max-[680px]:[&_[role=radiogroup]~label:has([role=spinbutton])]:min-w-28";
 
 /** A label that ends in brackets and needs two lines breaks before them, not inside. */
 function LabelText({ text }: { text: string }) {

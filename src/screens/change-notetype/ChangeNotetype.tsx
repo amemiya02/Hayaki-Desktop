@@ -252,7 +252,7 @@ function Unused({ names, ctx }: { names: string[]; ctx: MapContext }) {
           {expanded || names.length <= max ? names.join(", ") : `${names.slice(0, max).join(", ")} … (+${names.length - max})`}
         </p>
         {names.length > max && (
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="mt-1 rounded-[5px] font-medium text-accent-ink hover:underline">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="mt-1 rounded-[6px] font-medium text-accent-ink hover:underline">
             {expanded ? tr("change-notetype-collapse") : tr("change-notetype-expand")}
           </button>
         )}

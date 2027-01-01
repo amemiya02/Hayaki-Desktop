@@ -526,7 +526,7 @@ export function CardCountsSection({ data, prefs, setPref, browse }: SectionProps
                 <button
                   type="button"
                   onClick={() => browse(c.query)}
-                  className="inline-flex items-center gap-2 rounded-[5px] text-ink hover:underline hover:decoration-line-strong hover:underline-offset-4"
+                  className="inline-flex items-center gap-2 rounded-[6px] text-ink hover:underline hover:decoration-line-strong hover:underline-offset-4"
                 >
                   <span className="size-2.5 rounded-[3px]" style={{ background: stateColor[c.state] }} aria-hidden="true" />
                   {tr(STATE_LABEL[c.state])}

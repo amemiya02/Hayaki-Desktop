@@ -248,7 +248,7 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
             onClick={toggle}
             className={cn(
               "grid h-7 min-w-7 place-items-center rounded-[7px] px-1 text-ink-2 transition-colors duration-[var(--dur-fast)]",
-              "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
+              "hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4",
               open && "bg-accent-soft text-accent-ink hover:bg-accent-soft hover:text-accent-ink",
             )}
           >

@@ -83,7 +83,7 @@ export function FieldsCheckNotice({
         {state === CheckState.DUPLICATE && (
           <button
             type="button"
-            className="ms-1.5 font-medium text-accent-ink underline-offset-2 hover:underline"
+            className="ms-1.5 rounded-[6px] font-medium text-accent-ink underline-offset-2 hover:underline"
             onClick={async () => {
               const search = await core.buildSearchString({ filter: { case: "dupe", value: { notetypeId, firstField } } });
               go({ name: "browse", search: search.val });

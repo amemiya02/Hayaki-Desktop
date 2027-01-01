@@ -203,7 +203,7 @@ function OutlineRow({
         depth === 0 ? "h-9" : "h-8",
         selected ? (focused ? "bg-selected" : "bg-selected-idle") : "hover:bg-selected-idle/60",
         // Keyboard focus is on the outline, and shows on the row its keys act on.
-        selected && "group-focus-visible/outline:shadow-ring-inset",
+        selected && "group-focus-visible/outline:shadow-ring-row",
         drop.isSource && "opacity-45",
         drop.valid && "bg-accent-soft shadow-ring-inset",
         drop.over && !drop.valid && "cursor-not-allowed",
@@ -363,7 +363,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="mt-1.5 rounded-[4px] text-caption font-medium text-ink underline underline-offset-3 outline-none focus-visible:shadow-ring"
+            className="mt-1.5 rounded-[6px] text-caption font-medium text-ink underline underline-offset-3"
           >
             {td("editDescription")}
           </button>

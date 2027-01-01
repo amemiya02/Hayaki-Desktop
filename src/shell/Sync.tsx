@@ -274,7 +274,7 @@ function SignInDialog({ open, onClose, onSignedIn }: { open: boolean; onClose: (
           type="button"
           onClick={() => setCustom(!custom)}
           aria-expanded={custom}
-          className="flex items-center gap-1 self-start text-caption font-medium text-accent-ink"
+          className="flex items-center gap-1 self-start rounded-[6px] text-caption font-medium text-accent-ink"
         >
           <ChevronRight className={cn("size-3.5 transition-transform duration-[var(--dur)]", custom && "rotate-90")} />
           {t("sync.selfHosted")}

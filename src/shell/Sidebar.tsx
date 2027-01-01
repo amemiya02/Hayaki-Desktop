@@ -87,7 +87,7 @@ function Row({
       aria-current={selected ? "page" : undefined}
       title={hint}
       className={cn(
-        "flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-start text-control text-ink outline-none",
+        "flex h-7 w-full shrink-0 items-center gap-2 rounded-[7px] px-2 text-start text-control text-ink outline-none",
         "focus-visible:shadow-ring-inset [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-2",
         indent && "ps-3",
         selected ? "bg-sidebar-selected inactive:bg-sidebar-selected-idle" : "hover:bg-sidebar-hover active:bg-sidebar-press",

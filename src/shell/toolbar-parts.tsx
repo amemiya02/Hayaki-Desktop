@@ -128,7 +128,7 @@ export function ToolbarSearch() {
         onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), setQuery(""))}
         placeholder={tr("actions-search")}
         aria-label={tr("actions-search")}
-        className="h-7 rounded-[8px] border-line bg-surface-2 ps-7 pe-12 text-control"
+        className="h-7 rounded-[7px] border-line bg-surface-2 ps-7 pe-12 text-control"
       />
       <Kbd className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2">{displayChord("Ctrl+F")}</Kbd>
     </form>
