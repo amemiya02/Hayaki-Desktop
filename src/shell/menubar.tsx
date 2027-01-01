@@ -361,14 +361,17 @@ export async function installMenuBar(appLabel: string, appMenu: NativeItem[], me
         return;
       }
       const menu = await Menu.new({ items: [app, ...subs] });
-      await menu.setAsAppMenu();
+      const replaced = await menu.setAsAppMenu();
       const windowSub = subs[menus.findIndex((m) => m.label === ts("windowMenu"))];
       await windowSub?.setAsWindowsMenuForNSApp().catch(() => undefined);
       const helpSub = menus.length > 2 ? subs[subs.length - 1] : undefined;
       await helpSub?.setAsHelpMenuForNSApp().catch(() => undefined);
       const previous = installed;
       installed = { menu, parts: [app, ...subs] };
-      if (previous) await free([previous.menu, ...previous.parts]);
+      const stale: (Menu | Submenu)[] = [];
+      if (replaced && replaced.rid !== previous?.menu.rid) stale.push(replaced);
+      if (previous) stale.push(previous.menu, ...previous.parts);
+      if (stale.length) await free(stale);
     } catch (error) {
       console.warn("menu bar", error);
     }
