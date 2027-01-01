@@ -584,16 +584,18 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   } else if (notetype && io) {
     // An Image Occlusion Note is drawn on its image, not typed into fields.
     content = (
-      <div className="grid flex-1 place-items-center px-8">
-        <div className="flex max-w-[400px] flex-col items-center text-center">
-          <ImagePlus aria-hidden className="mb-4 size-6 text-ink-3" />
-          <h2 className="text-title font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
-          <p className="mt-2 text-body text-ink-2">{ts("imageOcclusionLead")}</p>
-          <Button className="mt-6" autoFocus onClick={() => void startImageOcclusion(notetype.id)}>
-            <ImagePlus />
-            {ts("openImageOcclusion")}
-          </Button>
-        </div>
+      <div className="min-h-0 flex-1">
+        <EmptyState
+          icon={ImagePlus}
+          title={tr("notetypes-image-occlusion-name")}
+          text={ts("imageOcclusionLead")}
+          actions={
+            <Button autoFocus onClick={() => void startImageOcclusion(notetype.id)}>
+              <ImagePlus />
+              {ts("openImageOcclusion")}
+            </Button>
+          }
+        />
       </div>
     );
   } else if (notetype && template) {

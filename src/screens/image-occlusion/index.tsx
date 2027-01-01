@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { confirmDiscard } from "@/components/confirm";
 import { Chooser } from "@/components/editor/Chooser";
 import { FieldsEditor } from "@/components/editor/FieldsEditor";
+import { EmptyState } from "@/components/empty-state";
 import { Keys } from "@/components/keys";
 import { Button, cn, LoadError, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
@@ -584,25 +585,29 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
 
 function ImagePicker({ loading, onPick, onPaste }: { loading: boolean; onPick: () => void; onPaste: () => void }) {
   return (
-    <div className="grid min-h-0 flex-1 place-items-center bg-surface-3 px-8">
-      <div className="flex w-full max-w-[420px] flex-col items-center rounded-[14px] border border-dashed border-line-strong bg-surface px-8 py-10 text-center">
-        <span className="mb-4 grid size-12 place-items-center rounded-full bg-accent-soft text-accent-ink">
-          {loading ? <Spinner className="size-5 text-accent-ink" /> : <ImagePlus className="size-5" />}
-        </span>
-        <h2 className="text-title font-semibold text-ink">{tr("notetypes-image-occlusion-name")}</h2>
-        <p className="mt-1.5 text-control leading-relaxed text-ink-2">{tio("chooseLead")}</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Button variant="primary" onClick={onPick} disabled={loading} autoFocus>
-            <ImagePlus />
-            {tr("notetypes-io-select-image")}
-          </Button>
-          <Button onClick={onPaste} disabled={loading}>
-            <ClipboardPaste />
-            {tr("notetypes-io-paste-image-from-clipboard")}
-          </Button>
-        </div>
-        <p className="mt-4 text-caption text-ink-3">{tio("dropHint")}</p>
-      </div>
+    <div className="min-h-0 flex-1 bg-bg">
+      <EmptyState
+        icon={ImagePlus}
+        title={tr("notetypes-image-occlusion-name")}
+        text={
+          <>
+            {tio("chooseLead")}
+            <span className="mt-1 block text-caption text-ink-3">{tio("dropHint")}</span>
+          </>
+        }
+        actions={
+          <>
+            <Button variant="primary" onClick={onPick} disabled={loading} autoFocus>
+              {loading ? <Spinner className="text-on-accent" /> : <ImagePlus />}
+              {tr("notetypes-io-select-image")}
+            </Button>
+            <Button onClick={onPaste} disabled={loading}>
+              <ClipboardPaste />
+              {tr("notetypes-io-paste-image-from-clipboard")}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

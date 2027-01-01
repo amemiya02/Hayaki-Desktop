@@ -1146,15 +1146,16 @@ export function MaskEditor({ imageUrl, size, value, onChange, canUndo, canRedo, 
               onDone={commitText}
             />
           )}
+        </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-3 pb-2.5">
-            <p id="io-editor-hint" className="rounded-[6px] bg-raised/90 px-2 py-0.5 text-caption text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
-              {hint}
-            </p>
-            <p className="tabular shrink-0 rounded-[6px] bg-raised/90 px-2 py-0.5 text-caption text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.08)]" aria-live="polite">
-              {maskCount(value.filter((o) => !(o.shapes.length === 1 && o.shapes[0].kind === "text")).length)} · {tio("zoom", { percent: Math.round(view.zoom * 100) })}
-            </p>
-          </div>
+        {/* Status line */}
+        <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-line bg-surface px-3 text-caption text-ink-2">
+          <p id="io-editor-hint" className="min-w-0 truncate">
+            {hint}
+          </p>
+          <p className="tabular shrink-0" aria-live="polite">
+            {maskCount(value.filter((o) => !(o.shapes.length === 1 && o.shapes[0].kind === "text")).length)} · {tio("zoom", { percent: Math.round(view.zoom * 100) })}
+          </p>
         </div>
       </div>
     </div>
@@ -1256,10 +1257,10 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
             </button>
           </Popover.Trigger>
         </Tooltip>
-        <PopoverContent side="right" align="end" sideOffset={8} aria-label={label} className="w-[206px] p-3">
+        <PopoverContent side="right" align="end" sideOffset={8} aria-label={label} className="w-[220px] p-3">
           <p className="text-caption font-semibold text-ink-2">{label}</p>
           <p className="mt-0.5 text-caption leading-snug text-ink-3">{tio("maskColourHint")}</p>
-          <div role="group" aria-label={label} className="mt-2.5 grid grid-cols-4 gap-1">
+          <div role="group" aria-label={label} className="mt-2.5 grid grid-cols-4 justify-items-center gap-1.5">
             {FILL_COLOURS.map((swatch) => {
               const on = swatch.value === colour.toLowerCase();
               return (
@@ -1270,11 +1271,11 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
                     aria-pressed={on}
                     onClick={() => choose(swatch.value)}
                     className={cn(
-                      "size-[42px] rounded-[8px] p-[7px] transition-colors duration-[var(--dur-fast)] hover:bg-hover",
-                      on && "shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-transparent",
+                      "grid size-9 place-items-center rounded-[8px] transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0",
+                      on && "shadow-ring-inset hover:bg-transparent",
                     )}
                   >
-                    <span aria-hidden className="block size-full rounded-full border border-line-strong" style={{ background: swatch.value }} />
+                    <span aria-hidden className="block size-6 rounded-full border border-line-strong" style={{ background: swatch.value }} />
                   </button>
                 </Tooltip>
               );
@@ -1283,7 +1284,7 @@ function FillSwatches({ colour, fillActive, onColour }: { colour: string; fillAc
           <button
             type="button"
             onClick={() => custom.current?.click()}
-            className="relative mt-2 flex h-8 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover focus-visible:shadow-ring-inset"
+            className="relative mt-2 flex h-7 w-full items-center gap-2 rounded-[7px] px-2 text-caption text-ink outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset"
           >
             <Pipette aria-hidden className="size-3.5 text-ink-2" />
             {tio("customColour")}
