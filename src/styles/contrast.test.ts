@@ -158,7 +158,8 @@ describe.each(LOOKS)("$appearance, $theme", ({ appearance, colors }) => {
 
 // These have nothing of the Theme in them.
 describe.each(LOOKS.filter(({ theme }) => theme === "hayaki"))("$appearance", ({ colors }) => {
-  it("the words of a highlighted row", () => {
+  it("the highlighted row stands out of its menu, and its words out of it", () => {
+    expect(contrast("var(--highlight)", "var(--raised)", colors), "highlight on raised").toBeGreaterThanOrEqual(1.2);
     expect(contrast("var(--ink)", "var(--highlight)", colors), "ink").toBeGreaterThanOrEqual(7);
     expect(contrast("var(--ink-2)", "var(--highlight)", colors), "ink-2, a shortcut").toBeGreaterThanOrEqual(4.5);
     expect(contrast("var(--danger)", "var(--highlight)", colors), "danger").toBeGreaterThanOrEqual(4.5);
