@@ -10,12 +10,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelLeft } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToolbarButton } from "@/components/toolbar";
-import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/components/ui";
+import { AppToaster, cn, LateSpinner, LoadError, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
 import { errorMessage, isTyping, popupOpen } from "@/lib/dom";
 import { handledByPage } from "@/lib/handled-keys";
@@ -67,17 +67,50 @@ import { WindowHost } from "@/shell/WindowHost";
 import { chooseLanguageForSettings } from "@/shell/WindowSettings";
 import { applyStoredZoom, zoom } from "@/shell/zoom";
 
-// The larger screens load on first use, so the app starts with only what Decks and Study need.
-const BrowseScreen = lazy(() => import("@/screens/browse/Browse").then((m) => ({ default: m.BrowseScreen })));
-const DeckOptionsScreen = lazy(() => import("@/screens/deck-options/DeckOptions").then((m) => ({ default: m.DeckOptionsScreen })));
-const NotetypesScreen = lazy(() => import("@/screens/notetypes").then((m) => ({ default: m.NotetypesScreen })));
-const NotetypeEditorScreen = lazy(() => import("@/screens/notetypes").then((m) => ({ default: m.NotetypeEditorScreen })));
-const ChangeNotetypeScreen = lazy(() => import("@/screens/change-notetype").then((m) => ({ default: m.ChangeNotetypeScreen })));
-const ImportCsvScreen = lazy(() => import("@/screens/import-csv").then((m) => ({ default: m.ImportCsvScreen })));
-const ImageOcclusionScreen = lazy(() => import("@/screens/image-occlusion").then((m) => ({ default: m.ImageOcclusionScreen })));
-const StatsScreen = lazy(() => import("@/screens/stats/Stats").then((m) => ({ default: m.StatsScreen })));
-const PluginsScreen = lazy(() => import("@/screens/plugins/PluginsScreen").then((m) => ({ default: m.PluginsScreen })));
-const PluginPanelScreen = lazy(() => import("@/screens/plugins/PanelScreen").then((m) => ({ default: m.PluginPanelScreen })));
+/** The larger screens, each in a file of its own: the app starts with only what Decks and Study need. */
+const screensToLoad: (() => Promise<unknown>)[] = [];
+
+function loadedLater<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
+  let screen: ComponentType<P> | undefined;
+  const get = async () => (screen ??= await load());
+  const Later = lazy(async () => ({ default: await get() }));
+  screensToLoad.push(get);
+  return function LoadedLater(props: P) {
+    // Once it is here it is drawn at once: `lazy` would leave one empty frame even then.
+    const [Screen] = useState(() => screen ?? Later);
+    return <Screen {...props} />;
+  };
+}
+
+// In this order they are fetched once the app has started.
+const BrowseScreen = loadedLater(() => import("@/screens/browse/Browse").then((m) => m.BrowseScreen));
+const StatsScreen = loadedLater(() => import("@/screens/stats/Stats").then((m) => m.StatsScreen));
+const DeckOptionsScreen = loadedLater(() => import("@/screens/deck-options/DeckOptions").then((m) => m.DeckOptionsScreen));
+const NotetypesScreen = loadedLater(() => import("@/screens/notetypes").then((m) => m.NotetypesScreen));
+const NotetypeEditorScreen = loadedLater(() => import("@/screens/notetypes").then((m) => m.NotetypeEditorScreen));
+const ChangeNotetypeScreen = loadedLater(() => import("@/screens/change-notetype").then((m) => m.ChangeNotetypeScreen));
+const ImportCsvScreen = loadedLater(() => import("@/screens/import-csv").then((m) => m.ImportCsvScreen));
+const ImageOcclusionScreen = loadedLater(() => import("@/screens/image-occlusion").then((m) => m.ImageOcclusionScreen));
+const PluginsScreen = loadedLater(() => import("@/screens/plugins/PluginsScreen").then((m) => m.PluginsScreen));
+const PluginPanelScreen = loadedLater(() => import("@/screens/plugins/PanelScreen").then((m) => m.PluginPanelScreen));
+
+/** Fetches the larger screens a moment after the start, one after another, so the first visit to one is as quick as the next. */
+function useScreensAhead(): void {
+  useEffect(() => {
+    let left = false;
+    const timer = window.setTimeout(async () => {
+      for (const load of screensToLoad) {
+        if (left) return;
+        // A screen that fails to load says so when it is opened.
+        await load().catch(() => undefined);
+      }
+    }, 400);
+    return () => {
+      left = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+}
 
 const MAC = typeof navigator !== "undefined" && /Mac OS X|Macintosh/i.test(navigator.userAgent);
 
@@ -502,6 +535,7 @@ function Workspace() {
   const sync = useSyncAction();
   const profileId = useApp((s) => s.profile?.id);
   useGlobalShortcuts();
+  useScreensAhead();
 
   // The toolbar, the menu bar and the other windows start a sync through the shell.
   const runSync = sync.run;
@@ -544,7 +578,7 @@ function Workspace() {
         {!focus && <UnifiedToolbar sidebarHidden={hidden} />}
         <main className="min-h-0 flex-1">
           {/* No fade between areas: a desktop window swaps its content at once. */}
-          <Suspense fallback={null}>
+          <Suspense fallback={<Waiting />}>
             <ErrorBoundary resetKey={key}>
               <Screen key={key} route={route} />
             </ErrorBoundary>
@@ -569,6 +603,36 @@ function Workspace() {
   );
 }
 
+/** In the middle of the room that waits for something, once it takes long enough to say so. */
+function Waiting() {
+  return (
+    <div data-tauri-drag-region role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+      <LateSpinner className="size-5" />
+    </div>
+  );
+}
+
+/**
+ * The window before there is anything in it: the sidebar's ground, the work
+ * area and the toolbar's line, where the workspace will have them.
+ * `index.html` holds the same elements, for the first paint of all.
+ */
+export function BootFrame({ children }: { children?: ReactNode }) {
+  const hidden = usePrefs((s) => s.sidebarCollapsed);
+  const width = clampSidebarWidth(usePrefs((s) => s.sidebarWidth));
+  return (
+    <div data-boot-frame="" className="flex h-full" style={{ "--boot-sidebar": `${hidden ? 0 : width}px` } as CSSProperties}>
+      <div className="w-[var(--boot-sidebar,248px)] shrink-0 overflow-hidden">
+        <div data-tauri-drag-region="true" className="h-full border-e border-line bg-sidebar-surface" />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col bg-bg">
+        <div data-tauri-drag-region="true" className="h-[52px] shrink-0 border-b border-line" />
+        <div className="min-h-0 flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function Boot() {
   const { status, error, profiles, chooseProfile } = useApp();
   if (status === "choose-profile") return <ProfileChooser />;
@@ -585,9 +649,9 @@ function Boot() {
     );
   }
   return (
-    <div data-tauri-drag-region className="grid h-full place-items-center bg-bg">
-      <Spinner className="size-5" />
-    </div>
+    <BootFrame>
+      <Waiting />
+    </BootFrame>
   );
 }
 

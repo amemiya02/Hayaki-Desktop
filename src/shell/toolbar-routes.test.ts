@@ -27,7 +27,7 @@ function screenOf(): Map<Route["name"], string> {
 
 /** Whether a screen's own files put items into the toolbar. */
 function fills(component: string): boolean {
-  const path = new RegExp(`\\b${component}\\b[^;\\n]*"@/(screens/[\\w/-]+)"|const ${component} = lazy\\(\\(\\) => import\\("@/(screens/[\\w/-]+)"\\)`).exec(app);
+  const path = new RegExp(`\\b${component}\\b[^;\\n]*"@/(screens/[\\w/-]+)"|const ${component} = loadedLater\\(\\(\\) => import\\("@/(screens/[\\w/-]+)"\\)`).exec(app);
   const module = path?.[1] ?? path?.[2];
   if (!module) throw new Error(`no import of ${component}`);
   // A module that is a folder is its index: the folder's other screens are named beside it.

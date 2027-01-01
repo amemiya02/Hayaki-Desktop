@@ -20,11 +20,26 @@
         // The window material found on the last run (see src/lib/useAppearance.ts).
         const material = localStorage.getItem("hayaki.material");
         if (material) r.dataset.material = material;
+        // The frame in #root, with the sidebar as it was left (see src/lib/prefs.ts). Only the main window has one.
+        const width = Number.isFinite(s.sidebarWidth) ? Math.round(Math.min(380, Math.max(200, s.sidebarWidth))) : 248;
+        r.style.setProperty("--boot-sidebar", s.sidebarCollapsed || s.sidebarWidth === 0 ? "0px" : `${width}px`);
+        r.toggleAttribute("data-no-boot-frame", new URLSearchParams(location.search).has("window"));
       } catch {}
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- `BootFrame` of src/App.tsx, which takes its place. -->
+    <div id="root">
+      <div data-boot-frame="" class="flex h-full">
+        <div class="w-[var(--boot-sidebar,248px)] shrink-0 overflow-hidden">
+          <div data-tauri-drag-region="true" class="h-full border-e border-line bg-sidebar-surface"></div>
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col bg-bg">
+          <div data-tauri-drag-region="true" class="h-[52px] shrink-0 border-b border-line"></div>
+          <div class="min-h-0 flex-1"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

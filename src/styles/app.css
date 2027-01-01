@@ -500,6 +500,11 @@
     cursor: default;
   }
 
+  /* The frame that index.html draws before the app is there belongs to the main window alone. */
+  :root[data-no-boot-frame] [data-boot-frame] {
+    display: none;
+  }
+
   /* Strict kinsoku keeps closing punctuation off the start of a line. */
   :lang(zh),
   :lang(ja) {

@@ -559,7 +559,7 @@ On macOS the toolbar is the title row: the title bar is an overlay with the traf
 
 Spacing follows a 4px grid (`--spacing`, in pixels, so `h-7` is 28px whatever the root font): 4 and 8px inside controls, 10px sidebar insets, 12px row padding, 16px in the Inspector, 20px panel and dialog padding, 24px gutters in Decks, Statistics and Settings, 32px on pages. Row heights are fixed per role, from 28px sidebar rows and toolbar items to 56px profile rows; the study answer band is 56px, at most 660px wide.
 
-Views cut: an area swaps its content at once and nothing rises in. A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons.
+Views cut: an area swaps its content at once and nothing rises in. A load shows nothing for 500ms, then a small spinner in place (`LateSpinner`); there are no skeletons. The window's frame (sidebar ground, toolbar line) is there from the first paint; what is in it arrives in place. The larger screens load quietly after the start, so the first visit cuts like every other.
 
 ### Named Rules
 **The 520 Rule.** The Today bar is the whole day: studied, new, learning, due, in one order and colours, each as long as its share. It is never wider than 520px.
