@@ -49,6 +49,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { ToolbarButton, ToolbarDivider, ToolbarGroup } from "@/components/toolbar";
 import {
   Button,
   cn,
@@ -68,7 +69,7 @@ import {
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { BrowserColumns_Sorting, type SortOrderSchema } from "@/lib/anki/proto/anki/search_pb";
-import { isMacPlatform, withChord } from "@/lib/chord";
+import { withChord } from "@/lib/chord";
 import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -79,7 +80,7 @@ import { openCardInfo } from "@/screens/card-info";
 import { openFilteredDeck } from "@/screens/filtered";
 import { useExport } from "@/shell/ExportDialog";
 import { popupMenu, type NativeItem } from "@/shell/native-menu";
-import { ToolbarItems, useToolbarSubtitle } from "@/shell/toolbar-slot";
+import { ToolbarItems, usePageTitle } from "@/shell/toolbar-slot";
 
 import { fetchCurrentState, isBuried, isSuspended, noteIdsFor, useBrowseActions, useCurrentState, type CurrentState } from "./actions";
 import {
@@ -106,7 +107,6 @@ import { foundNothingOut, idSearch, parsable, plainLabel, type NodeInit } from "
 import { emptySelection, intersect, invertSelection, moveCursor, orderedSelection, selectAll, type Selection } from "./selection";
 import { defaultWidth, EDITOR_MIN, INSPECTOR_DEFAULT, inspectorWidthFor, useBrowseCurrent, useBrowseLayout } from "./store";
 import { Table, type TableHandle } from "./Table";
-import { ToolIconButton } from "./toolbar";
 
 type Order = MessageInitShape<typeof SortOrderSchema>;
 
@@ -162,7 +162,8 @@ const ZOOM = new Set<ActionId>(["zoomIn", "zoomOut", "zoomReset"]);
 /** In the app the table's context menu is the system's; in a plain browser (tests, previews) the page draws it. */
 const nativeMenus = isTauri();
 
-export function BrowseScreen({ search }: { search?: string }) {
+/** `find`: the search field has the focus first, for ⌘F on a page without a search. */
+export function BrowseScreen({ search, find }: { search?: string; find?: boolean }) {
   const inspectorOpen = useBrowseLayout((s) => s.inspectorOpen);
   const setInspectorOpen = useBrowseLayout((s) => s.setInspectorOpen);
   const inspectorWidth = useBrowseLayout((s) => s.inspectorWidth);
@@ -283,13 +284,14 @@ export function BrowseScreen({ search }: { search?: string }) {
         state.current.mode = m;
         state.current.sort = s;
         await runSearch(query, { mode: m, sort: s });
-        table.current?.focus();
+        if (find) searchField.current?.focus();
+        else table.current?.focus();
       } catch (error) {
         setSearchError(errorMessage(error));
         setIds([]);
       }
     })();
-  }, [allColumns, activate, runSearch, search, attempt]);
+  }, [allColumns, activate, runSearch, search, find, attempt]);
 
   // A search sent from the app sidebar, the toolbar or another screen, applied in place.
   const lastProp = useRef(search);
@@ -868,7 +870,7 @@ export function BrowseScreen({ search }: { search?: string }) {
   const subtitle = useRef<string | null>(null);
   if (ids && mode) subtitle.current = selection.selected.size > 1 ? `${shown} · ${tb("selected", { count: selection.selected.size })}` : shown;
   const unknown = foundNothingOut(searchError, ids);
-  useToolbarSubtitle(unknown ? null : subtitle.current);
+  usePageTitle({ subtitle: unknown ? null : subtitle.current });
 
   const empty = (
     <div className="max-w-[420px] text-center">
@@ -887,68 +889,66 @@ export function BrowseScreen({ search }: { search?: string }) {
   );
 
   // A narrow toolbar keeps its buttons and the count under the title whole: Suspend and Delete are then in More only,
-  // and the search field gets what the rest leaves.
+  // and the dividers go. The search field gets what the rest leaves.
   const narrow = bodyWidth > 0 && bodyWidth < 780;
-  // Windows and Linux end the toolbar with the window's ⋯, which there takes the room of the dividers.
-  const divider = (!narrow || isMacPlatform()) && <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />;
+  const divider = !narrow && <ToolbarDivider />;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ToolbarItems>
-        <div className="flex min-w-0 items-center gap-1">
-          <form
-            role="search"
-            className="relative w-[240px] min-w-[140px] shrink"
-            style={narrow ? { width: Math.min(240, bodyWidth - 490) } : undefined}
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitSearch(text);
+        <form
+          role="search"
+          className="relative w-[240px] min-w-[140px] shrink-[9999]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitSearch(text);
+          }}
+        >
+          <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+          <TextField
+            ref={searchField}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                table.current?.focus();
+              }
             }}
-          >
-            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-            <TextField
-              ref={searchField}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  table.current?.focus();
-                }
-              }}
-              placeholder={tr("browsing-search-bar-hint")}
-              aria-label={tr("actions-search")}
-              title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
-              aria-invalid={!!searchError}
-              aria-describedby={searchError ? "browse-search-error" : undefined}
-              spellCheck={false}
-              className="h-7 rounded-[7px] ps-7 pe-7"
-            />
-            <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
-          </form>
-          <Segmented
-            label={tr("browsing-toggle-showing-cards-notes")}
-            size="sm"
-            className="ms-1"
-            value={mode ?? "cards"}
-            onChange={(m) => void switchMode(m)}
-            options={[
-              { value: "cards", label: tr("browsing-cards"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
-              { value: "notes", label: tr("browsing-notes"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
-            ]}
+            placeholder={tr("browsing-search-bar-hint")}
+            aria-label={tr("actions-search")}
+            title={text || withChord(tr("actions-search"), keyLabel("focusSearch"))}
+            aria-invalid={!!searchError}
+            aria-describedby={searchError ? "browse-search-error" : undefined}
+            spellCheck={false}
+            className="h-7 rounded-[7px] ps-7 pe-7"
           />
-          {divider}
-          <ToolIconButton label={actionLabel("changeDeck")} keys={keyLabel("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
+          <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
+        </form>
+        <Segmented
+          label={tr("browsing-toggle-showing-cards-notes")}
+          size="sm"
+          className="shrink-0"
+          value={mode ?? "cards"}
+          onChange={(m) => void switchMode(m)}
+          options={[
+            { value: "cards", label: tr("browsing-cards"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
+            { value: "notes", label: tr("browsing-notes"), title: withChord(tr("browsing-toggle-showing-cards-notes"), keyLabel("toggleMode")) },
+          ]}
+        />
+        {divider}
+        <ToolbarGroup>
+          <ToolbarButton iconOnly label={actionLabel("changeDeck")} keys={keyLabel("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
             <FolderInput />
-          </ToolIconButton>
-          <ToolIconButton label={actionLabel("addTags")} keys={keyLabel("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
+          </ToolbarButton>
+          <ToolbarButton iconOnly label={actionLabel("addTags")} keys={keyLabel("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
             <Tag />
-          </ToolIconButton>
+          </ToolbarButton>
           <Menu>
             <MenuTrigger asChild disabled={!hasSelection}>
-              <ToolIconButton label={tr("browsing-flag")} disabled={!hasSelection}>
+              <ToolbarButton iconOnly label={tr("browsing-flag")} disabled={!hasSelection}>
                 {flag ? flagIcon(flag) : <Flag />}
-              </ToolIconButton>
+              </ToolbarButton>
             </MenuTrigger>
             <MenuContent sideOffset={8}>
               <MenuLabel>{tr("browsing-flag")}</MenuLabel>
@@ -966,7 +966,8 @@ export function BrowseScreen({ search }: { search?: string }) {
           </Menu>
           {!narrow && (
             <>
-              <ToolIconButton
+              <ToolbarButton
+                iconOnly
                 label={actionLabel("toggleSuspend")}
                 keys={keyLabel("toggleSuspend")}
                 aria-pressed={isSuspended(card)}
@@ -974,30 +975,32 @@ export function BrowseScreen({ search }: { search?: string }) {
                 onClick={() => runAction("toggleSuspend")}
               >
                 <CirclePause />
-              </ToolIconButton>
-              <ToolIconButton label={actionLabel("delete")} keys={keyLabel("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
+              </ToolbarButton>
+              <ToolbarButton iconOnly label={actionLabel("delete")} keys={keyLabel("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
                 <Trash2 />
-              </ToolIconButton>
+              </ToolbarButton>
             </>
           )}
           <Menu>
             <MenuTrigger asChild>
-              <ToolIconButton label={t("study.more")}>
+              <ToolbarButton iconOnly label={t("study.more")}>
                 <MoreHorizontal />
-              </ToolIconButton>
+              </ToolbarButton>
             </MenuTrigger>
             {moreMenu}
           </Menu>
-          {divider}
-          <ToolIconButton
-            label={inspectorOpen ? tb("hideInspector") : tb("showInspector")}
-            keys={keyLabel("toggleInspector")}
-            aria-pressed={inspectorOpen}
-            onClick={() => runAction("toggleInspector")}
-          >
-            <PanelRight />
-          </ToolIconButton>
-        </div>
+        </ToolbarGroup>
+        {divider}
+        <ToolbarButton
+          iconOnly
+          label={inspectorOpen ? tb("hideInspector") : tb("showInspector")}
+          keys={keyLabel("toggleInspector")}
+          aria-expanded={inspectorOpen}
+          aria-controls="browse-inspector"
+          onClick={() => runAction("toggleInspector")}
+        >
+          <PanelRight />
+        </ToolbarButton>
       </ToolbarItems>
 
       <ScopeBar search={active ?? ""} onClause={(kind, node) => void applyClause(kind, node)} onSave={() => setSaving(true)} flagLabels={flagLabels} view={viewMenu} />
@@ -1065,7 +1068,7 @@ export function BrowseScreen({ search }: { search?: string }) {
               />
             </div>
 
-            <aside ref={editorPane} aria-label={trLabel("qt-accel-note")} className="shrink-0 overflow-hidden bg-bg" style={editorStyle}>
+            <aside ref={editorPane} id="browse-inspector" aria-label={trLabel("qt-accel-note")} className="shrink-0 overflow-hidden bg-bg" style={editorStyle}>
               <NoteInspector
                 row={single}
                 noteId={editorNoteId}

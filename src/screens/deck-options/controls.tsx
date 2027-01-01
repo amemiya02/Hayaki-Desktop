@@ -8,7 +8,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { cn, IconButton, PopoverContent, Segmented, TextField, Tooltip } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
-import { tr } from "@/lib/i18n";
+import { t, tr } from "@/lib/i18n";
 import { td } from "@/lib/strings/deck-options";
 
 import { matchesFilter } from "./filter";
@@ -122,8 +122,8 @@ export function ChangedMark() {
   return (
     <span
       role="img"
-      aria-label={td("unsaved")}
-      title={td("unsaved")}
+      aria-label={t("common.edited")}
+      title={t("common.edited")}
       className="absolute -start-[11px] top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-accent"
     />
   );

@@ -3,54 +3,51 @@
 
 /**
  * The main window has one unified toolbar (DESIGN.md › Navigation). The
- * shell draws its leading part (sidebar toggle, title, subtitle); each area
- * puts its own trailing items into it with `<ToolbarItems>`, and may set a
- * subtitle such as Browse's "1 204 Cards".
+ * shell draws its leading part: the sidebar toggle, Back, and what the page is
+ * headed by, which the page says with `usePageTitle`. The areas and pages in
+ * `toolbar-routes.ts` put their own items after it with `<ToolbarItems>`.
  */
-import { useEffect, type ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
+
+export interface PageTitle {
+  /** What the page is about, such as a Deck or a file. Without it the toolbar names the area. */
+  title?: string;
+  /** What kind of page it is, or a count, such as Browse's "1 204 Cards". */
+  subtitle?: string | null;
+  /** There are changes that are not saved: the toolbar says so in the subtitle's place. */
+  edited?: boolean;
+}
 
 interface ToolbarSlot {
   /** The element the trailing items render into; null while the toolbar is folded away (Focus). */
   element: HTMLElement | null;
-  subtitle: string | null;
-  /** How many screens currently supply items: the shell's default items show only at zero. */
-  owners: number;
+  page: PageTitle;
   setElement(element: HTMLElement | null): void;
-  setSubtitle(subtitle: string | null): void;
-  claim(): () => void;
 }
+
+const NOTHING: PageTitle = {};
 
 export const useToolbarSlot = create<ToolbarSlot>((set) => ({
   element: null,
-  subtitle: null,
-  owners: 0,
+  page: NOTHING,
   setElement: (element) => set({ element }),
-  setSubtitle: (subtitle) => set({ subtitle }),
-  claim() {
-    set((s) => ({ owners: s.owners + 1 }));
-    return () => set((s) => ({ owners: Math.max(0, s.owners - 1) }));
-  },
 }));
 
-/**
- * Renders the area's toolbar items at the trailing end of the window toolbar.
- * While any screen renders it, the shell's default items (Add, New, Search,
- * Study) step aside.
- */
+/** Renders the items of an area or page at the trailing end of the window toolbar, as items of its one row. */
 export function ToolbarItems({ children }: { children: ReactNode }) {
   const element = useToolbarSlot((s) => s.element);
-  useEffect(() => useToolbarSlot.getState().claim(), []);
   return element ? createPortal(children, element) : null;
 }
 
-/** Sets the toolbar subtitle while the calling screen is shown. */
-export function useToolbarSubtitle(subtitle: string | null): void {
-  useEffect(() => {
-    useToolbarSlot.getState().setSubtitle(subtitle);
+/** Heads the toolbar while the calling screen is shown. It is there in the first frame of the screen, and goes with it. */
+export function usePageTitle({ title, subtitle, edited }: PageTitle): void {
+  useLayoutEffect(() => {
+    const page = { title, subtitle, edited };
+    useToolbarSlot.setState({ page });
     return () => {
-      if (useToolbarSlot.getState().subtitle === subtitle) useToolbarSlot.getState().setSubtitle(null);
+      if (useToolbarSlot.getState().page === page) useToolbarSlot.setState({ page: NOTHING });
     };
-  }, [subtitle]);
+  }, [title, subtitle, edited]);
 }

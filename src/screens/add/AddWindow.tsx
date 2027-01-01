@@ -15,6 +15,7 @@ import { ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { confirm } from "@/components/confirm";
+import { ToolbarButton } from "@/components/toolbar";
 import { isComposing } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -26,7 +27,7 @@ import { restoreFrame, trackFrame } from "@/shell/window-frame";
 import { AddScreen } from "./AddScreen";
 import { queueAddRequest } from "./prefill";
 import { parseId, receiveAddRequests, type AddPreset, type AddRequest } from "./requests";
-import { ToolbarButton, ToolbarSpace, WindowToolbar } from "./toolbar";
+import { ToolbarSpace, WindowToolbar } from "./toolbar";
 
 /** A slow start never leaves the window invisible for longer than this. */
 const SHOW_AT_LATEST_MS = 1500;
@@ -212,7 +213,7 @@ export function AddWindow() {
       {route.name === "image-occlusion" && (
         <div className="flex min-h-0 flex-1 flex-col">
           <WindowToolbar>
-            <ToolbarButton label={ts("back")} keys="Ctrl+[" onClick={() => useNav.getState().back()}>
+            <ToolbarButton iconOnly label={ts("back")} keys="Ctrl+[" onClick={() => useNav.getState().back()}>
               <ChevronLeft />
             </ToolbarButton>
             <h1 data-tauri-drag-region className="min-w-0 truncate px-1 text-title font-semibold text-ink">

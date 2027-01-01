@@ -273,7 +273,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
             dirty && (
               <>
                 <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                {td("unsaved")}
+                {t("common.edited")}
               </>
             )
           )}

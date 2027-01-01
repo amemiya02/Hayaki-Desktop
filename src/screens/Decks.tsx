@@ -8,11 +8,12 @@
  * Anki's overview keys act on the selection: S C O B T R E U.
  */
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Download, Filter, FolderPlus, Play, Plus, RefreshCw } from "lucide-react";
+import { Check, ChevronRight, Download, Filter, FolderPlus, PanelRight, Play, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
+import { ToolbarButton } from "@/components/toolbar";
 import { Button, cn, LateSpinner, LoadError, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
@@ -38,7 +39,7 @@ import { emptyFilteredDeck, openCustomStudy, openFilteredDeck, rebuildFilteredDe
 import { useExport } from "@/shell/ExportDialog";
 import { popupMenu, type NativeItem } from "@/shell/native-menu";
 import { inspectorVisible, useShell } from "@/shell/shell-state";
-import { SyncButton, ToolbarButton, ToolbarMenuButton, ToolbarSearch } from "@/shell/toolbar-parts";
+import { SyncButton, ToolbarMenuButton, ToolbarSearch } from "@/shell/toolbar-parts";
 import { ToolbarItems } from "@/shell/toolbar-slot";
 import { openAddWindow } from "@/shell/window-bridge";
 
@@ -292,7 +293,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
   if (!node) {
     return (
-      <aside aria-label={td("inspector")} className="flex h-full items-center justify-center border-s border-line bg-surface-2 p-6 text-center text-control text-ink-3">
+      <aside id="deck-inspector" aria-label={td("inspector")} className="flex h-full items-center justify-center border-s border-line bg-surface-2 p-6 text-center text-control text-ink-3">
         {td("nothingSelected")}
       </aside>
     );
@@ -309,7 +310,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
   ];
 
   return (
-    <aside aria-label={td("inspector")} className="flex h-full min-h-0 flex-col overflow-y-auto border-s border-line bg-surface-2 px-4 pb-5 pt-4">
+    <aside id="deck-inspector" aria-label={td("inspector")} className="flex h-full min-h-0 flex-col overflow-y-auto border-s border-line bg-surface-2 px-4 pb-5 pt-4">
       {parts.length > 1 && <p className="break-words text-caption text-ink-3">{parts.slice(0, -1).join(" › ")}</p>}
       <h2 className="mt-0.5 text-[17px] font-semibold leading-snug text-ink text-balance">{parts[parts.length - 1]}</h2>
 
@@ -375,8 +376,11 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
 
 /* ------------------------------ Toolbar ------------------------------ */
 
-/** `study`: the Deck its Study button opens; none while the Inspector shows its own Study Now, or without Decks. */
-function DecksToolbar({ study }: { study?: DeckTreeNode }) {
+/**
+ * `study`: the Deck its Study button opens; none while the Inspector shows its own Study Now, or without Decks.
+ * `inspector`: whether the Inspector is shown; without Decks there is none.
+ */
+function DecksToolbar({ study, inspector }: { study?: DeckTreeNode; inspector?: boolean }) {
   const go = useNav((s) => s.go);
   const due = study ? dueOf(study) : 0;
   return (
@@ -402,12 +406,27 @@ function DecksToolbar({ study }: { study?: DeckTreeNode }) {
         <ToolbarButton
           prominent
           disabled={due === 0}
-          label={due > 0 ? `${ts("studyDeck", { deck: leafName(study.name) })} (S)` : undefined}
+          label={due > 0 ? ts("studyDeck", { deck: leafName(study.name) }) : undefined}
+          keys={due > 0 ? "S" : undefined}
           onClick={() => go({ name: "study", deckId: study.deckId })}
-          className="min-w-0 max-w-[240px] shrink"
+          className="min-w-0 max-w-[264px] shrink"
         >
           <Play />
           {due > 0 ? <DeckPhrase text={ts("studyDeck")} deck={leafName(study.name)} /> : <span className="truncate">{ts("nothingDue")}</span>}
+        </ToolbarButton>
+      )}
+      {inspector !== undefined && (
+        <ToolbarButton
+          iconOnly
+          label={inspector ? ts("hideInspector") : ts("showInspector")}
+          keys="Ctrl+Alt+I"
+          aria-expanded={inspector}
+          aria-controls="deck-inspector"
+          // The narrowest window has no room for the Inspector, and the name of the Deck to study needs that of its button.
+          className={cn(!inspector && "@max-[700px]/toolbar:hidden")}
+          onClick={() => useShell.getState().toggleInspector(inspector)}
+        >
+          <PanelRight />
         </ToolbarButton>
       )}
     </ToolbarItems>
@@ -669,7 +688,7 @@ export function DecksScreen({ initialDeckId }: { initialDeckId?: bigint } = {}) 
 
   return (
     <Frame inspector={showInspector && <Inspector node={selected} congrats={congrats} onUnbury={unbury.request} />}>
-      <DecksToolbar study={showInspector ? undefined : selected} />
+      <DecksToolbar study={showInspector ? undefined : selected} inspector={showInspector} />
       <div data-drag-scroll className="min-h-0 overflow-y-auto">
         <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-6 pb-10 pt-4">
           <TodayStrip tree={tree} />

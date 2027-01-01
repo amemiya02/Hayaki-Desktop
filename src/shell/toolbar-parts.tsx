@@ -2,16 +2,16 @@
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
 /**
- * Controls of the unified toolbar (DESIGN.md › Buttons): plain
- * 28 px buttons that fill on hover, one prominent action per area, and the
- * search field that leads to Browse.
+ * Items of the main window's toolbar that more than one area has: Sync, the
+ * search field that leads to Browse, Back, and a button whose menu is the
+ * system's. The buttons themselves are in `components/toolbar.tsx`.
  */
 import { ChevronDown, ChevronLeft, RefreshCw, Search } from "lucide-react";
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Keys } from "@/components/keys";
-import { cn, TextField, Tooltip } from "@/components/ui";
-import { ariaChord } from "@/lib/chord";
+import { ToolbarButton } from "@/components/toolbar";
+import { TextField } from "@/components/ui";
 import { isTyping } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -21,42 +21,6 @@ import { useSync } from "@/lib/sync";
 import { popupMenu, type NativeItem } from "./native-menu";
 import { useShell } from "./shell-state";
 import { SyncIndicator } from "./SyncIndicator";
-
-export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** The area's one prominent action (accent fill). */
-  prominent?: boolean;
-  /** Shown as the tooltip; also the accessible name of an icon-only button. */
-  label?: string;
-  keys?: string;
-  iconOnly?: boolean;
-}
-
-export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(function ToolbarButton(
-  { prominent, label, keys, iconOnly, className, children, type = "button", ...props },
-  ref,
-) {
-  const button = (
-    <button
-      ref={ref}
-      type={type}
-      aria-label={iconOnly ? label : undefined}
-      aria-keyshortcuts={ariaChord(keys)}
-      className={cn(
-        "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] text-control outline-none",
-        "transition-colors duration-[var(--dur-fast)] focus-visible:shadow-ring disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
-        iconOnly ? "w-8" : "px-2.5",
-        prominent
-          ? "bg-accent px-3 font-semibold text-on-accent hover:bg-accent-hover [&_svg]:text-on-accent"
-          : "text-ink hover:bg-selected-idle aria-expanded:bg-selected aria-pressed:bg-selected [&_svg]:text-ink-2",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-  return label ? <Tooltip content={label} keys={keys}>{button}</Tooltip> : button;
-});
 
 /** A toolbar pull-down button whose menu is the system's. */
 export function ToolbarMenuButton({ label, items, children, iconOnly }: { label: string; items: () => NativeItem[]; children: ReactNode; iconOnly?: boolean }) {
@@ -75,7 +39,7 @@ export function ToolbarMenuButton({ label, items, children, iconOnly }: { label:
       }}
     >
       {children}
-      {!iconOnly && <ChevronDown className="!size-3 -me-0.5 !text-ink-3" />}
+      {!iconOnly && <ChevronDown className="-me-0.5 size-3! text-ink-3!" />}
     </ToolbarButton>
   );
 }
@@ -114,7 +78,7 @@ export function ToolbarSearch() {
   return (
     <form
       role="search"
-      // Gives way before anything beside it, such as the Study button's Deck name.
+      // Gives way before anything beside it, such as the title or the Study button's Deck name.
       className="relative w-[220px] min-w-[140px] shrink-[9999]"
       onSubmit={(e) => {
         e.preventDefault();
@@ -142,7 +106,7 @@ export function ToolbarSearch() {
 export function BackButton() {
   const back = useNav((s) => s.back);
   return (
-    <ToolbarButton iconOnly label={ts("back")} keys="Ctrl+[" onClick={back}>
+    <ToolbarButton iconOnly label={ts("back")} keys="Ctrl+[" className="@max-[700px]/toolbar:w-8" onClick={back}>
       <ChevronLeft className="rtl:rotate-180" />
     </ToolbarButton>
   );

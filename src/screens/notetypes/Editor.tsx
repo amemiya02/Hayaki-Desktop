@@ -190,7 +190,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
             dirty && (
               <>
                 <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                <span className="truncate">{tn("unsaved")}</span>
+                <span className="truncate">{t("common.edited")}</span>
                 {fullSync && (
                   <span className="ml-2 flex min-w-0 items-center gap-1.5 text-ink-3">
                     <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />

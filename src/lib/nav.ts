@@ -8,7 +8,8 @@ export type Route =
   | { name: "deck"; deckId: bigint }
   | { name: "deck-options"; deckId: bigint }
   | { name: "study"; deckId: bigint | null }
-  | { name: "browse"; search?: string }
+  /** `find`: its search field has the focus first, rather than its list. */
+  | { name: "browse"; search?: string; find?: true }
   | { name: "stats"; deckId?: bigint }
   | { name: "add" }
   | { name: "settings" }

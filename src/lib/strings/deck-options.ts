@@ -9,7 +9,6 @@ export const td = makeStrings({
   en: {
     preset: "Preset",
     presetActions: "Preset actions",
-    unsaved: "Unsaved changes",
     saved: "Options saved.",
     saving: "Saving",
     loadFailed: "The options for this Deck could not be loaded.",
@@ -29,7 +28,6 @@ export const td = makeStrings({
   zh: {
     preset: "预设",
     presetActions: "预设操作",
-    unsaved: "有未保存的更改",
     saved: "选项已保存。",
     saving: "正在保存",
     loadFailed: "无法加载此牌组的选项。",
@@ -49,7 +47,6 @@ export const td = makeStrings({
   ja: {
     preset: "プリセット",
     presetActions: "プリセットの操作",
-    unsaved: "未保存の変更があります",
     saved: "オプションを保存しました。",
     saving: "保存中",
     loadFailed: "このデッキのオプションを読み込めませんでした。",

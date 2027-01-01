@@ -3,15 +3,16 @@
 
 /**
  * The Add window's toolbar (DESIGN.md › Layout): a 52 px band that
- * moves the window, with 28 px ghost buttons and the Note Type and Deck
- * pop-ups. The band leaves room for the macOS traffic lights.
+ * moves the window, and the Note Type and Deck pop-ups in it. The band leaves
+ * room for the macOS traffic lights.
  */
 import { Command } from "cmdk";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Popover } from "radix-ui";
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { ChooserItem } from "@/components/editor/Chooser";
+import { PopUpButton } from "@/components/toolbar";
 import { cn, menuRowClass, menuSeparatorClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
 import { ariaChord } from "@/lib/chord";
 import { te } from "@/lib/strings/editor";
@@ -31,27 +32,6 @@ export function WindowToolbar({ children }: { children: ReactNode }) {
 export function ToolbarSpace() {
   return <div data-tauri-drag-region className="h-full min-w-2 flex-1" />;
 }
-
-export const toolbarButtonClass =
-  "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-1.5 text-control text-ink-2 select-none " +
-  "transition-colors duration-[80ms] hover:bg-selected-idle hover:text-ink " +
-  "aria-pressed:bg-selected aria-pressed:text-ink data-[state=open]:bg-selected data-[state=open]:text-ink " +
-  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
-
-/** A ghost toolbar button; its label is its tooltip and accessible name. */
-export const ToolbarButton = forwardRef<
-  HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { label: string; keys?: string; showLabel?: boolean }
->(function ToolbarButton({ label, keys, showLabel, className, children, type = "button", ...props }, ref) {
-  return (
-    <Tooltip content={label} keys={keys}>
-      <button ref={ref} type={type} aria-label={label} aria-keyshortcuts={ariaChord(keys)} className={cn(toolbarButtonClass, showLabel && "px-2", className)} {...props}>
-        {children}
-        {showLabel && <span>{label}</span>}
-      </button>
-    </Tooltip>
-  );
-});
 
 function ItemName({ name, hierarchical }: { name: string; hierarchical?: boolean }) {
   if (!hierarchical || !name.includes("::")) return <span className="truncate">{name}</span>;
@@ -107,18 +87,13 @@ export function ToolbarChooser({
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Tooltip content={label} keys={keys}>
         <Popover.Trigger asChild>
-          <button
-            type="button"
+          <PopUpButton
+            label={label}
+            value={current ? <ItemName name={current.name} hierarchical={hierarchical} /> : "—"}
             aria-keyshortcuts={ariaChord(keys)}
             aria-label={current ? `${label}: ${current.name}` : label}
-            className={cn(toolbarButtonClass, "min-w-0 shrink justify-start px-2", className)}
-          >
-            <span className="shrink-0 text-ink-3">{label}</span>
-            <span className="min-w-0 truncate font-medium text-ink">
-              {current ? <ItemName name={current.name} hierarchical={hierarchical} /> : "—"}
-            </span>
-            <ChevronDown aria-hidden className="!size-3.5 text-ink-3" />
-          </button>
+            className={cn("shrink", className)}
+          />
         </Popover.Trigger>
       </Tooltip>
       <PopoverContent

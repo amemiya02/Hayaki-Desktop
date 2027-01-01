@@ -270,11 +270,11 @@ components:
   toolbar-button:
     textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.control-sm}"
     padding: "0 10px"
     height: "28px"
   toolbar-button-hover:
-    backgroundColor: "{colors.selected-idle}"
+    backgroundColor: "{colors.hover}"
   toolbar-button-pressed:
     backgroundColor: "{colors.selected}"
   toolbar-button-prominent:
@@ -494,7 +494,7 @@ One Theme accent for actions and focus, over cool neutrals that never take its h
 ### Neutral
 - **Ground** (`bg`, `surface`, `raised`): one white for the window and its lists in Light; `bg-dark` with `raised-dark` popovers in Dark; true black in Black. Lists sit on the window without a container.
 - **Recessed** (`surface-2`, `surface-3`): the Inspector, the study strip, Show Answer, settings groups, the Add window's toolbar, Browse's table header, the toolbar search field and Kbd keys; `surface-3` for the Segmented track and stepper hovers.
-- **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key; it is also the toolbar's hover fill. **Highlight** (`highlight`): the row the pointer or the keys are on in a menu, a pop-up or a pick list, neutral in every Theme. **Hover / Press** (`hover`, `press`): see-through ink for plain controls on any ground.
+- **Selection** (`selected`, `selected-idle`): selected rows and pressed or open toolbar items, always with `ink` text. `selected-idle` takes over when the list loses focus or, through the `inactive:` variant (`data-inactive` on the root), when the window is not key. **Highlight** (`highlight`): the row the pointer or the keys are on in a menu, a pop-up or a pick list, neutral in every Theme. **Hover / Press** (`hover`, `press`): see-through ink for plain controls on any ground.
 - **Hairlines** (`line`, `line-strong`, `line-soft`): every border and the study progress track; `line-strong` on hover and as the off Switch track; `line-soft` (line at 60%) divides Browse rows, the profile list and the shortcuts sheet.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text; secondary text, intervals and icons; tertiary text, zero counts, column and group labels, key digits, the study progress fill and the studied part of the Today bar.
 - **Knob** (`knob`): the Switch knob while off; on, it is `on-accent`, so it stands on the accent in every Theme.
@@ -582,7 +582,7 @@ The work area is always opaque `bg`, and so are the Settings and Add windows; on
 - **Pop** (`shadow-pop`, values in the sidecar): page menus and popovers, tooltips, page dialogs, the command palette, the shortcuts sheet, editor tooltips and toasts. Notices: one line of 40px as wide as its words, at the bottom centre of the window, two at most. A longer one has two lines and then a `title`; only an error and work under way have an icon.
 - **Thumb** (`shadow-thumb`): the selected Segmented option and the Image Occlusion colour dot. Darker in Dark.
 - **Knob** (`shadow-knob`): the Switch knob.
-- **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger; Ring also marks focused toolbar buttons and the focused outline.
+- **Ring** (`shadow-ring`, 3px `accent-soft`) and **Ring Danger** (`shadow-ring-danger`, 3px danger at `--tint-halo`): field focus halos, with the border turning accent or danger.
 - **Ring Inset** (`shadow-ring-inset`, inset 2px accent): the focus ring inside rows, where an outline would be clipped; also Browse's current row and valid drop targets. **Ring Row** (`shadow-ring-row`, 1px): the same on a row already filled as selected.
 - **Leaving:** A closing layer is gone for keys, focus and clicks at once; only its picture fades, over 140ms, or 90ms for a tooltip. It does not when another layer opens in the same frame.
 - **Scrim** (`rgb(12 16 20 / 0.30)`, Dark `0.54`): behind page dialogs, the shortcuts sheet and the command palette, without blur.
@@ -608,7 +608,7 @@ Quiet and compact, native in proportion.
 - **Ghost:** `ink-2` text, no border; hover fills with `hover`, press with `press`, and both turn `ink`. It keeps `press` while its menu is open and wears `selected` while it is switched on.
 - **Danger:** `danger` fill with `on-danger` text; hover and press as the primary, from `danger`.
 - **Press / disabled:** A press answers at once and lets go over 90ms; nothing scales. Hover changes colours over 90ms (`--ease-standard`). Disabled is 45% opacity.
-- **Toolbar Button:** 28px, 8px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only); plain until hovered (`selected-idle`), `selected` while pressed or open. The prominent style is an accent fill with `on-accent` text at 600.
+- **Toolbar Button:** 28px, 7px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only, 28px in the narrowest window); plain until hovered (`hover`), `selected` while pressed or open. A button that shows or hides a panel stays plain; the panel is its state. The prominent style is an accent fill with `on-accent` text at 600 and its key in a cap. Groups are 6px apart, icon buttons within one 2px.
 - **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action, then its keys at 70% of the text colour, without brackets. The tooltip closes at the first key and never uses up Esc.
 - **Kbd:** an 18px `surface-2` key with a hairline and 11px `ink-3` text, one cap for a whole chord (`Keys`); inside a primary button it becomes `on-accent` at 18% with no border. In menus and beside Inspector actions the chord is plain 12px text. macOS writes the named keys with its signs (⎋, ␣, ⌫), Windows and Linux with the words on the keyboard.
 
@@ -634,7 +634,7 @@ Quiet and compact, native in proportion.
 - **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
 - **Segmented:** a `surface-3` track, 32px high, 3px inset, options with 5px corners (28px and 2px at `sm`, with 12px text), so it lines up with the fields and buttons beside it; `stretch` shares the full width. The selected option is a `thumb` with the Thumb shadow and moves without travel. Easy Days sets seven of them, one a day, whose options are bars filled as far as the day is; the level's name is below.
 - **Theme swatches** (Settings ▸ General): five to a row under their label, 64px tall, each a small window in the current Appearance: the Theme's canvas, a `surface` card with a line of ink, and its accent as a pill, over its name in 12px `ink-2`. The chosen one has a 2px accent ring at a 2px offset and its name in 600 `ink`. It is a radio group: a click or an arrow key applies the Theme at once, up and down move by a row.
-- **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px in toolbars, 26px with 6px corners in the scope bar; hover `selected-idle`, open `selected`.
+- **Pop-up Button:** a label in `ink-3`, the choice in 500 `ink` and a 12px chevron; 28px with 7px corners in toolbars, 26px with 6px corners in the scope bar; hover `hover`, open `selected`.
 
 ### Charts
 Statistics draws its own SVG. What is counted and how it is put into bars is Anki's; how it is shown follows these rules.
@@ -650,7 +650,7 @@ Statistics draws its own SVG. What is counted and how it is put into bars is Ank
 
 ### Navigation
 - **Sidebar:** a source list, 10px insets. The areas first: Decks (with the day's due total in 12px tabular `ink-3`), Browse, Statistics. Then groups under 11px / 600 `ink-3` labels: Searches (four fixed, then Anki's saved searches), Tags and Note Types (closed by default) and Plugins. Rows are 28px with 16px `ink-2` icons and 13px text; hover `sidebar-hover`, the selected row `selected`. A row below the areas opens Browse with its search and stays selected while Browse shows exactly that search. No Deck tree, and nothing at the bottom.
-- **Toolbar:** 52px on `bg` with a hairline bottom: the sidebar toggle, Back (⌘[) on pages, the 15px / 600 title and an optional 12px `ink-2` subtitle, then the area's items. Decks: Sync, + Add, New ▾, the search field and Study {Deck}, the prominent item ("Nothing due" and disabled when the selection has none). Browse: its search field, Cards | Notes, the selection's actions and the inspector toggle, with the shown count as the subtitle; under 780px wide Suspend and Delete are in More ▾ only, and on Windows and Linux the dividers go too, so that every button keeps its 28px and the count is whole. Statistics: the scope pop-up and the period.
+- **Toolbar:** 52px on `bg` with a hairline bottom: the sidebar toggle, Back (⌘[) on pages, the 15px / 600 title and an optional 12px `ink-2` subtitle, then the area's items. With the sidebar open the toggle's glyph stands on the content edge and the title over the Deck names. A page is headed by its subject (the Deck, the file, the Note Type), says what it is in the subtitle, and ends in its actions, the last one prominent with ⌘↩. No page has a header band or a footer of its own. Which areas and pages bring their own items is a list (`shell/toolbar-routes.ts`); the others have Sync and the search field. At least 24px stay free after the title: the search field gives way first, down to 140px, then a subject's name is cut, down to 96px. Decks: Sync, + Add, New ▾, the search field and Study {Deck}, the prominent item ("Nothing due" and disabled when the selection has none), then the Inspector's button, which the narrowest window leaves out. Browse: its search field, Cards | Notes, the selection's actions and the inspector toggle, with the shown count as the subtitle; under 780px wide Suspend and Delete are in More ▾ only and the dividers go, so that every button keeps at least its 28px and the count is whole. Statistics: the scope pop-up and the period.
 - **Menu bar:** `shell/menubar.tsx` builds Hayaki, File, Edit, View, Study, Card, Deck, Tools, Window and Help with Tauri's menu API in Anki's own words and rebuilds them as the area, the undo step and the current Deck change; Edit ▸ Undo names the action Anki would undo. Items that do not apply stay visible and disabled. Study and Card items send the screen its own key, so each key has one handler. Windows and Linux open the same menus from the toolbar's ⋯.
 - **Native menus:** `popupMenu()` (`shell/native-menu.ts`) has the system draw context menus (the outline, the sidebar, Browse's rows) and the toolbar's New ▾ and ⋯.
 - **Page menus:** some pop-ups are still Radix menus drawn by the page: Browse's scope bar with its View, Flag ▾ and More ▾, the Statistics scope, the study strip's Flag and More, Deck Options' section list, the profile row menu. `raised`, 10px corners, 4px inset, Pop, a 140ms pop-in from the corner of what opened it; 28px items with 6px corners and the `highlight` fill, 12px shortcuts in `ink-3`, 1px separators 8px from each side and 11px / 600 `ink-3` labels. A menu keeps 8px from the window's edges and scrolls when it is taller than the room. The check has the first 16px of every row in a menu that has one, then the icon, as macOS draws it. Choices that can be combined keep the menu open. Popovers are the same box, with 12px inside for a form or a text and 4px for a list, whose rows are the menu's.

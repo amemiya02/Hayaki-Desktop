@@ -13,6 +13,7 @@ import { BookmarkPlus, Columns3, Flag, FlagOff, Pencil, RotateCcw } from "lucide
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { PopUpButton, ToolbarButton } from "@/components/toolbar";
 import { cn, Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { SearchNode_CardState } from "@/lib/anki/proto/anki/search_pb";
@@ -23,7 +24,6 @@ import { FLAG_KEYS } from "./config";
 import { negated, nodes, type NodeInit } from "./search";
 import { clauseOf, OVERDUE, type ClauseKind } from "./scope";
 import { setFlagName } from "./sidebar-ops";
-import { PopUpButton, ToolIconButton } from "./toolbar";
 
 interface Props {
   /** The search the table shows, as the core writes it. */
@@ -239,7 +239,7 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
         onClick={onSave}
         aria-label={tr("browsing-sidebar-save-current-search")}
         title={tr("browsing-sidebar-save-current-search")}
-        className="ms-auto inline-flex h-[26px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 text-control text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-selected-idle hover:text-ink [&_svg]:size-4"
+        className="ms-auto inline-flex h-[26px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 text-control text-ink-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-ink active:bg-press [&_svg]:size-4"
       >
         <BookmarkPlus aria-hidden />
         <span className="hidden @[760px]:inline">{tr("browsing-sidebar-save-current-search")}</span>
@@ -247,9 +247,9 @@ export function ScopeBar({ search, onClause, onSave, flagLabels, view }: Props) 
 
       <Menu>
         <MenuTrigger asChild>
-          <ToolIconButton label={trLabel("qt-accel-view")} className="h-[26px] rounded-[6px]">
+          <ToolbarButton iconOnly label={trLabel("qt-accel-view")} className="h-[26px] rounded-[6px]">
             <Columns3 />
-          </ToolIconButton>
+          </ToolbarButton>
         </MenuTrigger>
         <MenuContent sideOffset={8}>{view}</MenuContent>
       </Menu>

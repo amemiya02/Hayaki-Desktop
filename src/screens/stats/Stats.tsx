@@ -9,6 +9,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Layers, Library, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { PopUpButton } from "@/components/toolbar";
 import { LateSpinner, LoadError, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, Segmented, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { deckSearch, isTyping } from "@/lib/dom";
@@ -17,7 +18,6 @@ import { trLabel, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
 import { ts } from "@/lib/strings/stats";
-import { PopUpButton } from "@/screens/browse/toolbar";
 import { ToolbarItems } from "@/shell/toolbar-slot";
 
 import { daysToRevlogRange, type GraphRange } from "./data";
@@ -185,60 +185,58 @@ export function StatsScreen({ deckId }: { deckId?: bigint }) {
     scope === "deck"
       ? { label: capitalize(tr("statistics-range-deck")), value: deckName ?? ts("currentDeck") }
       : scope === "collection"
-        ? { label: capitalize(tr("statistics-range-collection")), value: undefined }
+        ? { label: undefined, value: capitalize(tr("statistics-range-collection")) }
         : { label: tr("statistics-range-search"), value: custom };
 
   return (
     <div className="@container h-full overflow-y-auto">
       <ToolbarItems>
-        <div className="flex min-w-0 items-center gap-2">
-          {/* The first load has its spinner in the page. */}
-          <LateSpinner active={graphs.isFetching && !!data} />
-          <Menu>
-            <MenuTrigger asChild>
-              <PopUpButton title={search || undefined} label={scopeLabel.label} value={scopeLabel.value} />
-            </MenuTrigger>
-            <MenuContent sideOffset={8}>
-              <MenuLabel>{ts("scope")}</MenuLabel>
-              <MenuCheckItem checked={scope === "deck"} onSelect={() => setScope("deck")} icon={<Layers />}>
-                {deckName ?? ts("currentDeck")}
-              </MenuCheckItem>
-              <MenuCheckItem checked={scope === "collection"} onSelect={() => setScope("collection")} icon={<Library />}>
-                {capitalize(tr("statistics-range-collection"))}
-              </MenuCheckItem>
-              <MenuCheckItem checked={scope === "custom"} onSelect={() => setSearching(true)} icon={<Search />}>
-                {`${tr("statistics-range-search")}…`}
-              </MenuCheckItem>
-              {(decks ?? []).length > 0 && (
-                <>
-                  <MenuSeparator />
-                  <SubMenu label={trLabel("qt-misc-choose-deck")} icon={<Layers />}>
-                    <div className="max-h-[60vh] overflow-y-auto">
-                      {(decks ?? []).map((d) => {
-                        const parts = d.name.split("::");
-                        return (
-                          <MenuCheckItem
-                            key={String(d.id)}
-                            checked={scope === "deck" && d.id === selectedId}
-                            onSelect={() => {
-                              setChosenId(d.id);
-                              setScope("deck");
-                            }}
-                          >
-                            <span className="truncate" title={d.name} style={{ paddingInlineStart: (parts.length - 1) * 14 }}>
-                              {parts[parts.length - 1]}
-                            </span>
-                          </MenuCheckItem>
-                        );
-                      })}
-                    </div>
-                  </SubMenu>
-                </>
-              )}
-            </MenuContent>
-          </Menu>
-          <Segmented<GraphRange> label={ts("period")} size="sm" value={range} onChange={setRange} options={periods} />
-        </div>
+        {/* The first load has its spinner in the page. */}
+        <LateSpinner active={graphs.isFetching && !!data} />
+        <Menu>
+          <MenuTrigger asChild>
+            <PopUpButton className="shrink" title={search || undefined} label={scopeLabel.label} value={scopeLabel.value} />
+          </MenuTrigger>
+          <MenuContent sideOffset={8}>
+            <MenuLabel>{ts("scope")}</MenuLabel>
+            <MenuCheckItem checked={scope === "deck"} onSelect={() => setScope("deck")} icon={<Layers />}>
+              {deckName ?? ts("currentDeck")}
+            </MenuCheckItem>
+            <MenuCheckItem checked={scope === "collection"} onSelect={() => setScope("collection")} icon={<Library />}>
+              {capitalize(tr("statistics-range-collection"))}
+            </MenuCheckItem>
+            <MenuCheckItem checked={scope === "custom"} onSelect={() => setSearching(true)} icon={<Search />}>
+              {`${tr("statistics-range-search")}…`}
+            </MenuCheckItem>
+            {(decks ?? []).length > 0 && (
+              <>
+                <MenuSeparator />
+                <SubMenu label={trLabel("qt-misc-choose-deck")} icon={<Layers />}>
+                  <div className="max-h-[60vh] overflow-y-auto">
+                    {(decks ?? []).map((d) => {
+                      const parts = d.name.split("::");
+                      return (
+                        <MenuCheckItem
+                          key={String(d.id)}
+                          checked={scope === "deck" && d.id === selectedId}
+                          onSelect={() => {
+                            setChosenId(d.id);
+                            setScope("deck");
+                          }}
+                        >
+                          <span className="truncate" title={d.name} style={{ paddingInlineStart: (parts.length - 1) * 14 }}>
+                            {parts[parts.length - 1]}
+                          </span>
+                        </MenuCheckItem>
+                      );
+                    })}
+                  </div>
+                </SubMenu>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
+        <Segmented<GraphRange> label={ts("period")} size="sm" value={range} onChange={setRange} options={periods} />
       </ToolbarItems>
 
       {/* One column up to 960 px; two once the content area is 1280 px wide (DESIGN.md › Layout). */}

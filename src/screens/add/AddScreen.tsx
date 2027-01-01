@@ -18,12 +18,12 @@ import { checkMessage, CheckState, FieldsCheckNotice, useFieldsCheck } from "@/c
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
 import { isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
-import { Keys } from "@/components/keys";
+import { ToolbarButton } from "@/components/toolbar";
 import { Button, cn, Dialog, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
-import { ariaChord, isMacPlatform } from "@/lib/chord";
+import { isMacPlatform } from "@/lib/chord";
 import { errorMessage, isComposing } from "@/lib/dom";
 import { handledByPage } from "@/lib/handled-keys";
 import { localeCompare, t, tr } from "@/lib/i18n";
@@ -37,7 +37,7 @@ import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome, type Pressed } 
 import { useAddHistory } from "./history";
 import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
-import { ToolbarButton, ToolbarChooser, ToolbarSpace, WindowToolbar } from "./toolbar";
+import { ToolbarChooser, ToolbarSpace, WindowToolbar } from "./toolbar";
 
 /** How long the "Added to …" line stays (DESIGN.md › Layout). */
 const STATUS_MS = 4000;
@@ -647,6 +647,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         />
         <ToolbarSpace />
         <ToolbarButton
+          iconOnly
           label={tr("actions-preview")}
           keys="Ctrl+Shift+P"
           aria-pressed={panel.open && panel.tab === "preview"}
@@ -655,6 +656,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           <Eye />
         </ToolbarButton>
         <ToolbarButton
+          iconOnly
           label={tr("adding-history")}
           keys={HISTORY_CHORD}
           aria-pressed={panel.open && panel.tab === "history"}
@@ -662,23 +664,17 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         >
           <History />
         </ToolbarButton>
-        <Button
-          variant="primary"
-          size="sm"
-          className="ms-1.5 shrink-0 gap-1.5"
+        <ToolbarButton
+          prominent
+          keys="Ctrl+Enter"
+          className="ms-1.5"
           // Busy rather than disabled: a disabled button would drop the focus.
           disabled={!template || io}
-          aria-busy={adding}
-          aria-keyshortcuts={ariaChord("Ctrl+Enter")}
+          busy={adding}
           onClick={() => void adder.add()}
         >
           {tr("actions-add")}
-          {/* In the chord's place, so the toolbar does not move with every Add. */}
-          <span className="relative grid place-items-center">
-            <Keys keys="Ctrl+Enter" onAccent className={adding ? "invisible" : undefined} />
-            {adding && <Spinner className="absolute text-on-accent" />}
-          </span>
-        </Button>
+        </ToolbarButton>
       </WindowToolbar>
 
       <div ref={container} className="relative flex min-h-0 flex-1">

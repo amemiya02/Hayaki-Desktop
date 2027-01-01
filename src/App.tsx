@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboar
 import { toast } from "sonner";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ToolbarButton } from "@/components/toolbar";
 import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
 import { errorMessage, isTyping, popupOpen } from "@/lib/dom";
@@ -56,7 +57,8 @@ import { inspectorVisible, useShell } from "@/shell/shell-state";
 import { ShortcutsSheet } from "@/shell/ShortcutsSheet";
 import { Sidebar } from "@/shell/Sidebar";
 import { useSyncAction } from "@/shell/Sync";
-import { BackButton, SyncButton, ToolbarButton, ToolbarSearch } from "@/shell/toolbar-parts";
+import { BackButton, SyncButton, ToolbarSearch } from "@/shell/toolbar-parts";
+import { bringsToolbarItems, searchesInBrowse } from "@/shell/toolbar-routes";
 import { useToolbarSlot } from "@/shell/toolbar-slot";
 import { checkDatabase, checkMedia, emptyCards, ToolsHost } from "@/shell/Tools";
 import { closeSecondaryWindows, onMainMessage, openAddWindow, openSettingsWindow, shareStateAcrossWindows, type MainMessage } from "@/shell/window-bridge";
@@ -121,42 +123,54 @@ export function isSubpage(route: Route): boolean {
 function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
   const route = useNav((s) => s.route);
   const toggleSidebar = usePrefs((s) => s.toggleSidebar);
-  const subtitle = useToolbarSlot((s) => s.subtitle);
-  const owners = useToolbarSlot((s) => s.owners);
+  const { title, subtitle, edited } = useToolbarSlot((s) => s.page);
   const setElement = useToolbarSlot((s) => s.setElement);
 
   return (
     <header
       data-tauri-drag-region
       className={cn(
-        "flex h-[52px] shrink-0 items-center gap-1.5 border-b border-line bg-bg pe-3",
-        sidebarHidden ? "ps-[calc(var(--traffic-inset)+10px)]" : "ps-2.5",
+        "@container/toolbar flex h-[52px] shrink-0 items-center gap-1.5 border-b border-line bg-bg pe-3",
+        // Beside the sidebar the glyph of its button stands on the content's edge, and the title over the Deck names.
+        sidebarHidden ? "ps-[calc(var(--traffic-inset)+10px)]" : "ps-4",
       )}
     >
       <ToolbarButton
         iconOnly
         label={sidebarHidden ? ts("showSidebar") : ts("hideSidebar")}
         keys={MAC ? "Ctrl+Cmd+S" : "Ctrl+Alt+S"}
-        aria-pressed={!sidebarHidden}
+        aria-expanded={!sidebarHidden}
+        aria-controls="sidebar"
+        // Its glyph keeps its place above the content's edge.
+        className="@max-[700px]/toolbar:w-8"
         onClick={toggleSidebar}
       >
         <PanelLeft />
       </ToolbarButton>
       {isSubpage(route) && <BackButton />}
-      {/* The title takes the room the items leave, and never less than its own width: their search field gives way first. */}
-      <div data-tauri-drag-region className="flex min-w-min flex-1 flex-col justify-center ps-1.5">
-        <h1 data-tauri-drag-region className="max-w-[240px] truncate text-title font-semibold leading-[1.2] text-ink">
-          {routeTitle(route)}
+      {/* The title takes the room the items leave, 24px before the first of them. The search field gives way to it;
+          then the name of a page's subject is cut, down to 96px, while an area's keeps its own width. */}
+      <div data-tauri-drag-region className={cn("flex flex-col justify-center pe-[18px] ps-1.5", title ? "min-w-[120px] shrink-[99] grow" : "min-w-min flex-1")}>
+        <h1 data-tauri-drag-region title={title} className={cn("truncate text-title font-semibold leading-[1.2] text-ink", !title && "max-w-[240px]")}>
+          {title ?? routeTitle(route)}
         </h1>
-        {subtitle && (
-          <p data-tauri-drag-region title={subtitle} className="w-0 min-w-[max(100%,80px)] truncate text-caption leading-[1.25] text-ink-2">
-            {subtitle}
+        {(edited || subtitle) && (
+          <p
+            data-tauri-drag-region
+            title={edited ? undefined : (subtitle ?? undefined)}
+            // As wide as the title or 80px, whatever it says: a count that changes moves nothing. It may use 8px of the gap before it is cut.
+            className="flex w-0 min-w-[max(100%+8px,80px)] items-center gap-1.5 text-caption font-normal leading-[1.25] text-ink-2"
+          >
+            {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
+            <span data-tauri-drag-region className="truncate">
+              {edited ? t("common.edited") : subtitle}
+            </span>
           </p>
         )}
       </div>
-      {/* Each area's own items render here; with none, Sync and Search remain. */}
-      <div ref={setElement} className="flex min-w-0 items-center gap-1.5" />
-      {owners === 0 && (
+      {/* An area's own items render here, each an item of this row, so that they give way to the title in order. */}
+      <div ref={setElement} className="contents" />
+      {!bringsToolbarItems(route) && (
         <>
           <SyncButton />
           <ToolbarSearch />
@@ -202,7 +216,7 @@ function Screen({ route }: { route: Route }) {
     case "deck-options":
       return <DeckOptionsScreen deckId={route.deckId} />;
     case "browse":
-      return <BrowseScreen search={route.search} />;
+      return <BrowseScreen search={route.search} find={route.find} />;
     case "stats":
       return <StatsScreen deckId={route.deckId} />;
     case "notetypes":
@@ -371,6 +385,7 @@ function useGlobalShortcuts() {
         else if (e.shiftKey && key === "p") void useApp.getState().switchProfile();
         else if (e.shiftKey && key === "n") go({ name: "notetypes" });
         else if (!e.shiftKey && key === "e") useExport.getState().show();
+        else if (!e.shiftKey && key === "f" && !(e.ctrlKey && e.metaKey) && searchesInBrowse(route)) go({ name: "browse", find: true });
         else handled = false;
         if (handled) e.preventDefault();
         return;
@@ -519,7 +534,7 @@ function Workspace() {
 
   return (
     <div className="relative grid h-full" style={{ gridTemplateColumns: `${hidden ? 0 : width}px minmax(0,1fr)`, gridTemplateRows: "minmax(0,1fr)" }}>
-      <aside aria-hidden={hidden} inert={hidden} className={cn("min-w-0 overflow-hidden border-e border-line", hidden && "invisible")}>
+      <aside id="sidebar" aria-hidden={hidden} inert={hidden} className={cn("min-w-0 overflow-hidden border-e border-line", hidden && "invisible")}>
         <div className="h-full" style={{ width }}>
           <Sidebar />
         </div>
