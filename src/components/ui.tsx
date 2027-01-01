@@ -668,16 +668,19 @@ export function MenuChevron() {
   return <ChevronRight aria-hidden className="ms-auto !size-3.5 !text-ink-3 rtl:rotate-180" />;
 }
 
-export function SubMenu({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
+/** Brings the first row of a submenu level with the row that opened it: the menu's border and padding. */
+export const SUBMENU_OFFSET = -5;
+
+export function SubMenu({ label, icon, disabled, children }: { label: string; icon?: ReactNode; disabled?: boolean; children: ReactNode }) {
   return (
     <DropdownMenu.Sub>
-      <DropdownMenu.SubTrigger className={cn(menuItemClass, "data-[state=open]:bg-highlight")}>
+      <DropdownMenu.SubTrigger disabled={disabled} className={cn(menuItemClass, "data-[state=open]:bg-highlight")}>
         {icon}
         {label}
         <MenuChevron />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.SubContent ref={fadeQuick} sideOffset={4} collisionPadding={8} className={menuSurface}>
+        <DropdownMenu.SubContent ref={fadeQuick} sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
           {children}
         </DropdownMenu.SubContent>
       </DropdownMenu.Portal>

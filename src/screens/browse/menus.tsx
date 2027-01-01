@@ -17,6 +17,7 @@ import {
   MenuShortcut,
   menuSurface,
   MenuTick,
+  SUBMENU_OFFSET,
 } from "@/components/ui";
 
 export const CtxRoot = ContextMenu.Root;
@@ -88,7 +89,7 @@ export function CtxSub({ label, icon, children }: { label: string; icon?: ReactN
         <MenuChevron />
       </ContextMenu.SubTrigger>
       <ContextMenu.Portal>
-        <ContextMenu.SubContent ref={fadeQuick} sideOffset={4} collisionPadding={8} className={menuSurface}>
+        <ContextMenu.SubContent ref={fadeQuick} sideOffset={4} alignOffset={SUBMENU_OFFSET} collisionPadding={8} className={menuSurface}>
           {children}
         </ContextMenu.SubContent>
       </ContextMenu.Portal>

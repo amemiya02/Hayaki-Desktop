@@ -306,6 +306,12 @@ describe("what has a token or a shared part", () => {
     ).toEqual([]);
   });
 
+  it("where a submenu opens: its first row level with the row that opened it", () => {
+    const opens = Object.entries(sources).flatMap(([file, { text }]) => [...text.matchAll(/<\w+\.SubContent\b[^>]*>/g)].map(([tag]) => ({ file, tag })));
+    expect(opens).toHaveLength(2);
+    expect(opens.filter(({ tag }) => !tag.includes("alignOffset={SUBMENU_OFFSET}"))).toEqual([]);
+  });
+
   it("the shadow of what floats", () => {
     expect(
       compareLimits((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {
