@@ -7,7 +7,7 @@ import { tr, trLabel } from "@/lib/i18n";
 import { clampSidebarWidth, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "@/lib/prefs";
 import { materialFor, platformOf } from "@/lib/useAppearance";
 import { SHORTCUTS } from "@/screens/browse/keys";
-import { gridTemplate } from "@/screens/browse/store";
+import { gridTemplate } from "@/screens/browse/layout";
 
 import { isWebViewAccelerator } from "./accelerators";
 import { filterSections, GLOBAL_KEYS, resolveSections, SECTIONS, sheetSections, type ResolvedSection } from "./shortcuts";
@@ -45,9 +45,9 @@ describe("sidebar width", () => {
 
 describe("browse layout", () => {
   it("lets only the sort-field column flex", () => {
-    expect(gridTemplate(["noteFld", "template", "cardDue", "deck"], [180, 104, 100, 160])).toBe("minmax(180px,1fr) 104px 100px 160px");
-    expect(gridTemplate(["deck", "question"], [160, 180])).toBe("160px minmax(180px,1fr)");
-    expect(gridTemplate(["deck", "cardDue"], [160, 100])).toBe("160px minmax(100px,1fr)");
+    expect(gridTemplate(["noteFld", "template", "cardDue", "deck"], { noteFld: 180, template: 104, cardDue: 100, deck: 160 }, 0)).toBe("minmax(180px,1fr) 104px 100px 160px");
+    expect(gridTemplate(["deck", "question"], { deck: 160, question: 180 }, 0)).toBe("160px minmax(180px,1fr)");
+    expect(gridTemplate(["deck", "cardDue"], { deck: 160, cardDue: 100 }, 0)).toBe("160px minmax(100px,1fr)");
   });
 });
 

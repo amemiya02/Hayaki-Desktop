@@ -222,20 +222,12 @@ function flexTemplate(columns: string[], widths: number[]): string {
   return widths.map((w, i) => (i === flex ? `minmax(${w}px,1fr)` : `${w}px`)).join(" ");
 }
 
-export function gridTemplate(columns: string[], widths: number[]): string;
 export function gridTemplate(
   columns: string[],
   widths: Partial<Record<string, number>>,
-  available: number,
-  baseWidth?: (key: string) => number,
-): string;
-export function gridTemplate(
-  columns: string[],
-  widths: number[] | Partial<Record<string, number>>,
   available = 0,
   baseWidth: (key: string) => number = defaultWidth,
 ): string {
-  if (Array.isArray(widths)) return flexTemplate(columns, widths);
   const resolved = columnWidths(columns, widths, available, baseWidth);
   if (available <= 0) return flexTemplate(columns, resolved);
   return resolved.map((w) => `${w}px`).join(" ");

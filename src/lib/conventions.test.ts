@@ -51,15 +51,6 @@ function compare(find: Find, allowed: Record<string, number> = {}): string[] {
   });
 }
 
-/**
- * One line for each file that has more than its upper limit. An entry may be
- * too high, so that work that replaces a place need not come here as well.
- */
-function compareLimits(find: Find, limits: Record<string, number> = {}): string[] {
-  const found = (file: string) => (sources[file] ? find(sources[file]).length : 0);
-  return compare(find, Object.fromEntries(Object.entries(limits).map(([file, limit]) => [file, Math.min(limit, found(file))])));
-}
-
 const isTextField = (element: Node) => /^(?:input|textarea|\w*TextField)$/.test(element.name.name);
 
 /** The browser's own dialogs, called or passed on. A `confirm` that is imported or declared is the app's. */
@@ -281,17 +272,14 @@ describe("what is left to clean up, by file", () => {
 describe("what has a token or a shared part", () => {
   it("a duration written by hand", () => {
     expect(
-      compareLimits(handDuration, {
-        "screens/study/AnswerArea.tsx": 1, // Show Answer
-        "screens/study/StudyStrip.tsx": 3, // the Undo chip
-      }),
+      compare(handDuration),
       "Use duration-[var(--dur-fast)] for hover and press, --dur-quick for menus, --dur for dialogs and --dur-slow for Statistics (DESIGN.md › Do).",
     ).toEqual([]);
   });
 
   it("a radius that is no step of the scale", () => {
     expect(
-      compareLimits(oddRadius, {
+      compare(oddRadius, {
         // Colour keys, bars and grips a few pixels wide.
         "components/editor/AudioRecorder.tsx": 1,
         "components/editor/ImageHandle.tsx": 2,
@@ -334,7 +322,7 @@ describe("what has a token or a shared part", () => {
 
   it("the shadow of what floats", () => {
     expect(
-      compareLimits((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {
+      compare((source) => (source.file === "components/ui.tsx" ? [] : floatingShadow(source)), {
         "lib/pointer-drag.ts": 1, // what the pointer carries
         "screens/add/AddScreen.tsx": 1, // the preview over a narrow window
         "screens/notetypes/CodeEditor.tsx": 1, // CodeMirror's own tooltips
