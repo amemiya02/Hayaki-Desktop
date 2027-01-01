@@ -19,6 +19,7 @@ import { focusFirstControl, focusOwner, returnFocus } from "./dialog-focus";
 import { fadeOut } from "./exit-ghost";
 import { Keys } from "./keys";
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
+import { type Tip, tooltipClock } from "./tooltip-clock";
 
 /** The app's own scale names, so `cn` keeps a size and a colour side by side. */
 const twMerge = extendTailwindMerge({
@@ -104,48 +105,32 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: s
 
 /* ------------------------------ Tooltip ------------------------------ */
 
-const MODIFIER = /^(?:Shift|Control|Alt|AltGraph|Meta|CapsLock|Fn)$/;
-/** These lead to the next control, which then says its name. */
-const MOVES = /^(?:Tab|Arrow\w+|Home|End)$/;
-
-/** Puts the tooltip away that is open; Radix shows one at a time. */
-let closeTooltip: (() => void) | null = null;
-/** When the last key did something: a tooltip that was on its way would lie over what comes of it. */
-let keyAt = -Infinity;
-const DELAY = 500;
-
 export function TooltipProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const listener = (e: globalThis.KeyboardEvent) => {
-      if (MODIFIER.test(e.key)) return;
-      keyAt = MOVES.test(e.key) ? -Infinity : performance.now();
-      closeTooltip?.();
-    };
+    const listener = (e: globalThis.KeyboardEvent) => tooltipClock.key(e.key);
     window.addEventListener("keydown", listener, true);
     return () => window.removeEventListener("keydown", listener, true);
   }, []);
-  return (
-    <RadixTooltip.Provider delayDuration={DELAY} skipDelayDuration={200}>
-      {children}
-    </RadixTooltip.Provider>
-  );
+  // Radix says that the pointer has come; the clock says when to open.
+  return <RadixTooltip.Provider delayDuration={0}>{children}</RadixTooltip.Provider>;
 }
 
 /** What a control is called, and its keys after it. It goes at the first key, which still does what it does. */
 export function Tooltip({ content, keys, children, side = "bottom" }: { content: ReactNode; keys?: string; children: ReactNode; side?: "top" | "bottom" | "left" | "right" }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    closeTooltip = close;
-    return () => {
-      if (closeTooltip === close) closeTooltip = null;
-    };
-  }, [open]);
+  const [shown, setShown] = useState<Parameters<Tip>[0]>(false);
+  useEffect(() => () => tooltipClock.removed(setShown), []);
   return (
-    <RadixTooltip.Root open={open} onOpenChange={(next) => setOpen(next && performance.now() - keyAt > DELAY)}>
-      {/* A control that is given the focus back, as by a dialog closed with the mouse, has nothing to say. */}
-      <RadixTooltip.Trigger asChild onFocus={(e) => !e.currentTarget.matches(":focus-visible") && e.preventDefault()}>
+    <RadixTooltip.Root open={!!shown} onOpenChange={(open) => (open ? tooltipClock.pointerCame(setShown) : tooltipClock.close(setShown))}>
+      <RadixTooltip.Trigger
+        asChild
+        onPointerLeave={() => tooltipClock.pointerWent(setShown)}
+        onPointerDown={() => tooltipClock.pointerWent(setShown)}
+        onFocus={(e) => {
+          // Radix would open at any focus. A control that is given it back, as by a dialog closed with the mouse, has nothing to say.
+          e.preventDefault();
+          if (e.currentTarget.matches(":focus-visible")) tooltipClock.focusCame(setShown);
+        }}
+      >
         {children}
       </RadixTooltip.Trigger>
       <RadixTooltip.Portal>
@@ -155,7 +140,10 @@ export function Tooltip({ content, keys, children, side = "bottom" }: { content:
           sideOffset={6}
           collisionPadding={8}
           onEscapeKeyDown={passOn}
-          className="z-50 flex max-w-[280px] origin-[var(--radix-popper-transform-origin)] items-baseline gap-2 text-balance rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop data-[state=delayed-open]:animate-pop-in"
+          className={cn(
+            "z-50 flex max-w-[280px] origin-[var(--radix-popper-transform-origin)] items-baseline gap-2 text-balance rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop",
+            shown === "waited" && "animate-pop-in",
+          )}
         >
           <span className="min-w-0">{content}</span>
           {keys && <span className="tabular shrink-0 font-normal opacity-70">{displayChord(keys)}</span>}
