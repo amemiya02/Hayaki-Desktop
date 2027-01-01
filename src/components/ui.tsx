@@ -9,13 +9,15 @@ import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type Compon
 import { toast, Toaster } from "sonner";
 import { extendTailwindMerge } from "tailwind-merge";
 
-import { displayChord } from "@/lib/chord";
+import { ariaChord, displayChord } from "@/lib/chord";
 import { errorMessage, isComposing } from "@/lib/dom";
+import { passOn } from "@/lib/handled-keys";
 import { t, tr } from "@/lib/i18n";
 import { reportUnhandled } from "@/lib/unhandled";
 
 import { focusFirstControl, focusOwner, returnFocus } from "./dialog-focus";
 import { fadeOut } from "./exit-ghost";
+import { Keys } from "./keys";
 import { clampTo, parseNumber, placesOf, stepFrom } from "./number-field";
 
 /** The app's own scale names, so `cn` keeps a size and a colour side by side. */
@@ -80,16 +82,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: string }>(function IconButton(
-  { label, className, size = "md", variant = "ghost", ...props },
+export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: string; keys?: string }>(function IconButton(
+  { label, keys, className, size = "md", variant = "ghost", ...props },
   ref,
 ) {
   const box = size === "sm" ? "size-7" : size === "lg" ? "size-10" : "size-8";
   return (
-    <Tooltip content={label}>
+    <Tooltip content={label} keys={keys}>
       <Button
         ref={ref}
         aria-label={label}
+        aria-keyshortcuts={ariaChord(keys)}
         variant={variant}
         size={size}
         className={cn(box, "px-0", className)}
@@ -99,45 +102,63 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: s
   );
 });
 
-export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <kbd
-      className={cn(
-        "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-line px-1",
-        "font-sans text-micro font-medium text-ink-3 bg-surface-2",
-        className,
-      )}
-    >
-      {children}
-    </kbd>
-  );
-}
-
-/** A Kbd inside a primary button. */
-export const onAccentKbd = "border-transparent bg-[color-mix(in_oklab,var(--on-accent)_18%,transparent)] text-on-accent";
-
 /* ------------------------------ Tooltip ------------------------------ */
 
+const MODIFIER = /^(?:Shift|Control|Alt|AltGraph|Meta|CapsLock|Fn)$/;
+/** These lead to the next control, which then says its name. */
+const MOVES = /^(?:Tab|Arrow\w+|Home|End)$/;
+
+/** Puts the tooltip away that is open; Radix shows one at a time. */
+let closeTooltip: (() => void) | null = null;
+/** When the last key did something: a tooltip that was on its way would lie over what comes of it. */
+let keyAt = -Infinity;
+const DELAY = 500;
+
 export function TooltipProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const listener = (e: globalThis.KeyboardEvent) => {
+      if (MODIFIER.test(e.key)) return;
+      keyAt = MOVES.test(e.key) ? -Infinity : performance.now();
+      closeTooltip?.();
+    };
+    window.addEventListener("keydown", listener, true);
+    return () => window.removeEventListener("keydown", listener, true);
+  }, []);
   return (
-    <RadixTooltip.Provider delayDuration={500} skipDelayDuration={200}>
+    <RadixTooltip.Provider delayDuration={DELAY} skipDelayDuration={200}>
       {children}
     </RadixTooltip.Provider>
   );
 }
 
-export function Tooltip({ content, children, side = "bottom" }: { content: ReactNode; children: ReactNode; side?: "top" | "bottom" | "left" | "right" }) {
+/** What a control is called, and its keys after it. It goes at the first key, which still does what it does. */
+export function Tooltip({ content, keys, children, side = "bottom" }: { content: ReactNode; keys?: string; children: ReactNode; side?: "top" | "bottom" | "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    closeTooltip = close;
+    return () => {
+      if (closeTooltip === close) closeTooltip = null;
+    };
+  }, [open]);
   return (
-    <RadixTooltip.Root>
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+    <RadixTooltip.Root open={open} onOpenChange={(next) => setOpen(next && performance.now() - keyAt > DELAY)}>
+      {/* A control that is given the focus back, as by a dialog closed with the mouse, has nothing to say. */}
+      <RadixTooltip.Trigger asChild onFocus={(e) => !e.currentTarget.matches(":focus-visible") && e.preventDefault()}>
+        {children}
+      </RadixTooltip.Trigger>
       <RadixTooltip.Portal>
         <RadixTooltip.Content
           ref={fadeFast}
           side={side}
           sideOffset={6}
-          className="z-50 origin-[var(--radix-popper-transform-origin)] rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop data-[state=delayed-open]:animate-pop-in"
+          collisionPadding={8}
+          onEscapeKeyDown={passOn}
+          className="z-50 flex max-w-[280px] origin-[var(--radix-popper-transform-origin)] items-baseline gap-2 text-balance rounded-[6px] bg-ink px-2 py-1 text-caption font-medium text-bg shadow-pop data-[state=delayed-open]:animate-pop-in"
         >
-          {content}
+          <span className="min-w-0">{content}</span>
+          {keys && <span className="tabular shrink-0 font-normal opacity-70">{displayChord(keys)}</span>}
         </RadixTooltip.Content>
       </RadixTooltip.Portal>
     </RadixTooltip.Root>
@@ -576,7 +597,7 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof Dropd
 }
 
 export function MenuShortcut({ children }: { children: string }) {
-  return <span className="tabular ms-auto ps-6 text-caption text-ink-3 in-data-highlighted:text-ink-2">{displayChord(children)}</span>;
+  return <Keys keys={children} form="text" className="ms-auto ps-6 in-data-highlighted:text-ink-2" />;
 }
 
 export function MenuItem({

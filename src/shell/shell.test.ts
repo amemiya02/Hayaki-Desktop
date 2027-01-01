@@ -10,7 +10,7 @@ import { SHORTCUTS } from "@/screens/browse/keys";
 import { gridTemplate } from "@/screens/browse/store";
 
 import { isWebViewAccelerator } from "./accelerators";
-import { displayChord, displayKeys, filterSections, GLOBAL_KEYS, resolveSections, SECTIONS, sheetSections, splitChord, withChord, type ResolvedSection } from "./shortcuts";
+import { filterSections, GLOBAL_KEYS, resolveSections, SECTIONS, sheetSections, type ResolvedSection } from "./shortcuts";
 
 describe("window material", () => {
   it("reads the platform from the user agent", () => {
@@ -52,14 +52,6 @@ describe("browse layout", () => {
 });
 
 describe("shortcuts sheet", () => {
-  it("splits chords into keys", () => {
-    expect(splitChord("Ctrl+Shift+D")).toEqual(["Ctrl", "Shift", "D"]);
-    expect(splitChord("?")).toEqual(["?"]);
-    expect(splitChord("+")).toEqual(["+"]);
-    expect(splitChord("Ctrl++")).toEqual(["Ctrl", "+"]);
-    expect(splitChord("Ctrl+\\")).toEqual(["Ctrl", "\\"]);
-  });
-
   it("lists every Browse shortcut it labels, with Anki's chord", () => {
     const browse = SECTIONS.find((s) => s.id === "browse")!;
     const chords = browse.items.map((i) => i.keys[0]);
@@ -153,41 +145,6 @@ describe("web view accelerators", () => {
     expect(isWebViewAccelerator(key("p", { metaKey: true, shiftKey: true }), false, true)).toBe(false);
     expect(isWebViewAccelerator(key("ArrowLeft", { altKey: true }), false, true)).toBe(false);
     expect(isWebViewAccelerator(key("F5"), false, true)).toBe(false);
-  });
-});
-
-describe("displayChord", () => {
-  it("writes chords with macOS symbols there and unchanged elsewhere", () => {
-    expect(displayChord("Ctrl+F", true)).toBe("\u2318F");
-    expect(displayChord("Ctrl+Shift+I", true)).toBe("\u21E7\u2318I");
-    expect(displayChord("Ctrl+\\", true)).toBe("\u2318\\");
-    expect(displayChord("Ctrl+Enter", true)).toBe("\u2318\u21A9");
-    expect(displayChord("Enter", false)).toBe("Enter");
-    expect(displayChord("Ctrl+Shift+I", false)).toBe("Ctrl+Shift+I");
-  });
-});
-
-describe("displayKeys", () => {
-  it("maps each key to its macOS glyph in Apple's modifier order", () => {
-    expect(displayKeys("Ctrl+Shift+P", true)).toEqual(["\u21E7", "\u2318", "P"]);
-    expect(displayKeys("Ctrl+Alt+Shift+C", true)).toEqual(["\u2325", "\u21E7", "\u2318", "C"]);
-    expect(displayKeys("Ctrl+Cmd+F", true)).toEqual(["\u2303", "\u2318", "F"]);
-    expect(displayKeys("Space", true)).toEqual(["Space"]);
-    expect(displayKeys("Alt+Up", true)).toEqual(["\u2325", "\u2191"]);
-    expect(displayKeys("Alt+Up", false)).toEqual(["Alt", "Up"]);
-  });
-
-  it("leaves chords alone on other platforms", () => {
-    expect(displayKeys("Ctrl+Shift+P", false)).toEqual(["Ctrl", "Shift", "P"]);
-    expect(displayKeys("Ctrl++", false)).toEqual(["Ctrl", "+"]);
-  });
-});
-
-describe("withChord", () => {
-  it("appends the chord in this platform's notation", () => {
-    expect(withChord("Undo", "Ctrl+Z", true)).toBe("Undo (\u2318Z)");
-    expect(withChord("Undo", "Ctrl+Z", false)).toBe("Undo (Ctrl+Z)");
-    expect(withChord("Undo", undefined, true)).toBe("Undo");
   });
 });
 

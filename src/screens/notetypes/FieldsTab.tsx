@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
 import { Button, cn, IconButton, NumberField, TextField } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { displayChord } from "@/lib/chord";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
 import { tr } from "@/lib/i18n";
 import { plainLabel, tn } from "@/lib/strings/notetypes";
@@ -170,17 +170,17 @@ export function FieldsTab({
               <Plus />
               {tr("fields-add-field")}
             </Button>
-            <IconButton label={`${tr("actions-rename")} (F2)`} size="sm" onClick={() => setPrompt({ kind: "rename", index })}>
+            <IconButton label={tr("actions-rename")} keys="F2" size="sm" onClick={() => setPrompt({ kind: "rename", index })}>
               <Pencil />
             </IconButton>
-            <IconButton label={`${tr("actions-delete")} (Del)`} size="sm" onClick={() => void remove()}>
+            <IconButton label={tr("actions-delete")} keys="Del" size="sm" onClick={() => void remove()}>
               <Trash2 />
             </IconButton>
             <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
-            <IconButton label={withChord(tn("moveUp"), "Alt+Up")} size="sm" disabled={index === 0} onClick={() => move(index, index - 1)}>
+            <IconButton label={tn("moveUp")} keys="Alt+Up" size="sm" disabled={index === 0} onClick={() => move(index, index - 1)}>
               <ArrowUp />
             </IconButton>
-            <IconButton label={withChord(tn("moveDown"), "Alt+Down")} size="sm" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)}>
+            <IconButton label={tn("moveDown")} keys="Alt+Down" size="sm" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)}>
               <ArrowDown />
             </IconButton>
           </div>

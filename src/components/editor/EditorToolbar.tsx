@@ -35,7 +35,7 @@ import { Popover } from "radix-ui";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn, MenuChevron, menuRowClass, menuSeparatorClass, MenuShortcut, menuSurface, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { ariaChord } from "@/lib/chord";
 import { t, tr } from "@/lib/i18n";
 import { te } from "@/lib/strings/editor";
 
@@ -82,11 +82,12 @@ function ToolButton({
   className?: string;
 }) {
   return (
-    <Tooltip content={withChord(label, shortcut)}>
+    <Tooltip content={label} keys={shortcut}>
       <button
         type="button"
         tabIndex={-1}
         aria-label={label}
+        aria-keyshortcuts={ariaChord(shortcut)}
         aria-pressed={pressed}
         disabled={disabled}
         onMouseDown={(e) => e.preventDefault()}

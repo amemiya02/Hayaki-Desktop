@@ -30,7 +30,6 @@ import {
 import type { ReactNode } from "react";
 
 import { IconButton, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, SubMenu } from "@/components/ui";
-import { withChord } from "@/lib/chord";
 import { t, tr } from "@/lib/i18n";
 import { useSession } from "@/lib/study/session";
 
@@ -66,7 +65,7 @@ export function StudyMenu({ open, onOpenChange, run }: { open: boolean; onOpenCh
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger asChild>
-        <IconButton size="sm" label={withChord(t("study.more"), STUDY_KEYS.menu)}>
+        <IconButton size="sm" label={t("study.more")} keys={STUDY_KEYS.menu}>
           <MoreHorizontal />
         </IconButton>
       </MenuTrigger>

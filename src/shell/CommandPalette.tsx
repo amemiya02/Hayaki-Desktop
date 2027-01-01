@@ -38,13 +38,14 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { focusOwner, returnFocus } from "@/components/dialog-focus";
-import { cn, dialogSurface, fadeQuick, Kbd, Scrim } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { cn, dialogSurface, fadeQuick, Scrim } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
-import { firstLanguage, leftToRight, t, tr, trLabel } from "@/lib/i18n";
+import { firstLanguage, t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { useNav } from "@/lib/nav";
 import { usePrefs } from "@/lib/prefs";
@@ -68,7 +69,7 @@ import { toggleFullscreen } from "./WindowHost";
 import { openSettingsWindow } from "./window-bridge";
 import { zoom } from "./zoom";
 import { useExport } from "./ExportDialog";
-import { chordsOn, displayKeys, GLOBAL_KEYS, screenCommands } from "./shortcuts";
+import { chordsOn, GLOBAL_KEYS, screenCommands } from "./shortcuts";
 import { useShortcutsSheet } from "./ShortcutsSheet";
 import { checkDatabase, checkMedia, createBackup, emptyCards } from "./Tools";
 import { openBackup } from "./Backups";
@@ -108,16 +109,7 @@ function Item({ entry, onSelect }: { entry: Entry; onSelect: () => void }) {
       {entry.icon}
       <span className="min-w-0 flex-1 truncate">{entry.label()}</span>
       {entry.place && <span className="shrink-0 text-caption text-ink-3">{entry.place}</span>}
-      {entry.keys && entry.keys.length > 0 && (
-        <span className="flex shrink-0 items-center gap-1 text-caption text-ink-3">
-          {entry.keys.map((chord, k) => (
-            <Fragment key={chord}>
-              {k > 0 && <span aria-hidden>/</span>}
-              <Kbd>{leftToRight(displayKeys(chord).join(" "))}</Kbd>
-            </Fragment>
-          ))}
-        </span>
-      )}
+      {entry.keys && entry.keys.length > 0 && <Keys keys={entry.keys} />}
     </Command.Item>
   );
 }
@@ -339,7 +331,7 @@ function CommandPaletteDialog({ onSync, onClose }: { onSync: () => void; onClose
                 placeholder={t("palette.placeholder")}
                 className="h-12 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
               />
-              <Kbd>Esc</Kbd>
+              <Keys keys="Esc" />
             </div>
             <Command.List className="max-h-[56vh] overflow-y-auto p-1.5">
               {results.length === 0 && (

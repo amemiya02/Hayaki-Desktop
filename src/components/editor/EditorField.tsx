@@ -9,7 +9,7 @@ import { ChevronRight, Code, Pin } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { ariaChord } from "@/lib/chord";
 import { tr } from "@/lib/i18n";
 
 import { PlainTextInput } from "./PlainTextInput";
@@ -102,10 +102,11 @@ export function EditorField({
         </button>
         {summary && <span className="min-w-0 flex-1 truncate text-caption text-ink-3">{summary}</span>}
         <div className="ms-auto flex items-center gap-0.5">
-          <Tooltip content={withChord(tr("editing-toggle-html-editor"), "Ctrl+Shift+X")}>
+          <Tooltip content={tr("editing-toggle-html-editor")} keys="Ctrl+Shift+X">
             <button
               type="button"
               tabIndex={-1}
+              aria-keyshortcuts={ariaChord("Ctrl+Shift+X")}
               aria-pressed={htmlOpen}
               aria-label={tr("editing-toggle-html-editor")}
               onMouseDown={(e) => e.preventDefault()}
@@ -119,10 +120,11 @@ export function EditorField({
             </button>
           </Tooltip>
           {onToggleSticky && (
-            <Tooltip content={`${tr("editing-toggle-sticky")} (F9)`}>
+            <Tooltip content={tr("editing-toggle-sticky")} keys="F9">
               <button
                 type="button"
                 tabIndex={-1}
+                aria-keyshortcuts="F9"
                 aria-pressed={!!sticky}
                 aria-label={tr("editing-toggle-sticky")}
                 onMouseDown={(e) => e.preventDefault()}

@@ -18,12 +18,14 @@ import { checkMessage, CheckState, FieldsCheckNotice, useFieldsCheck } from "@/c
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
 import { isImageOcclusion } from "@/components/editor/markup";
 import { htmlToText } from "@/components/editor/sanitize";
-import { Button, cn, Dialog, Kbd, onAccentKbd, Segmented, Spinner } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, Dialog, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
-import { displayChord, isMacPlatform } from "@/lib/chord";
+import { ariaChord, isMacPlatform } from "@/lib/chord";
 import { errorMessage, isComposing } from "@/lib/dom";
+import { handledByPage } from "@/lib/handled-keys";
 import { localeCompare, t, tr } from "@/lib/i18n";
 import { Arrivals } from "@/lib/note-draft";
 import { te } from "@/lib/strings/editor";
@@ -491,7 +493,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         setPanel((p) => togglePanelTab(p, "history"));
         return;
       }
-      if (e.key === "Escape" && !mod && !overlay && !e.defaultPrevented) {
+      if (e.key === "Escape" && !mod && !overlay && !handledByPage(e)) {
         e.preventDefault();
         // A panel floating over the fields goes first.
         if (narrowPanel) setPanel((p) => ({ ...p, open: false }));
@@ -553,7 +555,6 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       run: () => void sendToMain({ kind: "navigate", route: { name: "notetypes" } }),
     },
   ];
-  const addChord = displayChord("Ctrl+Enter");
 
   let content;
   if (startError) {
@@ -622,7 +623,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
       <WindowToolbar>
         <ToolbarChooser
           label={tr("notetypes-type")}
-          chord="Ctrl+N"
+          keys="Ctrl+N"
           items={notetypes.data ?? []}
           value={notetypeId}
           onSelect={(id) => void chooseNotetype(id)}
@@ -634,7 +635,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         />
         <ToolbarChooser
           label={tr("decks-deck")}
-          chord="Ctrl+D"
+          keys="Ctrl+D"
           items={deckItems}
           value={deckId}
           onSelect={setDeckId}
@@ -647,7 +648,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         <ToolbarSpace />
         <ToolbarButton
           label={tr("actions-preview")}
-          chord="Ctrl+Shift+P"
+          keys="Ctrl+Shift+P"
           aria-pressed={panel.open && panel.tab === "preview"}
           onClick={() => setPanel((p) => togglePanelTab(p, "preview"))}
         >
@@ -655,7 +656,7 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
         </ToolbarButton>
         <ToolbarButton
           label={tr("adding-history")}
-          chord={HISTORY_CHORD}
+          keys={HISTORY_CHORD}
           aria-pressed={panel.open && panel.tab === "history"}
           onClick={() => setPanel((p) => togglePanelTab(p, "history"))}
         >
@@ -668,13 +669,13 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           // Busy rather than disabled: a disabled button would drop the focus.
           disabled={!template || io}
           aria-busy={adding}
-          aria-keyshortcuts={isMacPlatform() ? "Meta+Enter" : "Control+Enter"}
+          aria-keyshortcuts={ariaChord("Ctrl+Enter")}
           onClick={() => void adder.add()}
         >
           {tr("actions-add")}
           {/* In the chord's place, so the toolbar does not move with every Add. */}
           <span className="relative grid place-items-center">
-            <Kbd className={cn(onAccentKbd, adding && "invisible")}>{addChord}</Kbd>
+            <Keys keys="Ctrl+Enter" onAccent className={adding ? "invisible" : undefined} />
             {adding && <Spinner className="absolute text-on-accent" />}
           </span>
         </Button>

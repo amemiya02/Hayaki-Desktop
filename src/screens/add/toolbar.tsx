@@ -13,7 +13,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import type { ChooserItem } from "@/components/editor/Chooser";
 import { cn, menuRowClass, menuSeparatorClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { ariaChord } from "@/lib/chord";
 import { te } from "@/lib/strings/editor";
 
 export function WindowToolbar({ children }: { children: ReactNode }) {
@@ -41,11 +41,11 @@ export const toolbarButtonClass =
 /** A ghost toolbar button; its label is its tooltip and accessible name. */
 export const ToolbarButton = forwardRef<
   HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { label: string; chord?: string; showLabel?: boolean }
->(function ToolbarButton({ label, chord, showLabel, className, children, type = "button", ...props }, ref) {
+  ButtonHTMLAttributes<HTMLButtonElement> & { label: string; keys?: string; showLabel?: boolean }
+>(function ToolbarButton({ label, keys, showLabel, className, children, type = "button", ...props }, ref) {
   return (
-    <Tooltip content={withChord(label, chord)}>
-      <button ref={ref} type={type} aria-label={label} className={cn(toolbarButtonClass, showLabel && "px-2", className)} {...props}>
+    <Tooltip content={label} keys={keys}>
+      <button ref={ref} type={type} aria-label={label} aria-keyshortcuts={ariaChord(keys)} className={cn(toolbarButtonClass, showLabel && "px-2", className)} {...props}>
         {children}
         {showLabel && <span>{label}</span>}
       </button>
@@ -79,7 +79,7 @@ export interface ChooserAction {
  */
 export function ToolbarChooser({
   label,
-  chord,
+  keys,
   items,
   value,
   onSelect,
@@ -91,7 +91,7 @@ export function ToolbarChooser({
   className,
 }: {
   label: string;
-  chord?: string;
+  keys?: string;
   items: ChooserItem[];
   value: bigint | null;
   onSelect: (id: bigint) => void;
@@ -105,10 +105,11 @@ export function ToolbarChooser({
   const current = items.find((item) => item.id === value);
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <Tooltip content={withChord(label, chord)}>
+      <Tooltip content={label} keys={keys}>
         <Popover.Trigger asChild>
           <button
             type="button"
+            aria-keyshortcuts={ariaChord(keys)}
             aria-label={current ? `${label}: ${current.name}` : label}
             className={cn(toolbarButtonClass, "min-w-0 shrink justify-start px-2", className)}
           >

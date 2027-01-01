@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 
 import { isTyping, popupOpen } from "@/lib/dom";
+import { handledByPage } from "@/lib/handled-keys";
 import { matchesShortcut } from "@/lib/plugins/commands";
 import { usePluginFrame, type PluginPage } from "@/lib/plugins/frame";
 import {
@@ -29,7 +30,6 @@ import {
 } from "@/lib/plugins/host";
 import type { FrameKind } from "@/lib/plugins/rpc";
 import type { Manifest } from "@/lib/plugins/types";
-import { handledByPage } from "@/shell/accelerators-hook";
 
 const MAIN: FrameKind = { kind: "main" };
 const ENTRY: PluginPage = { entry: true };

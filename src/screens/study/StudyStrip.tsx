@@ -12,7 +12,6 @@ import { FastForward, Flag, Star, Undo2, Volume2, X } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
 import { cn, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
 import { QueuedCards_Queue } from "@/lib/anki/proto/anki/scheduler_pb";
 import { t, tr } from "@/lib/i18n";
 import { tstudy } from "@/lib/strings/study";
@@ -90,7 +89,7 @@ function UndoChip({ onUndo }: { onUndo: () => void }) {
 
   return (
     <>
-      <Tooltip content={withChord(t("study.undo"), "Ctrl+Z")}>
+      <Tooltip content={t("study.undo")} keys="Ctrl+Z">
         <button
           type="button"
           aria-label={label}
@@ -127,7 +126,7 @@ function AutoAdvanceBadge({ onTurnOff }: { onTurnOff: () => void }) {
   const on = useSession((s) => s.autoAdvance);
   if (!on) return null;
   return (
-    <Tooltip content={withChord(tstudy("autoAdvanceOn"), STUDY_KEYS.toggleAutoAdvance)}>
+    <Tooltip content={tstudy("autoAdvanceOn")} keys={STUDY_KEYS.toggleAutoAdvance}>
       <button
         type="button"
         aria-pressed
@@ -204,13 +203,14 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
         <FlagButton run={command} />
         <IconButton
           size="sm"
-          label={withChord(tr("studying-mark-note"), "*")}
+          label={tr("studying-mark-note")}
+          keys="*"
           aria-pressed={marked}
           onClick={() => command({ id: "mark" })}
         >
           <Star className={cn(marked && "fill-marked text-marked")} />
         </IconButton>
-        <IconButton size="sm" label={withChord(tr("actions-replay-audio"), "R")} onClick={() => command({ id: "replay" })}>
+        <IconButton size="sm" label={tr("actions-replay-audio")} keys="R" onClick={() => command({ id: "replay" })}>
           <Volume2 />
         </IconButton>
         {run && onMenuOpenChange && <StudyMenu open={menuOpen} onOpenChange={onMenuOpenChange} run={run} />}
@@ -235,7 +235,7 @@ export function StudyStrip({ onClose, studying, run, menuOpen = false, onMenuOpe
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5 ps-[var(--traffic-inset)]">
-        <IconButton size="sm" label={`${t("study.back")} (Esc)`} onClick={onClose}>
+        <IconButton size="sm" label={t("study.back")} keys="Esc" onClick={onClose}>
           <X />
         </IconButton>
         <span className="min-w-0 truncate text-control text-ink-2" title={deckName}>

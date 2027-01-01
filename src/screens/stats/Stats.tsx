@@ -12,12 +12,12 @@ import { useCallback, useEffect, useState } from "react";
 import { LateSpinner, LoadError, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuSeparator, MenuTrigger, PromptDialog, Segmented, SubMenu } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { deckSearch, isTyping } from "@/lib/dom";
+import { handledByPage } from "@/lib/handled-keys";
 import { trLabel, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { queryClient, useCurrentDeck } from "@/lib/queries";
 import { ts } from "@/lib/strings/stats";
 import { PopUpButton } from "@/screens/browse/toolbar";
-import { handledByPage } from "@/shell/accelerators-hook";
 import { ToolbarItems } from "@/shell/toolbar-slot";
 
 import { daysToRevlogRange, type GraphRange } from "./data";

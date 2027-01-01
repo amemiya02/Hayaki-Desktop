@@ -7,7 +7,6 @@ import { ChevronsUpDown, Search } from "lucide-react";
 import { Popover } from "radix-ui";
 
 import { cn, menuRowClass, MenuTick, PopoverContent, Tooltip } from "@/components/ui";
-import { withChord } from "@/lib/chord";
 import { te } from "@/lib/strings/editor";
 
 export interface ChooserItem {
@@ -53,7 +52,7 @@ export function Chooser({
   const current = items.find((item) => item.id === value);
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <Tooltip content={withChord(label, shortcut)}>
+      <Tooltip content={label} keys={shortcut}>
         <Popover.Trigger asChild disabled={disabled}>
           <button
             type="button"

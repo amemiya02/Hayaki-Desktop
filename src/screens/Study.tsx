@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CardFrame, type CardFrameContent, type CardFrameHandle, type ForwardedKey } from "@/components/CardFrame";
 import { LateSpinner, LoadError } from "@/components/ui";
+import { handledByPage } from "@/lib/handled-keys";
 import { useInjections, withInjections } from "@/lib/plugins/injection";
 import { onCollectionChange } from "@/lib/anki/transport";
 import { direction, firstLanguage, t, tr } from "@/lib/i18n";
@@ -26,7 +27,6 @@ import { StudyStrip } from "./study/StudyStrip";
 import { useAutoAdvance } from "./study/useAutoAdvance";
 import { leaveStudy, useStudyCommands, type StudyDialog } from "./study/useStudyCommands";
 import { RecordVoiceDialog } from "./study/VoiceRecorder";
-import { handledByPage } from "@/shell/accelerators-hook";
 
 export function StudyScreen({ deckId }: { deckId: bigint | null }) {
   const go = useNav((s) => s.go);

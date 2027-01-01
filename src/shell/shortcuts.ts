@@ -26,8 +26,6 @@ export interface ShortcutSection {
   items: ShortcutItem[];
 }
 
-export { displayChord, displayKeys, isMacPlatform, splitChord, withChord } from "@/lib/chord";
-
 /** The macOS-only chord for full screen, where Control is a real Control key. */
 export const MAC_FULLSCREEN_CHORD = "Ctrl+Cmd+F";
 

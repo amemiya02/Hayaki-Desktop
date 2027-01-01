@@ -235,13 +235,14 @@ export function RecordButton({ disabled }: { disabled?: boolean }) {
         if (!next && phase !== "saving") cancel();
       }}
     >
-      <Tooltip content={`${label} (F5)`}>
+      <Tooltip content={label} keys="F5">
         <Popover.Anchor asChild>
           <button
             ref={button}
             type="button"
             tabIndex={-1}
             aria-label={label}
+            aria-keyshortcuts="F5"
             aria-pressed={phase === "recording"}
             disabled={disabled}
             onMouseDown={(e) => e.preventDefault()}

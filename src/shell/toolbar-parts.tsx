@@ -9,8 +9,9 @@
 import { ChevronDown, ChevronLeft, RefreshCw, Search } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
-import { cn, Kbd, TextField, Tooltip } from "@/components/ui";
-import { displayChord } from "@/lib/chord";
+import { Keys } from "@/components/keys";
+import { cn, TextField, Tooltip } from "@/components/ui";
+import { ariaChord } from "@/lib/chord";
 import { isTyping } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -26,11 +27,12 @@ export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonEleme
   prominent?: boolean;
   /** Shown as the tooltip; also the accessible name of an icon-only button. */
   label?: string;
+  keys?: string;
   iconOnly?: boolean;
 }
 
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(function ToolbarButton(
-  { prominent, label, iconOnly, className, children, type = "button", ...props },
+  { prominent, label, keys, iconOnly, className, children, type = "button", ...props },
   ref,
 ) {
   const button = (
@@ -38,6 +40,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
       ref={ref}
       type={type}
       aria-label={iconOnly ? label : undefined}
+      aria-keyshortcuts={ariaChord(keys)}
       className={cn(
         "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] text-control outline-none",
         "transition-colors duration-[var(--dur-fast)] focus-visible:shadow-ring disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
@@ -52,7 +55,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
       {children}
     </button>
   );
-  return label ? <Tooltip content={label}>{button}</Tooltip> : button;
+  return label ? <Tooltip content={label} keys={keys}>{button}</Tooltip> : button;
 });
 
 /** A toolbar pull-down button whose menu is the system's. */
@@ -83,7 +86,7 @@ export function SyncButton() {
   const run = useShell((s) => s.sync);
   if (syncing) return <SyncIndicator />;
   return (
-    <ToolbarButton iconOnly label={`${tr("qt-misc-sync")} (Y)`} onClick={() => run?.()}>
+    <ToolbarButton iconOnly label={tr("qt-misc-sync")} keys="Y" onClick={() => run?.()}>
       <RefreshCw />
     </ToolbarButton>
   );
@@ -130,7 +133,7 @@ export function ToolbarSearch() {
         aria-label={tr("actions-search")}
         className="h-7 rounded-[7px] border-line bg-surface-2 ps-7 pe-12 text-control"
       />
-      <Kbd className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2">{displayChord("Ctrl+F")}</Kbd>
+      <Keys keys="Ctrl+F" className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2" />
     </form>
   );
 }
@@ -139,7 +142,7 @@ export function ToolbarSearch() {
 export function BackButton() {
   const back = useNav((s) => s.back);
   return (
-    <ToolbarButton iconOnly label={`${ts("back")} (${displayChord("Ctrl+[")})`} onClick={back}>
+    <ToolbarButton iconOnly label={ts("back")} keys="Ctrl+[" onClick={back}>
       <ChevronLeft className="rtl:rotate-180" />
     </ToolbarButton>
   );

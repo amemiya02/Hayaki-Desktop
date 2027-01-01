@@ -11,8 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
-import { Button, Kbd, LoadError, onAccentKbd, Segmented, Spinner } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { Keys } from "@/components/keys";
+import { Button, LoadError, Segmented, Spinner } from "@/components/ui";
+import { withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { Note } from "@/lib/anki/proto/anki/notes_pb";
 import type { Notetype } from "@/lib/anki/proto/anki/notetypes_pb";
@@ -205,7 +206,7 @@ export function NotetypeEditor({ notetypeId, tab }: { notetypeId: bigint; tab?: 
         </Button>
         <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()} title={withChord(tr("actions-save"), "Ctrl+Enter")}>
           {tr("actions-save")}
-          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
+          <Keys keys="Ctrl+Enter" onAccent />
         </Button>
       </footer>
     </div>

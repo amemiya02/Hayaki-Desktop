@@ -16,7 +16,7 @@ const toolState =
   "aria-pressed:bg-selected aria-pressed:text-ink data-[state=open]:bg-selected data-[state=open]:text-ink";
 
 /** An icon button in the toolbar; `label` is its tooltip and accessible name. */
-export const ToolIconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string }>(function ToolIconButton(
+export const ToolIconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; keys?: string }>(function ToolIconButton(
   { className, ...props },
   ref,
 ) {

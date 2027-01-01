@@ -14,10 +14,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button, Kbd, LateSpinner, onAccentKbd } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, LateSpinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
-import { displayChord } from "@/lib/chord";
 import { isTyping } from "@/lib/dom";
 import { localizedNumber, t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
@@ -54,11 +54,9 @@ function whenLine(info: CongratsInfoResponse, waitedSecs: number, rolloverHour: 
 /** A plain button with its key at the trailing edge. */
 function PlainAction({ label, shortcut, onClick }: { label: string; shortcut: string; onClick: () => void }) {
   return (
-    <Button variant="ghost" onClick={onClick} aria-keyshortcuts={shortcut.toLowerCase()} className="text-ink hover:bg-selected-idle hover:text-ink active:bg-selected">
+    <Button variant="ghost" onClick={onClick} aria-keyshortcuts={shortcut} className="text-ink hover:bg-selected-idle hover:text-ink active:bg-selected">
       {label}
-      <span className="text-micro font-medium text-ink-3" aria-hidden="true">
-        {shortcut}
-      </span>
+      <Keys aria-hidden keys={shortcut} form="text" />
     </Button>
   );
 }
@@ -216,7 +214,7 @@ export function Finished() {
           <Button variant="primary" size="lg" className="w-full" onClick={primary} title={next?.fullName} aria-keyshortcuts="Enter">
             {primaryLabel}
             <span aria-hidden="true">
-              <Kbd className={onAccentKbd}>{displayChord("Enter")}</Kbd>
+              <Keys keys="Enter" onAccent />
             </span>
           </Button>
           <div className="flex flex-wrap justify-center gap-1">

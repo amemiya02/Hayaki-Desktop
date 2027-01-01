@@ -4,17 +4,18 @@
 /** `?` or F1: every shortcut, per screen, with a filter. */
 import { BookOpen, Search, X } from "lucide-react";
 import { Dialog as RadixDialog } from "radix-ui";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
-import { Button, cn, IconButton, Kbd, dialogSurface, ModalContent, Scrim } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, IconButton, dialogSurface, ModalContent, Scrim } from "@/components/ui";
 import { isTyping, popupOpen } from "@/lib/dom";
 import { t } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
 
 import { openManual } from "./help";
-import { filterSections, displayKeys, sheetSections } from "./shortcuts";
+import { filterSections, sheetSections } from "./shortcuts";
 
 export const useShortcutsSheet = create<{ open: boolean; toggle(): void; show(): void; hide(): void }>((set) => ({
   open: false,
@@ -22,18 +23,6 @@ export const useShortcutsSheet = create<{ open: boolean; toggle(): void; show():
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
 }));
-
-function Chord({ chord }: { chord: string }) {
-  return (
-    <span className="inline-flex items-center gap-0.5">
-      {displayKeys(chord).map((key, i) => (
-        <Kbd key={i} className="h-5 min-w-5 px-1.5 text-caption">
-          {key}
-        </Kbd>
-      ))}
-    </span>
-  );
-}
 
 export function ShortcutsSheet() {
   const open = useShortcutsSheet((s) => s.open);
@@ -78,7 +67,7 @@ export function ShortcutsSheet() {
               />
             </div>
             <RadixDialog.Close asChild>
-              <IconButton label={`${t("common.close")} (Esc)`} size="sm">
+              <IconButton label={t("common.close")} keys="Esc" size="sm">
                 <X />
               </IconButton>
             </RadixDialog.Close>
@@ -96,13 +85,8 @@ export function ShortcutsSheet() {
                       {section.items.map((item, i) => (
                         <div key={i} className="flex min-h-9 break-inside-avoid items-center gap-4 px-1 py-1">
                           <dt className="min-w-0 flex-1 text-control text-ink">{item.label}</dt>
-                          <dd className="flex shrink-0 items-center gap-1.5 text-caption text-ink-3">
-                            {item.keys.map((chord, k) => (
-                              <Fragment key={chord}>
-                                {k > 0 && <span aria-hidden>/</span>}
-                                <Chord chord={chord} />
-                              </Fragment>
-                            ))}
+                          <dd className="flex shrink-0">
+                            <Keys keys={item.keys} />
                           </dd>
                         </div>
                       ))}

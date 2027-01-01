@@ -64,6 +64,8 @@ describe("shortcuts", () => {
     expect(chordOf(key({ key: "d", code: "KeyD", ctrlKey: true }))).toBe("Ctrl+D");
     expect(chordOf(key({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Shift+1");
     expect(chordOf(key({ key: "Delete", code: "Delete", ctrlKey: true }))).toBe("Ctrl+Del");
+    expect(chordOf(key({ key: "Backspace", code: "Backspace", metaKey: true }))).toBe("Ctrl+Del");
+    expect(actionForKey(key({ key: "Backspace", code: "Backspace", ctrlKey: true }))).toBeNull();
   });
 
   it("finds Anki's browser actions", () => {

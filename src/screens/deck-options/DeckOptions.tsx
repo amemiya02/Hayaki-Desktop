@@ -11,8 +11,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { toast } from "sonner";
 
 import { confirmDiscard } from "@/components/confirm";
-import { Button, cn, Dialog, IconButton, Kbd, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, onAccentKbd, Spinner, TextField } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { Keys } from "@/components/keys";
+import { Button, cn, Dialog, IconButton, LoadError, Menu, MenuCheckItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
+import { withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { ComputeParamsProgress } from "@/lib/anki/proto/anki/collection_pb";
 import { isComposing } from "@/lib/dom";
@@ -288,7 +289,7 @@ export function DeckOptionsScreen({ deckId }: { deckId: bigint }) {
           title={withChord(tr("deck-config-save-button"), "Ctrl+Enter")}
         >
           {tr("deck-config-save-button")}
-          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
+          <Keys keys="Ctrl+Enter" onAccent />
         </Button>
       </footer>
 

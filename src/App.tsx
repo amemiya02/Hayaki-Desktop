@@ -16,8 +16,8 @@ import { toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppToaster, cn, LoadError, Spinner, TooltipProvider } from "@/components/ui";
 import { ConfirmHost } from "@/components/confirm";
-import { displayChord } from "@/lib/chord";
 import { errorMessage, isTyping, popupOpen } from "@/lib/dom";
+import { handledByPage } from "@/lib/handled-keys";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { importPackage } from "@/lib/import";
 import { beforeProfileClose, beforeProfileCloseFirst } from "@/lib/lifecycle";
@@ -42,7 +42,7 @@ import { FilteredHost } from "@/screens/filtered";
 import { PackageImportHost } from "@/screens/import-csv/host";
 import { savePreferenceForSettings } from "@/screens/preferences/save";
 import { StudyScreen } from "@/screens/Study";
-import { handledByPage, useWebViewAccelerators } from "@/shell/accelerators-hook";
+import { useWebViewAccelerators } from "@/shell/accelerators-hook";
 import { AnkiConnectHost } from "@/shell/AnkiConnectHost";
 import { openBackup, restoreBackup } from "@/shell/Backups";
 import { CommandPalette } from "@/shell/CommandPalette";
@@ -124,7 +124,6 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
   const subtitle = useToolbarSlot((s) => s.subtitle);
   const owners = useToolbarSlot((s) => s.owners);
   const setElement = useToolbarSlot((s) => s.setElement);
-  const sidebarChord = MAC ? "⌃⌘S" : displayChord("Ctrl+Alt+S");
 
   return (
     <header
@@ -136,7 +135,8 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
     >
       <ToolbarButton
         iconOnly
-        label={`${sidebarHidden ? ts("showSidebar") : ts("hideSidebar")} (${sidebarChord})`}
+        label={sidebarHidden ? ts("showSidebar") : ts("hideSidebar")}
+        keys={MAC ? "Ctrl+Cmd+S" : "Ctrl+Alt+S"}
         aria-pressed={!sidebarHidden}
         onClick={toggleSidebar}
       >

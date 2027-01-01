@@ -12,7 +12,8 @@ import { Check, ChevronRight, Download, Filter, FolderPlus, Play, Plus, RefreshC
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Kbd, LateSpinner, LoadError, onAccentKbd, PromptDialog } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, LateSpinner, LoadError, PromptDialog } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckTreeNode } from "@/lib/anki/proto/anki/decks_pb";
 import type { CongratsInfoResponse } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -274,9 +275,7 @@ function InspectorAction({ label, keyHint, onClick }: { label: string; keyHint: 
       className="flex h-8 w-full items-center gap-2 rounded-[8px] px-2.5 text-start text-control text-ink outline-none hover:bg-selected-idle focus-visible:shadow-ring-inset"
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span aria-hidden className="text-micro font-medium text-ink-3">
-        {keyHint}
-      </span>
+      <Keys aria-hidden keys={keyHint} form="text" />
     </button>
   );
 }
@@ -326,7 +325,7 @@ function Inspector({ node, congrats, onUnbury }: { node: DeckTreeNode | undefine
       <Button variant="primary" className="mt-4 w-full" disabled={due === 0} onClick={() => go({ name: "study", deckId: node.deckId })}>
         <Play />
         {due > 0 ? tr("studying-study-now") : t("decks.nothingDue")}
-        {due > 0 && <Kbd className={onAccentKbd}>S</Kbd>}
+        {due > 0 && <Keys keys="S" onAccent />}
       </Button>
       {due === 0 && (
         <p className="mt-2 text-caption text-ink-2">{congrats && congrats.learnRemaining > 0 ? td("learnBackToday") : td("comeBackTomorrow")}</p>
@@ -383,7 +382,7 @@ function DecksToolbar({ study }: { study?: DeckTreeNode }) {
   return (
     <ToolbarItems>
       <SyncButton />
-      <ToolbarButton label={`${tr("actions-add")} (A)`} onClick={() => void openAddWindow()}>
+      <ToolbarButton label={tr("actions-add")} keys="A" onClick={() => void openAddWindow()}>
         <Plus />
         {tr("actions-add")}
       </ToolbarButton>

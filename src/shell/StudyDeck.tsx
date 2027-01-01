@@ -12,11 +12,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 
-import { Button, cn, Dialog, Kbd, LoadError, Spinner, TextField } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, Dialog, LoadError, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { makeCurrent } from "@/lib/current-deck";
 import { t, tr, trLabel } from "@/lib/i18n";
-import { displayChord } from "./shortcuts";
 import { useNav } from "@/lib/nav";
 import { ts } from "@/lib/strings/shell";
 
@@ -169,7 +169,7 @@ function StudyDeckDialog({ onClose }: { onClose: () => void }) {
           <Button onClick={startAdding} className="me-auto" disabled={busy || decks.isPending} title={tr("decks-add-new-deck-ctrlandn")}>
             <Plus />
             {tr("actions-add")}
-            <Kbd>{displayChord("Ctrl+N")}</Kbd>
+            <Keys keys="Ctrl+N" />
           </Button>
           <Button onClick={onClose}>{tr("actions-cancel")}</Button>
           <Button variant="primary" onClick={() => void study(shown[row])} disabled={busy || shown.length === 0}>

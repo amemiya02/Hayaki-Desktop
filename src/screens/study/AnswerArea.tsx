@@ -9,7 +9,8 @@
  * `--answer-hover` and `--answer-press` of its signal (sRGB). The contrast
  * check measures the label on all three.
  */
-import { Kbd, cn } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { cn } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { Rating, useSession } from "@/lib/study/session";
 
@@ -68,7 +69,7 @@ export function AnswerArea({ onReveal, pressedKey }: { onReveal: () => void; pre
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-line bg-surface-2 text-title font-medium text-ink transition-colors duration-[80ms] ease-out hover:bg-selected-idle active:bg-selected"
           >
             {tr("studying-show-answer")}
-            <Kbd>{tr("studying-space")}</Kbd>
+            <Keys keys="Space" />
           </button>
         )}
       </div>

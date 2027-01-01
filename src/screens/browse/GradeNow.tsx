@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { Button, cn, Dialog, Kbd, Spinner } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, Dialog, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { CardAnswer_Rating } from "@/lib/anki/proto/anki/scheduler_pb";
 import { dialogCovered } from "@/lib/dom";
@@ -62,7 +63,7 @@ export function GradeNowDialog({ cardIds, onClose }: { cardIds: bigint[]; onClos
         {GRADES.map((g) => (
           <Button key={g.key} disabled={busy !== null} onClick={() => void grade(g.rating)} title={tr("actions-shortcut-key", { val: g.key })} className="h-14 flex-col gap-1">
             {busy === g.rating ? <Spinner /> : <span className={cn("text-body font-semibold", g.color)}>{tr(g.label)}</span>}
-            <Kbd>{g.key}</Kbd>
+            <Keys keys={g.key} />
           </Button>
         ))}
       </div>

@@ -9,8 +9,9 @@ import { AlertTriangle, FileText, Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TagEditor } from "@/components/editor/TagEditor";
-import { Button, cn, Kbd, LoadError, onAccentKbd, Spinner } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { Keys } from "@/components/keys";
+import { Button, cn, LoadError, Spinner } from "@/components/ui";
+import { withChord } from "@/lib/chord";
 import * as core from "@/lib/anki/generated/core";
 import type { DeckNameId } from "@/lib/anki/proto/anki/decks_pb";
 import {
@@ -268,7 +269,7 @@ export function ImportCsvScreen({ path }: { path: string }) {
       {phase.name === "options" && (
         <Button variant="primary" disabled={refreshing || !meta} onClick={() => void run()} title={withChord(tr("actions-import"), "Ctrl+Enter")}>
           {tr("actions-import")}
-          <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
+          <Keys keys="Ctrl+Enter" onAccent />
         </Button>
       )}
       {phase.name === "done" && (

@@ -10,8 +10,9 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Keys } from "@/components/keys";
 import { SettingsRow } from "@/components/settings";
-import { ChoiceField, IconButton, Kbd } from "@/components/ui";
+import { ChoiceField, IconButton } from "@/components/ui";
 import { errorMessage } from "@/lib/dom";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { chooseLanguage, LANGUAGES, storedLanguage } from "@/lib/language";
@@ -21,21 +22,8 @@ import { ts } from "@/lib/strings/shell";
 import { preferencesSaved } from "@/screens/preferences/save";
 
 import { menuTurn } from "./native-menu";
-import { displayChord } from "./shortcuts";
 import { onWindowMessage, sendToMain, sendToWindow, type SecondaryMessage } from "./window-bridge";
 import { nextZoom, parseZoom, ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, type ZoomAction } from "./zoom";
-
-/** A sentence followed by the chords that do it, in this platform's keys. */
-function HintKeys({ text, chords }: { text: string; chords: string[] }) {
-  return (
-    <span className="flex flex-wrap items-center gap-1">
-      {text}
-      {chords.map((chord) => (
-        <Kbd key={chord}>{chord}</Kbd>
-      ))}
-    </span>
-  );
-}
 
 /**
  * In the main window: switches the language Settings asks for, once the
@@ -144,7 +132,12 @@ export function ZoomRow() {
   };
 
   return (
-    <SettingsRow label={ts("zoom")} hint={<HintKeys text={tp("zoomHint")} chords={["Ctrl+=", "Ctrl+-", "Ctrl+0"].map((c) => displayChord(c))} />}>
+    <SettingsRow label={ts("zoom")} hint={
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {tp("zoomHint")}
+          <Keys keys={["Ctrl+=", "Ctrl+-", "Ctrl+0"]} />
+        </span>
+      }>
       <div className="flex shrink-0 items-center gap-1">
         <IconButton size="sm" label={trLabel("qt-accel-zoom-out")} disabled={factor <= ZOOM_MIN} onClick={() => step("out")}>
           <Minus />

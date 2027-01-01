@@ -118,7 +118,8 @@ export function chordOf(e: KeyLike): string {
   let key: string;
   if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
   else if (/^(Digit|Numpad)\d$/.test(e.code)) key = e.code.slice(-1);
-  else if (e.key === "Delete") key = "Del";
+  // The Delete of a Mac keyboard, which its menus write as Command with Backspace.
+  else if (e.key === "Delete" || (e.key === "Backspace" && e.metaKey)) key = "Del";
   else key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   const parts: string[] = [];
   if (e.ctrlKey || e.metaKey) parts.push("Ctrl");

@@ -17,6 +17,7 @@ const HEARS_THROUGH_DIALOGS: Record<string, [listeners: number, why: string]> = 
   "components/editor/AudioRecorder.tsx": [1, "records into the field it sits beside"],
   "components/editor/FieldsEditor.tsx": [1, "moves the focus to the tags, which a dialog takes back"],
   "components/editor/ImageHandle.tsx": [1, "Escape puts the image's handle away"],
+  "components/ui.tsx": [1, "puts a tooltip away, and leaves the key alone"],
   "lib/pointer-drag.ts": [1, "Escape ends the drag under way"],
   "screens/image-occlusion/MaskEditor.tsx": [1, "only notices that Space was let go"],
   "shell/SecondaryWindow.tsx": [1, "Ctrl+W closes Settings"],

@@ -533,7 +533,7 @@ One tint strength per job, as tokens: `--tint-answer` 10% for the answer buttons
 - **Body** (400, 14px, 1.5): Deck names in the outline (500 at the top level), command palette items, the Finished "when" line, large buttons.
 - **Control** (500, 13px, 1.45): buttons, toolbar items, menu items, fields, Segmented options, counts, the study strip; sidebar rows and Settings labels at 400, Settings group headings at 600.
 - **Caption** (400 to 600, 12px, 1.45, Small optical size): hints, legends, tooltips, menu shortcuts, intervals, the toolbar subtitle, the Undo chip, dialog section labels.
-- **Micro** (500, 11px, 1.35, Small optical size): Kbd keys, answer key digits, sidebar group labels and column headers (600 `ink-3`), the Inspector's count labels and key hints, Settings pane labels.
+- **Micro** (500, 11px, 1.35, Small optical size): Kbd keys, answer key digits, sidebar group labels and column headers (600 `ink-3`), the Inspector's count labels, Settings pane labels.
 
 ### Named Rules
 **The Size-and-Weight Rule.** Hierarchy comes from size and weight (400, 500, 600) only. Nothing is italic, set in capitals or letter-spaced for emphasis, because Chinese and Japanese have no italics or capitals to fall back on.
@@ -609,8 +609,8 @@ Quiet and compact, native in proportion.
 - **Danger:** `danger` fill with `on-danger` text; hover and press as the primary, from `danger`.
 - **Press / disabled:** A press answers at once and lets go over 90ms; nothing scales. Hover changes colours over 90ms (`--ease-standard`). Disabled is 45% opacity.
 - **Toolbar Button:** 28px, 8px corners, 16px `ink-2` icons, 13px `ink` text (32px wide when icon-only); plain until hovered (`selected-idle`), `selected` while pressed or open. The prominent style is an accent fill with `on-accent` text at 600.
-- **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action and its shortcut.
-- **Kbd:** an 18px `surface-2` key with a hairline and 11px `ink-3` text; inside a primary button it becomes `on-accent` at 18% with no border.
+- **Icon Button:** a square ghost button (28, 32 or 40px) with a Radix tooltip after 500ms naming the action, then its keys at 70% of the text colour, without brackets. The tooltip closes at the first key and never uses up Esc.
+- **Kbd:** an 18px `surface-2` key with a hairline and 11px `ink-3` text, one cap for a whole chord (`Keys`); inside a primary button it becomes `on-accent` at 18% with no border. In menus and beside Inspector actions the chord is plain 12px text. macOS writes the named keys with its signs (⎋, ␣, ⌫), Windows and Linux with the words on the keyboard.
 
 ### Chips and Counts
 - **Counts:** plain 13px tabular numbers, weight 600 in the Anki colour above zero, `ink-3` at 400 at zero. A Deck done for today shows one neutral ✓ in `ink-3` in place of its counts, read as "Done".
@@ -628,7 +628,7 @@ Quiet and compact, native in proportion.
 - **Focus:** the border turns accent with the 3px Ring halo, no outline.
 - **Error / Disabled:** `aria-invalid` turns the border `danger` with Ring Danger; disabled is 45% opacity.
 - **NumberField:** the one number control, a spin box like Anki's. 144px wide, with right-aligned tabular figures, its `unit` in 12px `ink-2` (`%` for percentages, Anki's "mins") and two 24px chevron steppers at its end (6px corners, `ink-3`, hover `hover`). No native spin arrows anywhere. Only a long unit widens one, as in French, because five figures always show whole. It is 112px where its label needs the room: in a narrow column, and beside tabs on a narrow page. Typing commits on blur or Enter, clamped to range; arrows and steppers move one step, Shift or Page keys ten.
-- **Select:** `ChoiceField` for a few choices, 260px wide and 220px in a dialog, so that the fields of a page line up; past that the text is cut and its tooltip has the whole. Text fields beside it take its width. Its list is a page menu with the check in the icon column. `SelectField`, the system's own menu, for lists that may run to hundreds (Decks, fields).
+- **Select:** `ChoiceField` for a few choices, 260px wide and 220px in a dialog, so that the fields of a page line up; past that the text is cut and its tooltip has the whole. Text fields beside it take its width. Its list is a page menu with its check. `SelectField`, the system's own menu, for lists that may run to hundreds (Decks, fields).
 - **Checkbox:** a 16px box with 4px corners, a 1px `ink-3` border (`ink-2` on hover) on `surface`; ticked, an accent fill with a 12px `on-accent` check. Its label row, 28px at least, takes the click.
 - **Radio:** one of a few, each on a 32px row with 8px corners that fills with `hover`. A 16px circle with a 1px `ink-3` border (`ink-2` on hover); chosen, an accent fill whose 6px `on-accent` dot scales in over 140ms. The arrow keys move the choice.
 - **Switch:** 38 by 22px, accent track when on, `line-strong` when off, a 16px knob (`on-accent` when on, `knob` when off) with a 3px inset and the Knob shadow, sliding over 140ms.
@@ -669,7 +669,7 @@ Every destination, Deck, tool and setting, reachable by typing. ⇧⌘K opens it
 With nothing typed the current Deck comes first (Study, Deck Options), then Go to, then the current screen's own commands, then the rest; one Change Theme… entry stands for the ten Themes until a Theme's name or the word itself is typed. A setting carries the label of its row and, at the right in 12px `ink-3`, the pane or page it opens. What is typed is found at the start of a name first, then at the start of a word, then inside one; every word must be found, in any order, in the interface's language or in English, and scattered letters find nothing. A chord is shown only where it runs the command on the current screen.
 
 ### Shortcuts Sheet (? or F1)
-Also Help ▸ Keyboard Shortcuts, and where Anki's single keys are listed. 760px by up to 680px, 14px corners, a header with the 15px title and a 240px filter field, then sections in two columns: 12px / 600 `ink-2` headings over `line-soft`-divided 36px rows, the action in 13px `ink` and its keys as 20px Kbd. It claims only what is true: the keys that work everywhere lead, then those that Study and Browse refuse under a heading of their own, then the current screen's. Opened in Browse it lists only what works there; opened in Study it leaves out what Study refuses.
+Also Help ▸ Keyboard Shortcuts, and where Anki's single keys are listed. 760px by up to 680px, 14px corners, a header with the 15px title and a 240px filter field, then sections in two columns: 12px / 600 `ink-2` headings over `line-soft`-divided 36px rows, the action in 13px `ink` and its keys as 18px caps, two 6px apart where two chords do the same. It claims only what is true: the keys that work everywhere lead, then those that Study and Browse refuse under a heading of their own, then the current screen's. Opened in Browse it lists only what works there; opened in Study it leaves out what Study refuses.
 
 ### Profile Chooser
 A full-window `bg` screen with a centred 440px column and no entrance motion: a 48px mark, a 22px headline, a 12px group container of 56px profiles divided by `line-soft` (the selected one on `highlight`), then Open as the one primary with an Enter key. The first run is a 420px welcome with a 64px mark, a 40px name field and a large primary.

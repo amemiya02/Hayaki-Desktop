@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { CardFrame, type CardFrameContent } from "@/components/CardFrame";
-import { Button, Dialog, IconButton, Kbd, Spinner } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, Dialog, IconButton, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { direction, firstLanguage, tr } from "@/lib/i18n";
 import { cardFrameVars, usePrefs } from "@/lib/prefs";
@@ -150,7 +151,7 @@ export function PreviewDialog({ cardIds, startIndex, onClose }: { cardIds: bigin
               onClick={() => setSide(side === "question" ? "answer" : "question")}
             >
               {side === "question" ? tr("studying-show-answer") : tr("browsing-question")}
-              <Kbd className={side === "question" ? "border-transparent bg-transparent text-on-accent" : ""}>Space</Kbd>
+              <Keys keys="Space" onAccent={side === "question"} />
             </Button>
           </div>
         </div>

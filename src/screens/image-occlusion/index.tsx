@@ -17,7 +17,8 @@ import { toast } from "sonner";
 import { confirmDiscard } from "@/components/confirm";
 import { Chooser } from "@/components/editor/Chooser";
 import { FieldsEditor } from "@/components/editor/FieldsEditor";
-import { Button, cn, Kbd, LoadError, onAccentKbd, Segmented, Spinner } from "@/components/ui";
+import { Keys } from "@/components/keys";
+import { Button, cn, LoadError, Segmented, Spinner } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import {
   Notetype_Config_Kind,
@@ -25,8 +26,8 @@ import {
   StockNotetype_OriginalStockKind,
   type Notetype,
 } from "@/lib/anki/proto/anki/notetypes_pb";
-import { displayChord } from "@/lib/chord";
 import { isComposing } from "@/lib/dom";
+import { handledByPage } from "@/lib/handled-keys";
 import { localeCompare, tr } from "@/lib/i18n";
 import { addMediaBytes } from "@/lib/media";
 import { setLeaveGuard, useNav } from "@/lib/nav";
@@ -432,7 +433,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
       }
       const target = e.target as HTMLElement | null;
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      if (e.key === "Escape" && !typing && !e.defaultPrevented) {
+      if (e.key === "Escape" && !typing && !handledByPage(e)) {
         e.preventDefault();
         back();
       }
@@ -543,7 +544,7 @@ function ImageOcclusionView({ mode }: { mode: ImageOcclusionMode }) {
       <Button variant="primary" onClick={() => void save()} disabled={saving || !image || (mode.kind === "add" && deckId === null)}>
         {saving && <Spinner className="text-on-accent" />}
         {mode.kind === "add" ? tr("actions-add") : tr("actions-save")}
-        <Kbd className={onAccentKbd}>{displayChord("Ctrl+Enter")}</Kbd>
+        <Keys keys="Ctrl+Enter" onAccent />
       </Button>
     </div>
   );

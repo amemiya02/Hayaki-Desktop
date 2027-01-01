@@ -39,7 +39,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { Popover } from "radix-ui";
 
 import { cn, Menu, MenuContent, MenuItem, MenuTrigger, PopoverContent, Tooltip } from "@/components/ui";
-import { displayChord, withChord } from "@/lib/chord";
+import { ariaChord, displayChord } from "@/lib/chord";
 import { isComposing, isTyping, popupOpen } from "@/lib/dom";
 import { tr } from "@/lib/i18n";
 import { maskCount, tio } from "@/lib/strings/image-occlusion";
@@ -290,10 +290,11 @@ function BarButton({
   side?: "bottom" | "right";
 }) {
   return (
-    <Tooltip content={withChord(label, shortcut)} side={side}>
+    <Tooltip content={label} keys={shortcut} side={side}>
       <button
         type="button"
         aria-label={label}
+        aria-keyshortcuts={ariaChord(shortcut)}
         aria-pressed={pressed}
         disabled={disabled}
         onClick={onClick}

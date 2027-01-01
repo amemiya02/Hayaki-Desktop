@@ -891,7 +891,6 @@ export function BrowseScreen({ search }: { search?: string }) {
   const narrow = bodyWidth > 0 && bodyWidth < 780;
   // Windows and Linux end the toolbar with the window's ⋯, which there takes the room of the dividers.
   const divider = (!narrow || isMacPlatform()) && <div aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />;
-  const shortcutTitle = (id: ActionId) => withChord(actionLabel(id), keyLabel(id));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -939,10 +938,10 @@ export function BrowseScreen({ search }: { search?: string }) {
             ]}
           />
           {divider}
-          <ToolIconButton label={shortcutTitle("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
+          <ToolIconButton label={actionLabel("changeDeck")} keys={keyLabel("changeDeck")} disabled={!hasSelection} onClick={() => runAction("changeDeck")}>
             <FolderInput />
           </ToolIconButton>
-          <ToolIconButton label={shortcutTitle("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
+          <ToolIconButton label={actionLabel("addTags")} keys={keyLabel("addTags")} disabled={!hasSelection} onClick={() => runAction("addTags")}>
             <Tag />
           </ToolIconButton>
           <Menu>
@@ -968,14 +967,15 @@ export function BrowseScreen({ search }: { search?: string }) {
           {!narrow && (
             <>
               <ToolIconButton
-                label={shortcutTitle("toggleSuspend")}
+                label={actionLabel("toggleSuspend")}
+                keys={keyLabel("toggleSuspend")}
                 aria-pressed={isSuspended(card)}
                 disabled={!hasSelection}
                 onClick={() => runAction("toggleSuspend")}
               >
                 <CirclePause />
               </ToolIconButton>
-              <ToolIconButton label={shortcutTitle("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
+              <ToolIconButton label={actionLabel("delete")} keys={keyLabel("delete")} disabled={!hasSelection} onClick={() => runAction("delete")}>
                 <Trash2 />
               </ToolIconButton>
             </>
@@ -990,7 +990,8 @@ export function BrowseScreen({ search }: { search?: string }) {
           </Menu>
           {divider}
           <ToolIconButton
-            label={withChord(inspectorOpen ? tb("hideInspector") : tb("showInspector"), keyLabel("toggleInspector"))}
+            label={inspectorOpen ? tb("hideInspector") : tb("showInspector")}
+            keys={keyLabel("toggleInspector")}
             aria-pressed={inspectorOpen}
             onClick={() => runAction("toggleInspector")}
           >

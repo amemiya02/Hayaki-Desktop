@@ -9,13 +9,13 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Keys } from "@/components/keys";
 import { SettingsNote, SettingsSection } from "@/components/settings";
 import { t, tr, trLabel } from "@/lib/i18n";
 import { tp as tpl } from "@/lib/strings/plugins";
 import { tp } from "@/lib/strings/preferences";
 import { AnkiConnectSection } from "@/screens/preferences/AnkiConnectSection";
 import type { MainMessage } from "@/shell/window-bridge";
-import { displayChord } from "@/shell/shortcuts";
 
 import { toMain } from "./to-main";
 
@@ -31,7 +31,7 @@ function ActionRow({ label, hint, chord, message }: { label: string; hint?: stri
         <span className="block text-control text-ink">{label}</span>
         {hint && <span className="mt-0.5 block text-pretty text-caption text-ink-2">{hint}</span>}
       </span>
-      {chord && <span className="tabular shrink-0 text-caption text-ink-3">{displayChord(chord)}</span>}
+      {chord && <Keys keys={chord} form="text" />}
       <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3 rtl:rotate-180" />
     </button>
   );
