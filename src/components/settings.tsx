@@ -44,7 +44,8 @@ export function SettingsSection({
   );
 }
 
-const row = "flex min-h-[44px] items-center gap-4 px-(--row-inset) py-1.5";
+/** A second line of text has 8px to the lines above and below it. */
+const row = (hint: ReactNode) => cn("flex min-h-[44px] items-center gap-4 px-(--row-inset)", hint ? "py-2" : "py-1.5");
 
 /** One setting: a label, an optional hint under it, and its control at the end. 44px at least. */
 export function SettingsRow({
@@ -59,7 +60,7 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   return (
-    <div className={row}>
+    <div className={row(hint)}>
       <div className="min-w-0 flex-1">
         {htmlFor ? (
           <label htmlFor={htmlFor} className="text-control text-ink">
@@ -82,7 +83,7 @@ export function SettingsOpenRow({ label, hint, keys, onClick }: { label: string;
       type="button"
       onClick={onClick}
       className={cn(
-        row,
+        row(hint),
         "w-full text-start outline-none transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 focus-visible:shadow-ring-inset",
         // The ring follows the corners of the group instead of ending at them.
         "first:rounded-t-(--row-corner) last:rounded-b-(--row-corner)",
