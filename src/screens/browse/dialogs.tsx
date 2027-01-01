@@ -10,9 +10,10 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
+import { ChooserList, type ChooserItem } from "@/components/editor/Chooser";
 import { TagEditor, type TagEditorHandle } from "@/components/editor/TagEditor";
 import { normalizeTag } from "@/components/editor/tags";
-import { Button, Checkbox, cn, Dialog, NumberField, SelectField, Spinner, TextField } from "@/components/ui";
+import { Button, Checkbox, Dialog, NumberField, SelectField, Spinner, TextField } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import { ConfigKey_String } from "@/lib/anki/proto/anki/config_pb";
 import { ScheduleCardsAsNewRequest_Context } from "@/lib/anki/proto/anki/scheduler_pb";
@@ -72,25 +73,21 @@ export function ChangeDeckDialog({ about, onClose, onSubmit }: { about: string; 
     queryKey: ["browse", "deckNames", "normal"],
     queryFn: () => core.getDeckNames({ skipEmptyDefault: true, includeFiltered: false }),
   });
-  const [filter, setFilter] = useState("");
-  const [active, setActive] = useState(0);
-  const list = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<ChooserItem | null>(null);
   const { busy, run } = useSubmit(onClose);
 
-  const decks = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    return [...(data?.entries ?? [])]
-      .filter((d) => !needle || d.name.toLowerCase().includes(needle))
-      .sort((a, b) => localeCompare(a.name, b.name));
-  }, [data, filter]);
+  const decks = useMemo(
+    () =>
+      [...(data?.entries ?? [])]
+        .map((d) => ({ id: d.id, name: d.name }))
+        .sort((a, b) => localeCompare(a.name, b.name)),
+    [data],
+  );
 
-  useEffect(() => setActive(0), [filter]);
-  useEffect(() => {
-    list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [active]);
-
-  const chosen = decks[active];
-  const submit = () => chosen && run(() => onSubmit(chosen.id));
+  const submit = (deckId?: bigint) => {
+    const id = deckId ?? chosen?.id;
+    if (id !== undefined) void run(() => onSubmit(id));
+  };
 
   return (
     <Dialog
@@ -99,57 +96,22 @@ export function ChangeDeckDialog({ about, onClose, onSubmit }: { about: string; 
       title={tr("browsing-change-deck")}
       description={about}
       width={460}
-      footer={<Footer busy={busy} label={tr("browsing-move-cards")} disabled={!chosen} onCancel={onClose} onConfirm={submit} />}
+      footer={<Footer busy={busy} label={tr("browsing-move-cards")} disabled={!chosen} onCancel={onClose} onConfirm={() => submit()} />}
     >
       <FieldLabel htmlFor="browse-deck-filter">{plainLabel(tr("browsing-move-cards-to-deck"))}</FieldLabel>
-      <TextField
-        id="browse-deck-filter"
-        autoFocus
-        value={filter}
-        placeholder={plainLabel(tr("decks-filter"))}
-        onChange={(e) => setFilter(e.target.value)}
-        onKeyDown={(e) => {
-          if (isComposing(e.nativeEvent)) return;
-          if (e.key === "ArrowDown") (e.preventDefault(), setActive((i) => Math.min(decks.length - 1, i + 1)));
-          if (e.key === "ArrowUp") (e.preventDefault(), setActive((i) => Math.max(0, i - 1)));
-          if (e.key === "Enter") (e.preventDefault(), void submit());
-        }}
-        role="combobox"
-        aria-expanded
-        aria-controls="browse-deck-list"
-        aria-activedescendant={chosen ? `browse-deck-${chosen.id}` : undefined}
+      <ChooserList
+        inputId="browse-deck-filter"
+        items={decks}
+        value={chosen?.id ?? null}
+        searchLabel={plainLabel(tr("decks-filter"))}
+        hierarchical
+        loading={!data}
+        listHeight={280}
+        commitOnClick={false}
+        onActiveChange={setChosen}
+        onSelect={(id) => submit(id)}
+        className="rounded-[10px] border border-line bg-surface"
       />
-      <div
-        ref={list}
-        id="browse-deck-list"
-        role="listbox"
-        className="mt-2 h-[280px] overflow-auto rounded-[10px] border border-line bg-surface p-1"
-      >
-        {!data && (
-          <div className="grid h-full place-items-center">
-            <Spinner />
-          </div>
-        )}
-        {decks.map((deck, i) => (
-          <div
-            key={String(deck.id)}
-            id={`browse-deck-${deck.id}`}
-            data-index={i}
-            role="option"
-            aria-selected={i === active}
-            onMouseMove={() => setActive(i)}
-            onClick={() => setActive(i)}
-            onDoubleClick={() => void run(() => onSubmit(deck.id))}
-            title={deck.name}
-            className={cn(
-              "flex h-8 items-center truncate rounded-[6px] px-2.5 text-control text-ink",
-              i === active && "bg-highlight",
-            )}
-          >
-            <span className="truncate">{deck.name}</span>
-          </div>
-        ))}
-      </div>
     </Dialog>
   );
 }

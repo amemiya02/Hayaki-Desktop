@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CardPreview, type PreviewSide } from "@/components/editor/CardPreview";
+import { Chooser } from "@/components/editor/Chooser";
 import { checkMessage, CheckState, FieldsCheckNotice, useFieldsCheck } from "@/components/editor/FieldsCheck";
 import { FieldsEditor, type FieldsEditorHandle } from "@/components/editor/FieldsEditor";
 import { isImageOcclusion } from "@/components/editor/markup";
@@ -37,7 +38,7 @@ import { AddStep, fieldsAfterAdd, type AddForm, type AddOutcome, type Pressed } 
 import { useAddHistory } from "./history";
 import { onNotetypeChange, ORIGIN, pinField, readNotetype } from "./notetype";
 import { takeAddRequests, useAddRequests, type AddPrefill, type AddRequest } from "./prefill";
-import { ToolbarChooser, ToolbarSpace, WindowToolbar } from "./toolbar";
+import { ToolbarSpace, WindowToolbar } from "./toolbar";
 
 /** How long the "Added to …" line stays (DESIGN.md › Layout). */
 const STATUS_MS = 4000;
@@ -621,9 +622,10 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <WindowToolbar>
-        <ToolbarChooser
+        <Chooser
+          trigger="toolbar"
           label={tr("notetypes-type")}
-          keys="Ctrl+N"
+          shortcut="Ctrl+N"
           items={notetypes.data ?? []}
           value={notetypeId}
           onSelect={(id) => void chooseNotetype(id)}
@@ -633,9 +635,10 @@ export function AddScreen({ active = true, onReady, onDirtyChange, onClose }: Ad
           actions={notetypeActions}
           className="max-w-[220px]"
         />
-        <ToolbarChooser
+        <Chooser
+          trigger="toolbar"
           label={tr("decks-deck")}
-          keys="Ctrl+D"
+          shortcut="Ctrl+D"
           items={deckItems}
           value={deckId}
           onSelect={setDeckId}
