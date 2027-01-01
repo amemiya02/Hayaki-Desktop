@@ -25,7 +25,7 @@ export function Panel({
     <section
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col rounded-[12px] border border-line bg-surface p-5",
+        "@container/panel flex min-w-0 flex-col rounded-[12px] border border-line bg-surface p-5",
         wide && "@min-[1280px]:col-span-2",
         className,
       )}

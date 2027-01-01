@@ -19,6 +19,8 @@ vi.mock("./Heatmap", async (importOriginal) => {
 import { TooltipProvider } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 
+import { stateColor } from "./colors";
+import { buildCardCounts } from "./data";
 import {
   AddedSection,
   ButtonsSection,
@@ -104,4 +106,99 @@ describe("sections render", () => {
       expect(html).toContain("<section");
     });
   }
+});
+
+describe("Card Counts and True Retention (T-03)", () => {
+  interface MockCard {
+    deck: string;
+    isNew: boolean;
+    isLearn: boolean;
+    isReview: boolean;
+    ivl: number;
+    suspended: boolean;
+    buried: boolean;
+  }
+
+  /** Evaluates Anki's Card Counts search tokens on a Card in the current Deck. */
+  function matches(card: MockCard, query: string): boolean {
+    if (card.deck !== "current") return false;
+    if (!query.trim()) return true;
+    // Check negated inactive clause when suspended/buried are separated
+    const excludeInactive = query.includes('-("is:buried" OR "is:suspended")');
+    if (excludeInactive && (card.suspended || card.buried)) return false;
+    const core = query.replace(/\s*AND\s*-\("is:buried" OR "is:suspended"\)/, "").trim();
+    if (core === '"is:new"') return card.isNew;
+    if (core === '(-"is:review" AND "is:learn")') return !card.isReview && card.isLearn;
+    if (core === '("is:review" AND "is:learn")') return card.isReview && card.isLearn;
+    if (core === '("is:review" AND -"is:learn") AND "prop:ivl<21"') return card.isReview && !card.isLearn && card.ivl < 21;
+    if (core === '("is:review" -"is:learn") AND "prop:ivl>=21"') return card.isReview && !card.isLearn && card.ivl >= 21;
+    if (core === '"is:suspended"') return card.suspended;
+    if (core === '"is:buried"') return card.buried;
+    throw new Error(`Unexpected query: ${query}`);
+  }
+
+  const deck: MockCard[] = [
+    // Active cards in current deck: 4 new, 1 learn, 1 relearn, 2 young, 1 mature
+    ...Array.from({ length: 4 }, () => ({ deck: "current", isNew: true, isLearn: false, isReview: false, ivl: 0, suspended: false, buried: false })),
+    { deck: "current", isNew: false, isLearn: true, isReview: false, ivl: 0, suspended: false, buried: false },
+    { deck: "current", isNew: false, isLearn: true, isReview: true, ivl: 5, suspended: false, buried: false },
+    { deck: "current", isNew: false, isLearn: false, isReview: true, ivl: 7, suspended: false, buried: false },
+    { deck: "current", isNew: false, isLearn: false, isReview: true, ivl: 14, suspended: false, buried: false },
+    { deck: "current", isNew: false, isLearn: false, isReview: true, ivl: 45, suspended: false, buried: false },
+    // Inactive cards in current deck: 1 suspended (new), 1 buried (young)
+    { deck: "current", isNew: true, isLearn: false, isReview: false, ivl: 0, suspended: true, buried: false },
+    { deck: "current", isNew: false, isLearn: false, isReview: true, ivl: 10, suspended: false, buried: true },
+    // Another deck (must be excluded by deck scope)
+    { deck: "other", isNew: true, isLearn: false, isReview: false, ivl: 0, suspended: false, buried: false },
+  ];
+
+  it.each([true, false])("each Card Counts button query matches its count for the current Deck (separateInactive=%s)", (separateInactive) => {
+    const { counts, total } = buildCardCounts(data, separateInactive);
+    const shown = counts.filter((c) => c.show);
+    for (const c of shown) {
+      const matched = deck.filter((card) => matches(card, c.query)).length;
+      expect(matched, `state=${c.state} query=${c.query}`).toBe(c.count);
+    }
+    expect(deck.filter((card) => matches(card, "")).length).toBe(total);
+
+    const html = renderToString(
+      <TooltipProvider>
+        <CardCountsSection {...props} prefs={{ ...props.prefs, cardCountsSeparateInactive: separateInactive }} />
+      </TooltipProvider>,
+    );
+    // One interactive button per shown state plus total, and a screen-reader table
+    const buttons = [...html.matchAll(/<button[^>]*data-state-query="([^"]*)"/g)].map(([, q]) =>
+      q.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">"),
+    );
+    expect(buttons).toEqual([...shown.map((c) => c.query), ""]);
+    expect(html).toContain("<table");
+    expect(html).toContain("sr-only");
+    expect(html).toContain("grid-cols-4");
+  });
+
+  it("uses --suspended and --buried tokens for inactive Card states", () => {
+    expect(stateColor.suspended).toBe("var(--suspended)");
+    expect(stateColor.buried).toBe("var(--buried)");
+  });
+
+  it("lays out True Retention with fixed columns capped at 640px, dash for empty reviews, and today first", () => {
+    const none = { youngPassed: 0, youngFailed: 0, maturePassed: 0, matureFailed: 0 };
+    const html = renderToString(
+      <TooltipProvider>
+        <TrueRetentionSection
+          {...props}
+          data={{
+            ...data,
+            trueRetention: { today: none, yesterday: tr, week: tr, month: tr, year: tr, allTime: tr },
+          } as unknown as GraphsResponse}
+        />
+      </TooltipProvider>,
+    );
+    expect(html).toContain("max-w-[640px]");
+    expect(html).toContain("table-fixed");
+    expect(html).toContain(">–<");
+    expect(html).not.toContain("statistics-true-retention-not-applicable");
+    const rowHeads = [...html.matchAll(/<th scope="row"[^>]*>([^<]+)<\/th>/g)].map(([, text]) => text);
+    expect(rowHeads[0]).toBe("statistics-true-retention-today");
+  });
 });

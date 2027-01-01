@@ -14,7 +14,7 @@ export const stateColor: Record<CardState, string> = {
   relearn: "var(--stat-relearn)",
   young: "var(--count-due)",
   mature: "var(--mature)",
-  suspended: "color-mix(in oklab, var(--ink) 42%, var(--surface))",
+  suspended: "var(--suspended)",
   buried: "var(--buried)",
 };
 

@@ -5,7 +5,7 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { IconButton, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger, Segmented } from "@/components/ui";
+import { cn, IconButton, Menu, MenuCheckItem, MenuContent, MenuLabel, MenuTrigger, Segmented } from "@/components/ui";
 import type { GraphsResponse } from "@/lib/anki/proto/anki/stats_pb";
 import { tr } from "@/lib/i18n";
 import { ts } from "@/lib/strings/stats";
@@ -519,43 +519,74 @@ export function CardCountsSection({ data, prefs, setPref, browse }: SectionProps
         />
       }
     >
-      <div className="flex h-3 gap-[3px] overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+      <div className="flex h-3 gap-0.5 overflow-hidden bg-surface-2" style={{ borderRadius: 3 }} aria-hidden="true">
         {shown
           .filter((c) => c.count > 0)
           .map((c) => (
             <span
               key={c.state}
-              className="h-full min-w-[3px] rounded-full transition-[flex-grow] duration-[var(--dur-slow)] ease-out"
+              className="h-full min-w-[3px] transition-[flex-grow] duration-[var(--dur-slow)] ease-out"
               style={{ flexGrow: c.count / xMax, background: stateColor[c.state] }}
             />
           ))}
       </div>
-      <table className="mt-4 w-full border-collapse text-control">
+      <div className="-mx-2 mt-4 flex flex-col gap-0.5 @min-[560px]/panel:grid @min-[560px]/panel:grid-cols-4 @min-[560px]/panel:gap-1">
+        {shown.map((c) => {
+          const share = `${num((c.count / xMax) * 100, 2, c.count > 0 ? 2 : 0)}%`;
+          return (
+            <button
+              key={c.state}
+              type="button"
+              data-state-query={c.query}
+              onClick={() => browse(c.query)}
+              className="flex min-h-7 items-center gap-2 rounded-[8px] px-2 text-start transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 @min-[560px]/panel:flex-col @min-[560px]/panel:items-start @min-[560px]/panel:gap-0.5 @min-[560px]/panel:py-2"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-caption text-ink-2">
+                <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: stateColor[c.state] }} aria-hidden="true" />
+                <span className="truncate">{tr(STATE_LABEL[c.state])}</span>
+              </span>
+              <span className="ms-auto inline-flex items-baseline gap-1.5 tabular @min-[560px]/panel:ms-0">
+                <span className={cn("text-control @min-[560px]/panel:text-heading", c.count > 0 ? "font-semibold text-ink" : "font-normal text-ink-3")}>
+                  {num(c.count)}
+                </span>
+                <span className="w-[56px] text-end text-caption text-ink-3 @min-[560px]/panel:w-auto @min-[560px]/panel:text-start">
+                  {share}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          data-state-query=""
+          onClick={() => browse("")}
+          className="flex min-h-7 items-center gap-2 rounded-[8px] px-2 text-start transition-colors duration-[var(--dur-fast)] hover:bg-hover active:bg-press active:duration-0 @min-[560px]/panel:flex-col @min-[560px]/panel:items-start @min-[560px]/panel:gap-0.5 @min-[560px]/panel:py-2"
+        >
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-caption text-ink-2">
+            <span className="size-2.5 shrink-0 @min-[560px]/panel:hidden" aria-hidden="true" />
+            <span className="truncate">{tr("statistics-counts-total-cards")}</span>
+          </span>
+          <span className="ms-auto inline-flex items-baseline gap-1.5 tabular @min-[560px]/panel:ms-0">
+            <span className={cn("text-control @min-[560px]/panel:text-heading", total > 0 ? "font-semibold text-ink" : "font-normal text-ink-3")}>
+              {num(total)}
+            </span>
+            <span className="w-[56px] @min-[560px]/panel:hidden" aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+      {/* Screen-reader table keeping the full breakdown with counts and percentages. */}
+      <table className="sr-only">
         <tbody>
           {shown.map((c) => (
-            <tr key={c.state} className="border-b border-line last:border-b-0">
-              <td className="py-1.5">
-                <button
-                  type="button"
-                  onClick={() => browse(c.query)}
-                  className="inline-flex items-center gap-2 rounded-[6px] text-ink hover:underline hover:decoration-line-strong hover:underline-offset-4"
-                >
-                  <span className="size-2.5 rounded-[3px]" style={{ background: stateColor[c.state] }} aria-hidden="true" />
-                  {tr(STATE_LABEL[c.state])}
-                </button>
-              </td>
-              <td className={`py-1.5 text-end tabular ${figureClass(c.count)}`}>{num(c.count)}</td>
-              <td className="w-[84px] py-1.5 text-end tabular text-ink-3">{num((c.count / xMax) * 100, 2, c.count > 0 ? 2 : 0)}%</td>
+            <tr key={c.state}>
+              <th scope="row">{tr(STATE_LABEL[c.state])}</th>
+              <td className={figureClass(c.count)}>{num(c.count)}</td>
+              <td>{num((c.count / xMax) * 100, 2, c.count > 0 ? 2 : 0)}%</td>
             </tr>
           ))}
-          <tr className="border-t border-line-strong">
-            <td className="pt-2 font-medium text-ink">
-              <span className="inline-flex items-center gap-2">
-                <span className="size-2.5" aria-hidden="true" />
-                {tr("statistics-counts-total-cards")}
-              </span>
-            </td>
-            <td className={`pt-2 text-end tabular ${figureClass(total, "font-semibold")}`}>{num(total)}</td>
+          <tr>
+            <th scope="row">{tr("statistics-counts-total-cards")}</th>
+            <td className={figureClass(total, "font-semibold")}>{num(total)}</td>
             <td />
           </tr>
         </tbody>
@@ -777,13 +808,13 @@ const PERIOD_LABEL: Record<RetentionPeriod, string> = {
 
 function retention(passed: number, failed: number): string {
   const ratio = retentionRatio(passed, failed);
-  return ratio === null ? tr("statistics-true-retention-not-applicable") : percentFormat(ratio);
+  return ratio === null ? "–" : percentFormat(ratio);
 }
 
 export function TrueRetentionSection({ data, revlogRange }: SectionProps) {
   const [mode, setMode] = useState<"young" | "mature" | "summary">("summary");
   const rows = buildTrueRetention(data, revlogRange);
-  const th = "pb-2 text-end text-caption font-medium text-ink-3";
+  const th = "pb-2 text-end text-micro font-semibold text-ink-3";
   const td = "py-1.5 text-end tabular";
   return (
     <Panel
@@ -792,6 +823,7 @@ export function TrueRetentionSection({ data, revlogRange }: SectionProps) {
       controls={
         <Segmented
           label={tr("statistics-true-retention-title")}
+          size="sm"
           value={mode}
           onChange={setMode}
           options={[
@@ -804,7 +836,24 @@ export function TrueRetentionSection({ data, revlogRange }: SectionProps) {
     >
       {rows ? (
         <>
-          <table className="w-full border-collapse text-control">
+          <table className="w-full max-w-[640px] table-fixed border-collapse text-control">
+            <colgroup>
+              <col className="w-[28%]" />
+              {mode === "summary" ? (
+                <>
+                  <col className="w-[18%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[18%]" />
+                </>
+              ) : (
+                <>
+                  <col className="w-[24%]" />
+                  <col className="w-[24%]" />
+                  <col className="w-[24%]" />
+                </>
+              )}
+            </colgroup>
             <thead>
               <tr className="border-b border-line">
                 <td />
