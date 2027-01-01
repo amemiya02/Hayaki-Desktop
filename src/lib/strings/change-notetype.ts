@@ -13,7 +13,7 @@ export const tcn = makeStrings({
     noChanges: "Nothing has changed, so there is nothing to save.",
     confirmLead: "{count} Notes will change from {old} to {new}.",
     confirmLeadOne: "1 Note will change from {old} to {new}.",
-    applying: "Changing Note Type",
+    applying: "Applying…",
     mapTo: "Take {new} from",
   },
   zh: {
@@ -23,7 +23,7 @@ export const tcn = makeStrings({
     noChanges: "没有任何更改，无需保存。",
     confirmLead: "{count} 条笔记将从 {old} 更改为 {new}。",
     confirmLeadOne: "1 条笔记将从 {old} 更改为 {new}。",
-    applying: "正在更改笔记模板",
+    applying: "正在应用…",
     mapTo: "{new} 的来源",
   },
   ja: {
@@ -33,7 +33,7 @@ export const tcn = makeStrings({
     noChanges: "変更がないため、保存するものはありません。",
     confirmLead: "{count} 件のノートが {old} から {new} に変わります。",
     confirmLeadOne: "1 件のノートが {old} から {new} に変わります。",
-    applying: "ノートタイプを変更しています",
+    applying: "適用しています…",
     mapTo: "{new} の取得元",
   },
 });

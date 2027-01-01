@@ -6,24 +6,33 @@
  * (ts/routes/change-notetype): pick the new Note Type, then say where each
  * of its fields and Card Templates comes from.
  */
-import { AlertTriangle, ArrowRight, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { confirm } from "@/components/confirm";
-import { Keys } from "@/components/keys";
-import { Button, LoadError, Spinner } from "@/components/ui";
-import { withChord } from "@/lib/chord";
+import { SettingsNote, SettingsSection } from "@/components/settings";
+import { ToolbarButton } from "@/components/toolbar";
+import { ChoiceField, LateSpinner, LoadError } from "@/components/ui";
 import * as core from "@/lib/anki/generated/core";
 import type { NotetypeNameId } from "@/lib/anki/proto/anki/notetypes_pb";
 import { errorMessage } from "@/lib/dom";
 import { t, tr } from "@/lib/i18n";
 import { useNav } from "@/lib/nav";
 import { tcn } from "@/lib/strings/change-notetype";
-import { SelectField } from "@/screens/deck-options/controls";
 import { schemaModified } from "@/screens/notetypes/schema";
+import { ToolbarItems, usePageTitle } from "@/shell/toolbar-slot";
 
 import { fromInfo, mapFor, MapContext, newNames, oldNames, setOld, toRequest, unchanged, unusedItems, type MappingState } from "./model";
+
+/** Old on the left, new on the right, and an arrow between them: every row of the page has the same three columns. */
+const COLS = "grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-3 px-(--row-inset)";
+const ROW = `${COLS} min-h-[44px] py-1.5`;
+
+/** Anki breaks the lines of its warnings by hand. Here each paragraph runs on, with no space after a full-width stop. */
+const runOn = (text: string) => text.trim().replace(/([^\n])\n(?!\n)/g, "$1 ").replace(/([。！？]) +/g, "$1");
+
+const Arrow = () => <ArrowRight aria-hidden className="size-4 text-ink-3 rtl:rotate-180" />;
 
 export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
   const back = useNav((s) => s.back);
@@ -34,6 +43,14 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
   const [saving, setSaving] = useState(false);
   const [needsFullSync, setNeedsFullSync] = useState(true);
   const request = useRef(0);
+  const shown = useRef(false);
+
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -87,7 +104,7 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
     const lead = tcn(noteIds.length === 1 ? "confirmLeadOne" : "confirmLead", { count: noteIds.length, old: state.info.oldNotetypeName, new: newName });
     const ok = await confirm({
       title: tr("browsing-change-notetype"),
-      message: needsFullSync ? `${lead} ${tr("qt-misc-the-requested-change-will-require-a")}` : lead,
+      message: needsFullSync ? runOn(`${lead} ${tr("qt-misc-the-requested-change-will-require-a")}`) : lead,
       confirm: tr("actions-save"),
     });
     if (!ok) return;
@@ -95,7 +112,8 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
     try {
       await core.changeNotetype(toRequest(state, noteIds));
       toast.success(tr("browsing-notes-updated", { count: noteIds.length }));
-      back();
+      // Back may have been pressed while it was saved.
+      if (shown.current) back();
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -116,137 +134,116 @@ export function ChangeNotetype({ noteIds }: { noteIds: bigint[] }) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  if (error) return <LoadError title={tcn("loadFailed")} error={error} onRetry={noteIds.length > 0 ? () => void load() : undefined} onClose={back} />;
+  usePageTitle({ subtitle: saving ? tcn("applying") : tr("browsing-note-count", { count: noteIds.length }) });
 
-  if (!state || !notetypes) {
-    return (
-      <div className="grid h-full place-items-center" aria-busy="true">
-        <div className="flex items-center gap-2 text-control text-ink-3">
-          <Spinner />
-          {t("common.loading")}
-        </div>
-      </div>
-    );
-  }
-
-  const targetIndex = Math.max(0, notetypes.findIndex((n) => n.id === state.info.input?.newNotetypeId));
-
+  const ready = state !== null && notetypes !== null && !error;
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="max-w-[260px] truncate rounded-[8px] border border-line bg-surface-2 px-2.5 py-1.5 text-control text-ink-2" title={state.info.oldNotetypeName}>
-            {state.info.oldNotetypeName}
-          </span>
-          <ArrowRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden="true" />
-          <SelectField
-            label={tcn("target")}
-            value={targetIndex}
-            choices={notetypes.map((n, i) => ({ value: i, label: n.name }))}
-            onChange={(i) => void pick(i)}
-          />
-          {switching && <Spinner />}
-        </div>
-        <span className="tabular ms-auto text-caption text-ink-3">{tr("browsing-note-count", { count: noteIds.length })}</span>
-      </div>
-
-      <div className="min-h-0 flex-1 basis-0 overflow-y-auto">
-        <div className="mx-auto max-w-[760px] space-y-8 px-8 pb-16 pt-6" aria-busy={switching}>
-          {needsFullSync && (
-            <p className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-caption leading-snug text-ink-2">
-              <AlertTriangle className="mt-px size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-              <span>{tr("deck-config-will-require-full-sync").replace(/\s+/g, " ")}</span>
-            </p>
-          )}
-          <Mapper state={state} ctx={MapContext.Field} onChange={setState} />
-          <Mapper state={state} ctx={MapContext.Template} onChange={setState} />
-        </div>
-      </div>
-
-      <footer className="flex h-[56px] shrink-0 items-center justify-end gap-3 border-t border-line bg-bg px-5">
-        {saving && (
-          <span className="me-auto flex items-center gap-2 text-caption text-ink-2" aria-live="polite">
-            <Spinner />
-            {tcn("applying")}
-          </span>
-        )}
-        <Button onClick={back} disabled={saving}>
-          {tr("actions-cancel")}
-        </Button>
-        <Button variant="primary" disabled={saving || switching} onClick={() => void save()} title={withChord(tr("actions-save"), "Ctrl+Enter")}>
+    <>
+      <ToolbarItems>
+        <ToolbarButton prominent label={tr("actions-save")} keys="Ctrl+Enter" busy={saving} disabled={!ready || saving || switching} onClick={() => void save()}>
           {tr("actions-save")}
-          <Keys keys="Ctrl+Enter" onAccent />
-        </Button>
-      </footer>
-    </div>
+        </ToolbarButton>
+      </ToolbarItems>
+      {/* The toolbar's subtitle is no live region. */}
+      <span role="status" className="sr-only">
+        {saving && tcn("applying")}
+      </span>
+      {error ? (
+        <LoadError title={tcn("loadFailed")} error={error} onRetry={noteIds.length > 0 ? () => void load() : undefined} onClose={back} />
+      ) : !ready ? (
+        <div role="status" aria-label={t("common.loading")} className="grid h-full place-items-center">
+          <LateSpinner className="size-5" />
+        </div>
+      ) : (
+        <div className="h-full overflow-y-auto">
+          <div className="max-w-[768px] px-6 pb-16 pt-6" aria-busy={switching}>
+            <SettingsSection onPage note={needsFullSync && runOn(tr("deck-config-will-require-full-sync"))}>
+              <div className={ROW}>
+                <span className="truncate text-control text-ink-2" title={state.info.oldNotetypeName}>
+                  {state.info.oldNotetypeName}
+                </span>
+                <Arrow />
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="min-w-0 max-w-[260px] flex-1 [&_button]:w-full">
+                    <ChoiceField
+                      label={tcn("target")}
+                      value={Math.max(0, notetypes.findIndex((n) => n.id === state.info.input?.newNotetypeId))}
+                      choices={notetypes.map((n, i) => ({ value: i, label: n.name }))}
+                      onChange={(i) => void pick(i)}
+                    />
+                  </div>
+                  <LateSpinner active={switching} />
+                </div>
+              </div>
+            </SettingsSection>
+            <Mapper state={state} ctx={MapContext.Field} onChange={setState} />
+            <Mapper state={state} ctx={MapContext.Template} onChange={setState} />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
 function Mapper({ state, ctx, onChange }: { state: MappingState; ctx: MapContext; onChange: (state: MappingState) => void }) {
   const title = ctx === MapContext.Field ? tr("change-notetype-fields") : tr("change-notetype-templates");
-  const id = ctx === MapContext.Field ? "map-fields" : "map-templates";
   const unused = unusedItems(state, ctx);
   const olds = oldNames(state, ctx);
   const news = newNames(state, ctx);
-  const list = mapFor(state, ctx);
   const nothing = olds.length;
   const choices = [...olds.map((name, i) => ({ value: i, label: name })), { value: nothing, label: tr("change-notetype-nothing") }];
-  const showMapping = ctx === MapContext.Field || !!state.templates;
 
+  if (ctx === MapContext.Template && !state.templates) {
+    return (
+      <SettingsSection onPage title={title}>
+        <SettingsNote>
+          <span className="whitespace-pre-line">{runOn(tr("change-notetype-to-from-cloze"))}</span>
+        </SettingsNote>
+      </SettingsSection>
+    );
+  }
   return (
-    <section aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="mb-2.5 px-1 text-control font-semibold text-ink-2">
-        {title}
-      </h2>
-      {unused.length > 0 && <Unused names={unused} ctx={ctx} />}
-      {showMapping ? (
-        <div className="overflow-hidden rounded-[12px] border border-line bg-surface">
-          <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-3 border-b border-line bg-surface-2 px-4 py-1.5 text-caption font-medium text-ink-2">
-            <span>{tr("change-notetype-current")}</span>
-            <span aria-hidden="true" />
-            <span>{tr("change-notetype-new")}</span>
-          </div>
-          <ul className="divide-y divide-line/60">
-            {list.map((old, newIndex) => (
-              <li key={`${newIndex}-${news[newIndex]}`} className="grid min-h-[48px] grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-3 px-4 py-2">
-                <div className="min-w-0 [&_button]:w-full">
-                  <SelectField
-                    label={tcnLabel(news[newIndex])}
-                    value={old ?? nothing}
-                    choices={choices}
-                    onChange={(v) => onChange(setOld(state, ctx, newIndex, v === nothing ? null : v))}
-                  />
-                </div>
-                <ArrowRight className="size-4 text-ink-3 rtl:rotate-180" aria-hidden="true" />
-                <span className={old === null ? "truncate text-control text-ink-3" : "truncate text-control text-ink"}>{news[newIndex]}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="flex items-start gap-2 whitespace-pre-line rounded-[12px] border border-line bg-surface px-4 py-3 text-control leading-relaxed text-ink-2">
-          <Info className="mt-1 size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-          <span>{tr("change-notetype-to-from-cloze").replace(/([^\n])\n(?!\n)/g, "$1 ")}</span>
-        </p>
-      )}
-    </section>
+    <SettingsSection onPage title={title} note={unused.length > 0 && <Unused names={unused} ctx={ctx} />}>
+      <div className={`${COLS} h-7 text-micro font-semibold text-ink-3`}>
+        <span>{tr("change-notetype-current")}</span>
+        <span />
+        <span>{tr("change-notetype-new")}</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {mapFor(state, ctx).map((old, newIndex) => (
+          <li key={`${newIndex}-${news[newIndex]}`} className={ROW}>
+            <div className="min-w-0 [&_button]:w-full">
+              <ChoiceField
+                label={tcn("mapTo", { new: news[newIndex] })}
+                value={old ?? nothing}
+                choices={choices}
+                onChange={(v) => onChange(setOld(state, ctx, newIndex, v === nothing ? null : v))}
+              />
+            </div>
+            <Arrow />
+            <span className={`truncate text-control ${old === null ? "text-ink-3" : "text-ink"}`} title={news[newIndex]}>
+              {news[newIndex]}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </SettingsSection>
   );
 }
 
-function tcnLabel(name: string): string {
-  return tcn("mapTo", { new: name });
-}
-
+/** What nothing takes up any more, and is lost. */
 function Unused({ names, ctx }: { names: string[]; ctx: MapContext }) {
   const [expanded, setExpanded] = useState(false);
   const max = 3;
   const lead = ctx === MapContext.Field ? tr("change-notetype-will-discard-content") : tr("change-notetype-will-discard-cards");
   return (
-    <div role="status" className="mb-3 flex items-start gap-2 rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-caption text-danger">
-      <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+    <div role="status" className="flex items-start gap-2 text-danger">
+      <span className="flex h-[1lh] shrink-0 items-center">
+        <AlertTriangle aria-hidden className="size-3.5" />
+      </span>
       <div className="min-w-0">
         <p>{lead}</p>
-        <p className="mt-0.5 break-words text-ink">
+        <p className="break-words text-ink">
           {expanded || names.length <= max ? names.join(", ") : `${names.slice(0, max).join(", ")} … (+${names.length - max})`}
         </p>
         {names.length > max && (

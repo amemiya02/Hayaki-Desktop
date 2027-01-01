@@ -2539,7 +2539,7 @@
     "rules": [
       {
         "name": "The One Accent Rule",
-        "body": "Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.",
+        "body": "Each area has one prominent accent item: Study Now in the Decks Inspector (or, while the Inspector is hidden, Study {Deck} in the Decks toolbar, which goes quiet whenever the Inspector shows), Add in the Add window, Continue on Finished, Save in Deck Options and Change Note Type, Open in the profile chooser, Sync with AnkiWeb in an empty collection. Dialogs carry their own single primary; Show Answer is neutral.",
         "section": "colors"
       },
       {

@@ -56,5 +56,7 @@ describe("the toolbar of a route", () => {
     for (const name of ["decks", "browse", "stats"] as const) expect(searchesInBrowse({ name } as Route), name).toBe(false);
     // Here the toolbar's own search field hears it.
     expect(searchesInBrowse({ name: "plugins" })).toBe(false);
+    // And here there is none, so the search is Browse's.
+    expect(searchesInBrowse({ name: "change-notetype", noteIds: [1n] })).toBe(true);
   });
 });

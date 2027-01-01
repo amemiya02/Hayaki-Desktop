@@ -251,6 +251,12 @@ export function ChoiceField<T extends string | number>({
           const text = e.currentTarget.firstElementChild as HTMLElement;
           e.currentTarget.title = text.scrollWidth > text.clientWidth ? (text.textContent ?? "") : "";
         }}
+        onKeyDown={(e) => {
+          // ⌘↩ is the page's Save. Radix would open the list on it as well.
+          if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+          e.preventDefault();
+          passOn(e.nativeEvent);
+        }}
         className={cn(
           "inline-flex h-8 max-w-full shrink-0 items-center justify-between gap-2 rounded-[8px] border border-line bg-surface px-2.5 text-start text-control font-normal text-ink outline-none",
           inDialog ? "w-[220px]" : "w-[260px]",
