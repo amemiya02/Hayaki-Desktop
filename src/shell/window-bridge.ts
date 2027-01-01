@@ -21,7 +21,7 @@ import { fromBinary, toBinary } from "@bufbuild/protobuf";
 import { OpChangesSchema, type OpChanges } from "@/lib/anki/proto/anki/collection_pb";
 import { announceRemoteChanges, setChangeBroadcaster } from "@/lib/anki/transport";
 import type { Route } from "@/lib/nav";
-import { usePrefs } from "@/lib/prefs";
+import { applyRemotePrefs, clampSidebarWidth, persistedPrefs, PREFS_STORAGE_KEY, usePrefs, type PersistedPrefs } from "@/lib/prefs";
 import { onQueriesReset, rereadCollection } from "@/lib/queries";
 import type { PreferenceChange } from "@/screens/preferences/model";
 
@@ -310,18 +310,66 @@ export function shareStateAcrossWindows(): void {
   });
 
   // Preferences (Theme, Appearance, sidebar) live in local storage, which the
-  // windows share; a change is announced so the others read it again.
+  // windows share; changes also travel on the event so other windows repaint
+  // at once instead of racing localStorage replication, and a storage event
+  // catches anything written before the listener attached.
   let applying = false;
-  usePrefs.subscribe(() => {
-    if (!applying) void emit(PREFS_EVENT, { from: self });
+  const applyRemote = (incoming: Partial<PersistedPrefs>) => {
+    applying = true;
+    try {
+      applyRemotePrefs(incoming);
+    } finally {
+      applying = false;
+    }
+  };
+  usePrefs.subscribe((state, prev) => {
+    if (applying) return;
+    const next = persistedPrefs(state);
+    if (matchesPrefs(persistedPrefs(prev), next)) return;
+    void emit(PREFS_EVENT, { from: self, prefs: next });
   });
-  void listen<{ from: string }>(PREFS_EVENT, (event) => {
+  void listen<{ from: string; prefs?: Partial<PersistedPrefs> }>(PREFS_EVENT, (event) => {
     if (event.payload.from === self) return;
+    if (event.payload.prefs) {
+      applyRemote(event.payload.prefs);
+      return;
+    }
     applying = true;
     void Promise.resolve(usePrefs.persist.rehydrate()).finally(() => {
       applying = false;
     });
   });
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", (event) => {
+      if (event.key !== PREFS_STORAGE_KEY && event.key !== null) return;
+      const next = parseStoredPrefs(event.newValue);
+      if (!next) return;
+      const current = persistedPrefs(usePrefs.getState());
+      const before = event.oldValue === null ? persistedPrefs(usePrefs.getInitialState()) : parseStoredPrefs(event.oldValue);
+      if (before && !matchesPrefs(before, current)) return;
+      applyRemote(next);
+    });
+  }
+}
+
+function parseStoredPrefs(raw: string | null): Partial<PersistedPrefs> | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { state?: unknown };
+    if (parsed && typeof parsed.state === "object" && parsed.state !== null) return parsed.state as Partial<PersistedPrefs>;
+  } catch {
+    // Damaged storage is ignored.
+  }
+  return null;
+}
+
+function matchesPrefs(candidate: Partial<PersistedPrefs>, current: PersistedPrefs): boolean {
+  if (candidate.theme !== undefined && candidate.theme !== current.theme) return false;
+  if (candidate.appearance !== undefined && candidate.appearance !== current.appearance) return false;
+  if (candidate.sidebarWidth !== undefined && clampSidebarWidth(candidate.sidebarWidth) !== current.sidebarWidth) return false;
+  if (candidate.sidebarCollapsed !== undefined && candidate.sidebarCollapsed !== current.sidebarCollapsed) return false;
+  if (candidate.autoCheckUpdates !== undefined && candidate.autoCheckUpdates !== current.autoCheckUpdates) return false;
+  return true;
 }
 
 /* ------------------------------ Edit commands ------------------------------ */
