@@ -20,6 +20,7 @@ import { keys } from "@/lib/queries";
 import { useApp } from "@/lib/session-store";
 import { usePalette } from "@/shell/palette";
 import { useShortcutsSheet } from "@/shell/ShortcutsSheet";
+import { useToolbarSlot } from "@/shell/toolbar-slot";
 
 import html from "../index.html?raw";
 import css from "./styles/app.css?raw";
@@ -45,7 +46,10 @@ beforeAll(() => {
 
   const matches = (element: Record<string, string>, selector: string) =>
     (!selector.endsWith(":focus") || ":focus" in element) && [...selector.matchAll(/\[([\w-]+)=([\w-]+)\]/g)].every(([, name, value]) => element[name] === value);
-  vi.stubGlobal("document", { querySelector: (list: string) => page.find((element) => list.split(", ").some((selector) => matches(element, selector))) ?? null });
+  vi.stubGlobal("document", {
+    documentElement: { getAttribute: () => "ltr" },
+    querySelector: (list: string) => page.find((element) => list.split(", ").some((selector) => matches(element, selector))) ?? null,
+  });
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -155,5 +159,37 @@ describe("the window before the app is there", () => {
     const before = css.slice(0, css.indexOf("\n:root[data-no-boot-frame] [data-boot-frame] {\n  display: none;"));
     expect(before.length, "the rule in app.css").toBeLessThan(css.length - 1);
     expect(before.split("{").length, "blocks still open before it").toBe(before.split("}").length);
+  });
+});
+
+describe("the unified toolbar subtitle", () => {
+  it("keeps at least 116px for a 7-digit Japanese count without widening the title block past 96px + padding", () => {
+    const prevRoute = useNav.getInitialState().route;
+    const prevPage = useToolbarSlot.getInitialState().page;
+    try {
+      Object.assign(useNav.getInitialState(), { route: { name: "browse" } });
+      Object.assign(useToolbarSlot.getInitialState(), { page: { subtitle: "カード 1,234,567 枚" } });
+      const client = new QueryClient();
+      const markup = renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <App />
+        </QueryClientProvider>,
+      );
+      const match = markup.match(/<p[^>]*class="([^"]*)"[^>]*><span[^>]*>カード 1,234,567 枚<\/span><\/p>/);
+      expect(match, "Browse subtitle paragraph").not.toBeNull();
+      const classes = match![1];
+      const minW = classes.match(/min-w-\[max\(100%\+(\d+)px,(\d+)px\)\]/);
+      expect(minW, classes).not.toBeNull();
+      const reach = Number(minW![1]);
+      const base = Number(minW![2]);
+      // Base stays at 96px so narrow toolbar breakpoints (700/620/570/480px) never overflow,
+      // while reaching into the 24px trailing gap guarantees >=116px so "カード 1,234,567 枚" fits whole.
+      expect(base).toBe(96);
+      expect(reach).toBeLessThanOrEqual(20);
+      expect(base + reach).toBeGreaterThanOrEqual(116);
+    } finally {
+      Object.assign(useNav.getInitialState(), { route: prevRoute });
+      Object.assign(useToolbarSlot.getInitialState(), { page: prevPage });
+    }
   });
 });

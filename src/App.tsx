@@ -197,8 +197,8 @@ function UnifiedToolbar({ sidebarHidden }: { sidebarHidden: boolean }) {
             <p
               data-tauri-drag-region
               title={edited ? undefined : (subtitle ?? undefined)}
-              // As wide as the title, and 104px at least, which holds "カード 120,031 枚": a count that changes moves nothing. 8px of it are of the gap.
-              className="flex w-0 min-w-[max(100%+8px,96px)] items-center gap-1.5 text-caption font-normal leading-[1.25] text-ink-2"
+              // As wide as the title, and 116px at least, which holds "カード 1,234,567 枚": a count that changes moves nothing. 20px of it are of the gap.
+              className="tabular flex w-0 min-w-[max(100%+20px,96px)] items-center gap-1.5 text-caption font-normal leading-[1.25] text-ink-2"
             >
               {edited && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
               <span data-tauri-drag-region className="truncate">
