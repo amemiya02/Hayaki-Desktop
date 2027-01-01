@@ -567,7 +567,7 @@ function Body({ onTyping, children }: { onTyping: (typing: boolean) => void; chi
             </Menu>
           )}
           <div role="search" className="relative ms-auto w-[240px] @min-[960px]:mb-3 @min-[960px]:w-auto">
-            <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
+            <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
             <TextField
               ref={filterField}
               value={filter}

@@ -306,6 +306,12 @@ describe("what has a token or a shared part", () => {
     ).toEqual([]);
   });
 
+  it("the glyph in a search field: 16px, 8px from its edge", () => {
+    const glyphs = Object.entries(sources).flatMap(([file, { text }]) => [...text.matchAll(/<Search\b[^>]*className="([^"]*\babsolute\b[^"]*)"/g)].map(([, classes]) => ({ file, classes: classes.split(" ") })));
+    expect(glyphs.length).toBeGreaterThan(3);
+    expect(glyphs.filter(({ classes }) => !classes.includes("start-2") || !classes.includes("size-4"))).toEqual([]);
+  });
+
   it("where a submenu opens: its first row level with the row that opened it", () => {
     const opens = Object.entries(sources).flatMap(([file, { text }]) => [...text.matchAll(/<\w+\.SubContent\b[^>]*>/g)].map(([tag]) => ({ file, tag })));
     expect(opens).toHaveLength(2);

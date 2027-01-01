@@ -23,6 +23,11 @@ const toolBase =
 // Only a button with a menu (`aria-haspopup`) is filled while it is expanded: a panel says itself that it is there.
 const toolStates = "hover:bg-hover active:bg-press aria-pressed:bg-selected [&[aria-haspopup][aria-expanded=true]]:bg-selected";
 
+// An icon is `ink` while its button is hovered, pressed, switched on or open, alone and beside words.
+const toolIcon = "text-ink-2 hover:text-ink active:text-ink aria-pressed:text-ink [&[aria-haspopup][aria-expanded=true]]:text-ink";
+const toolIconByWords =
+  "[&>svg]:text-ink-2 hover:[&>svg]:text-ink active:[&>svg]:text-ink aria-pressed:[&>svg]:text-ink [&[aria-haspopup][aria-expanded=true]>svg]:text-ink";
+
 export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The tooltip, and the accessible name of an icon-only button. */
   label?: string;
@@ -49,8 +54,8 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         toolBase,
         "h-7 shrink-0 justify-center rounded-[7px] [&_svg]:size-4 [&_svg]:shrink-0",
         // In the narrowest window an icon gives up the 2px on each side that it can spare.
-        iconOnly ? "w-8 text-ink-2 hover:text-ink aria-pressed:text-ink @max-[700px]/toolbar:w-7" : "px-2.5 text-ink",
-        prominent ? ["font-semibold", buttonVariants.primary] : [toolStates, !iconOnly && "[&>svg]:text-ink-2"],
+        iconOnly ? "w-8 @max-[700px]/toolbar:w-7" : "px-2.5 text-ink",
+        prominent ? ["font-semibold", buttonVariants.primary] : [toolStates, iconOnly ? toolIcon : toolIconByWords],
         className,
       )}
       {...props}

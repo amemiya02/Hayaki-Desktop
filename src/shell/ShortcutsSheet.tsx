@@ -57,7 +57,7 @@ export function ShortcutsSheet() {
             <RadixDialog.Title className="text-title font-semibold text-ink">{ts("shortcuts")}</RadixDialog.Title>
             <RadixDialog.Description className="sr-only">{ts("shortcutsFilter")}</RadixDialog.Description>
             <div className="relative ms-auto w-[240px]">
-              <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+              <Search className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
