@@ -923,14 +923,14 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
       <ToolbarItems>
         <form
           role="search"
-          className="relative h-7 w-[240px] min-w-[140px] shrink-[9999] @max-[480px]/toolbar:min-w-[96px]"
+          className="relative h-7 w-[240px] min-w-[120px] shrink-[9999] @max-[480px]/toolbar:min-w-[80px]"
           onSubmit={(e) => {
             e.preventDefault();
             submitSearch(text);
           }}
         >
           {/* Where only a few letters have room, the field takes the title's place while it is typed in. */}
-          <div data-over-title className="absolute inset-y-0 end-0 w-full @max-[480px]/toolbar:focus-within:w-[208px]">
+          <div data-over-title className="absolute inset-y-0 end-0 w-full has-[.animate-spin]:[&>input]:pe-7 @max-[480px]/toolbar:focus-within:w-[208px]">
             <Search aria-hidden className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
             <TextField
               ref={searchField}
@@ -948,7 +948,7 @@ export function BrowseScreen({ search, find }: { search?: string; find?: boolean
               aria-invalid={!!searchError}
               aria-describedby={searchError ? "browse-search-error" : undefined}
               spellCheck={false}
-              className="h-7 rounded-[7px] ps-7 pe-7"
+              className="h-7 rounded-[7px] ps-7"
             />
             <LateSpinner active={searching} className="absolute end-2 top-1/2 -translate-y-1/2" />
           </div>
