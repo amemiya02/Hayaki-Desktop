@@ -71,23 +71,46 @@ export function toOptions(items: NativeItem[]): Option[] {
   return out;
 }
 
+let turn: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs `job` once no native menu is open. Whatever makes, shows or frees one goes through here, and an open menu keeps
+ * its turn until it has closed: Tauri holds the lock of its menus all that time, and the next command that wants it
+ * waits on the main thread, without which the open menu cannot close. The app then hangs for good (tauri#16847).
+ */
+export function menuTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = turn.then(job);
+  turn = mine.catch(() => undefined);
+  return mine;
+}
+
+let asked = 0;
+
 /**
  * Shows a native menu: at the pointer (a context menu), or under `anchor`
- * (a toolbar pull-down button). Resolves false when the system menu is
- * unavailable, so the caller can fall back to its own.
+ * (a toolbar pull-down button). Resolves once it has closed, and false when
+ * the system menu is unavailable, so the caller can fall back to its own.
  */
 export async function popupMenu(items: NativeItem[], anchor?: HTMLElement | null): Promise<boolean> {
-  try {
-    const menu = await Menu.new({ items: toOptions(items) });
-    const rect = anchor?.getBoundingClientRect();
-    // Page zoom scales CSS pixels; the menu takes the window's logical pixels. Only the main window zooms.
-    const zoom = new URLSearchParams(window.location.search).has("window") ? 1 : useZoom.getState().factor;
-    await menu.popup(rect ? new LogicalPosition(rect.left * zoom, (rect.bottom + 4) * zoom) : undefined);
-    // Actions arrive just after the menu closes; release it a moment later.
-    setTimeout(() => void menu.close().catch(() => undefined), 3000);
-    return true;
-  } catch (error) {
-    console.warn("native menu", error);
-    return false;
-  }
+  const mine = ++asked;
+  return menuTurn(async () => {
+    // Asked for again while another menu was open: only the last one shows.
+    if (mine !== asked) return true;
+    let menu: Menu | undefined;
+    try {
+      menu = await Menu.new({ items: toOptions(items) });
+      const rect = anchor?.getBoundingClientRect();
+      // Page zoom scales CSS pixels; the menu takes the window's logical pixels. Only the main window zooms.
+      const zoom = new URLSearchParams(window.location.search).has("window") ? 1 : useZoom.getState().factor;
+      await menu.popup(rect ? new LogicalPosition(rect.left * zoom, (rect.bottom + 4) * zoom) : undefined);
+      return true;
+    } catch (error) {
+      console.warn("native menu", error);
+      return false;
+    } finally {
+      // Actions arrive just after the menu closes; release it a moment later, when no other is open.
+      const closed = menu;
+      if (closed) setTimeout(() => void menuTurn(() => closed.close()).catch(() => undefined), 3000);
+    }
+  });
 }

@@ -34,7 +34,7 @@ import { openCustomStudy, openFilteredDeck } from "@/screens/filtered";
 import { openBackup } from "./Backups";
 import { useExport } from "./ExportDialog";
 import { openManual } from "./help";
-import { toOptions, type NativeItem } from "./native-menu";
+import { menuTurn, toOptions, type NativeItem } from "./native-menu";
 import { inspectorVisible, useShell } from "./shell-state";
 import { useShortcutsSheet } from "./ShortcutsSheet";
 import { openStudyDeck } from "./StudyDeck";
@@ -345,29 +345,34 @@ type MenuParts = { menu: Menu; parts: Submenu[] };
 let installed: MenuParts | null = null;
 let installing = 0;
 
-/** Makes these menus the app's menu bar, and frees the ones it replaces (their items and actions). */
-async function installMenuBar(appLabel: string, appMenu: NativeItem[], menus: { label: string; items: NativeItem[] }[]): Promise<void> {
+const free = (parts: (Menu | Submenu)[]) => Promise.all(parts.map((part) => part.close().catch(() => undefined)));
+
+/** Makes these menus the app's menu bar, and frees the ones it replaces (their items and actions). Waits for an open menu to close. */
+export async function installMenuBar(appLabel: string, appMenu: NativeItem[], menus: { label: string; items: NativeItem[] }[]): Promise<void> {
   const mine = ++installing;
-  try {
-    const app = await Submenu.new({ text: appLabel, items: toOptions(appMenu) });
-    const subs = await Promise.all(menus.map((m) => Submenu.new({ text: m.label, items: toOptions(m.items) })));
-    if (mine !== installing) {
-      // A newer menu bar is on its way: this one is never shown.
-      for (const part of [app, ...subs]) void part.close().catch(() => undefined);
-      return;
+  await menuTurn(async () => {
+    // A newer menu bar is on its way: this one is never shown.
+    if (mine !== installing) return;
+    try {
+      const app = await Submenu.new({ text: appLabel, items: toOptions(appMenu) });
+      const subs = await Promise.all(menus.map((m) => Submenu.new({ text: m.label, items: toOptions(m.items) })));
+      if (mine !== installing) {
+        await free([app, ...subs]);
+        return;
+      }
+      const menu = await Menu.new({ items: [app, ...subs] });
+      await menu.setAsAppMenu();
+      const windowSub = subs[menus.findIndex((m) => m.label === ts("windowMenu"))];
+      await windowSub?.setAsWindowsMenuForNSApp().catch(() => undefined);
+      const helpSub = menus.length > 2 ? subs[subs.length - 1] : undefined;
+      await helpSub?.setAsHelpMenuForNSApp().catch(() => undefined);
+      const previous = installed;
+      installed = { menu, parts: [app, ...subs] };
+      if (previous) await free([previous.menu, ...previous.parts]);
+    } catch (error) {
+      console.warn("menu bar", error);
     }
-    const menu = await Menu.new({ items: [app, ...subs] });
-    await menu.setAsAppMenu();
-    const windowSub = subs[menus.findIndex((m) => m.label === ts("windowMenu"))];
-    await windowSub?.setAsWindowsMenuForNSApp().catch(() => undefined);
-    const helpSub = menus.length > 2 ? subs[subs.length - 1] : undefined;
-    await helpSub?.setAsHelpMenuForNSApp().catch(() => undefined);
-    const previous = installed;
-    installed = { menu, parts: [app, ...subs] };
-    if (previous) for (const part of [previous.menu, ...previous.parts]) void part.close().catch(() => undefined);
-  } catch (error) {
-    console.warn("menu bar", error);
-  }
+  });
 }
 
 function minimalAppMenu(): NativeItem[] {
