@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { Avatar, chooseAvatar } from "@/components/Avatar";
 import { confirm } from "@/components/confirm";
+import { HayakiMark } from "@/components/HayakiMark";
 import { Keys } from "@/components/keys";
 import { Button, cn, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Spinner, TextField } from "@/components/ui";
 import { isComposing } from "@/lib/dom";
@@ -48,7 +49,7 @@ function Welcome() {
         void start();
       }}
     >
-      <img src="/hayaki-mark.svg" alt="" className="mb-6 size-16" />
+      <HayakiMark className="mb-6 size-16" />
       <h1 className="text-headline font-semibold text-ink text-balance">{ts("welcomeTitle")}</h1>
       <p className="mt-2.5 max-w-[380px] text-balance text-control leading-5 text-ink-2">{ts("welcomeLead")}</p>
       <label className="mt-8 flex w-full flex-col items-start gap-1.5 text-start">
@@ -184,7 +185,7 @@ function Chooser() {
   return (
     <div className="flex w-full max-w-[440px] flex-col">
       <div className="flex flex-col items-center text-center">
-        <img src="/hayaki-mark.svg" alt="" className="mb-5 size-12" />
+        <HayakiMark className="mb-5 size-12" />
         <h1 className="text-headline font-semibold text-ink text-balance">{t("profile.choose")}</h1>
         <p className="mt-2 max-w-[380px] text-balance text-control leading-5 text-ink-2">{ts("chooseLead")}</p>
       </div>

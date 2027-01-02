@@ -214,6 +214,7 @@ describe("what the app never does", () => {
   /** Files that hold literal colours, and why they are not roles. */
   const COLOURS: Record<string, string> = {
     "lib/themes.ts": "the card page and the Theme swatches need values; checked against app.css below",
+    "components/HayakiMark.tsx": "the seal of the app icon, the same in every Theme",
     "components/editor/EditorToolbar.tsx": "text and highlight colours the person picks",
     "components/editor/paste.ts": "white behind a pasted picture that becomes a JPEG",
     "screens/image-occlusion/MaskEditor.tsx": "mask fills the person picks",

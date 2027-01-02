@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
+import { HayakiMark } from "@/components/HayakiMark";
 import { Keys } from "@/components/keys";
 import { PathText } from "@/components/path-text";
 import { SidePane } from "@/components/side-pane";
@@ -479,7 +480,7 @@ function Welcome() {
   return (
     <div className="grid h-full place-items-center px-8">
       <div className="flex max-w-[440px] flex-col items-center text-center">
-        <img src="/hayaki-mark.svg" alt="" className="mb-5 size-14" />
+        <HayakiMark className="mb-5 size-14" />
         <h2 className="text-title font-semibold text-ink">{t("decks.empty.title")}</h2>
         <p className="mt-2 text-body leading-relaxed text-ink-2 text-balance">{td("welcomeLead")}</p>
         <div className="mt-6 flex w-[260px] flex-col gap-2">

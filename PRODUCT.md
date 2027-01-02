@@ -70,7 +70,7 @@ Success means:
 ## Brand Commitments
 
 - **Name:** "Hayaki" (Hayaku + Anki), the same in every language. Never "Anki" alone, and never mistaken for a product of Anki's makers.
-- **Icon:** the smiling folded-card icon owned by Hayaki-iOS (`docs/assets/app-icon/master.png`).
+- **Icon:** the kana は (ha), drawn as one line that also reads as an H, with a vermilion seal in its loop. Owned by Hayaki-iOS (`docs/assets/app-icon/master.svg`).
 - **Themes:** the ten shared Themes (Hayaki, Sakura, Matcha, Ocean, Indigo, Wisteria, Amber, Sumi, Paper, Midnight) and Appearance System, Light, Dark or Black, as defined by Hayaki-iOS `HayakiAppearance/Theme.swift`.
 - **Provenance:** credits Anki (Ankitects Pty Ltd and contributors) and states the licence, AGPL-3.0-or-later.
 - **Voice:** short plain sentences in the second person. Say what will happen, above all when data can be replaced. No exclamation marks, no cheerleading.
